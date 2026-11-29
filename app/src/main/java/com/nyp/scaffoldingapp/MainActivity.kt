@@ -21,6 +21,7 @@ import com.nyp.scaffoldingapp.ui.calendar.CalendarPage
 import com.nyp.scaffoldingapp.ui.music.MusicPage
 import com.nyp.scaffoldingapp.ui.pages.*
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
+import com.nyp.scaffoldingapp.ui.todo.ToDoPage
 import com.nyp.scaffoldingapp.ui.user.LoginPage
 
 /**
@@ -91,7 +92,7 @@ fun AppScaffold() {
                 Tab.PAGE1 -> LoginPage(userViewModel, { selectedTab = Tab.PAGE2 })
                 Tab.PAGE2 -> CalendarPage(eventViewModel, Modifier)
                 Tab.PAGE3 -> MusicPage(musicViewModel)
-                Tab.PAGE4 -> Page4()
+                Tab.PAGE4 -> ToDoPage(subjViewModel, Modifier);
             }
         }
     }
