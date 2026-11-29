@@ -277,11 +277,12 @@ private fun TimerHome(
 
             items(studyingSubjects, key = { it.id }) { subject ->
                 SubjectRow(
+                    modifier = Modifier.animateItem(),
                     subject = subject,
                     onPlay = { onStart(subject) },
                     onEdit = { onEdit(subject) },
                     onDelete = { onDelete(subject) },
-                    onArchive = { onArchive(subject) }
+                    onArchive = { onArchive(subject) },
                 )
             }
 
@@ -364,13 +365,11 @@ private fun EditSubjectsScreen(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            items(
-                items = studying,
-                key = { it.id }
-            ) { subject ->
+            items(items = studying, key = { it.id }) { subject ->
                 val isFirst = subject.id == studying.first().id
 
                 Surface(
+                    modifier = Modifier.animateItem(),
                     shape = RoundedCornerShape(
                         topStart = if (isFirst) 10.dp else 0.dp,
                         topEnd = if (isFirst) 10.dp else 0.dp
