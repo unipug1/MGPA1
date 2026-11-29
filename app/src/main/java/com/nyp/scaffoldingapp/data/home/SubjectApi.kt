@@ -5,6 +5,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Handles network requests for subjects.
@@ -31,6 +33,7 @@ object SubjectApi {
             }
 
             val body = connection.inputStream.bufferedReader().use { it.readText() }
+            currentCoroutineContext().ensureActive()
             parse(body)
         } finally {
             connection.disconnect()

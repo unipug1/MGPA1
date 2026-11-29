@@ -1,6 +1,8 @@
 package com.nyp.scaffoldingapp.ui.home
 
 import com.nyp.scaffoldingapp.data.home.SubjectApi
+import com.nyp.scaffoldingapp.data.home.BreakLog
+import com.nyp.scaffoldingapp.data.home.Subject
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,7 +11,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import android.os.SystemClock
-import com.nyp.scaffoldingapp.data.home.*
 import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
@@ -17,6 +18,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 class HomeViewModel : ViewModel() {
     private val _uiState = MutableStateFlow<HomeUIState>(HomeUIState.Loading)
@@ -24,6 +27,7 @@ class HomeViewModel : ViewModel() {
     private var timerJob: Job? = null
     private var breakJob: Job? = null
     private var fetchJob: Job? = null
+    private var fetchWasCancelled = false
     private var focusStartedAtMillis = 0L
     private var breakStartedAtMillis: Long? = null
     private var focusStartedAtEpochMillis = 0L
@@ -33,7 +37,6 @@ class HomeViewModel : ViewModel() {
     init {
         fetchSubjectsFromNetwork()
     }
-
 
     fun fetchSubjectsFromNetwork() {
         // avoid fetching again when data is already loaded
@@ -47,7 +50,7 @@ class HomeViewModel : ViewModel() {
 
             try {
                 val subjects = SubjectApi.fetchSubjects()
-
+                currentCoroutineContext().ensureActive()
                 _uiState.value = HomeUIState.Success(
                     subjects = subjects,
                     currentFocusTime = 0L,
@@ -64,6 +67,20 @@ class HomeViewModel : ViewModel() {
                     "Unable to load subjects. Check your connection and try again."
                 )
             }
+        }
+    }
+
+    fun cancelSubjectFetch() {
+        if (fetchJob?.isActive != true) return
+
+        fetchWasCancelled = true
+        fetchJob?.cancel()
+        fetchJob = null
+
+        if (_uiState.value is HomeUIState.Loading) {
+            _uiState.value = HomeUIState.Error(
+                "Loading was interrupted. Please try again."
+            )
         }
     }
 
@@ -352,5 +369,10 @@ class HomeViewModel : ViewModel() {
 
     fun onHomeResumed() {
         refreshStudyDay()
+
+        if (fetchWasCancelled) {
+            fetchWasCancelled = false
+            fetchSubjectsFromNetwork()
+        }
     }
 }

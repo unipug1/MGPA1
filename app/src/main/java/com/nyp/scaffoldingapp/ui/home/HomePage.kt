@@ -45,7 +45,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-
+import androidx.compose.foundation.clickable
 
 @Composable
 fun HomePage(
@@ -359,41 +359,37 @@ private fun EditSubjectsScreen(
                         }
                         HorizontalDivider()
 
-                        Surface(
-                            onClick = onAdd,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.surface
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .clickable(onClick = onAdd)
+                                .padding(start = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(56.dp)
-                                    .padding(start = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .size(44.dp)
+                                    .background(
+                                        MaterialTheme.colorScheme.surfaceVariant,
+                                        CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceVariant,
-                                            CircleShape
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "+",
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-
                                 Text(
-                                    text = "Add subject",
-                                    modifier = Modifier.padding(start = 6.dp),
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    text = "+",
+                                    style = MaterialTheme.typography.headlineSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+
+                            Text(
+                                text = "Add subject",
+                                modifier = Modifier.padding(start = 6.dp),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -557,7 +553,24 @@ private fun SubjectEditorDialog(
         mutableStateOf(initialSubject?.colorHex ?: "#9E9E9E")
     }
     var showColors by rememberSaveable { mutableStateOf(false) }
-    val save = { onSave(name.trim(), colorHex) }
+
+    var nameEdited by rememberSaveable(initialSubject?.id) {
+        mutableStateOf(false)
+    }
+
+    val nameError = if (nameEdited && name.isBlank()) {
+        "Enter a subject name."
+    } else {
+        null
+    }
+
+    val canSave = name.isNotBlank()
+
+    val save = {
+        if (canSave) {
+            onSave(name.trim(), colorHex)
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -606,7 +619,7 @@ private fun SubjectEditorDialog(
 
                         FilledIconButton(
                             onClick = save,
-                            enabled = name.isNotBlank(),
+                            enabled = canSave,
                             modifier = Modifier.align(Alignment.CenterEnd)
                         ) {
                             Text(
@@ -620,7 +633,16 @@ private fun SubjectEditorDialog(
 
                     TextField(
                         value = name,
-                        onValueChange = { name = it },
+                        onValueChange = {
+                            name = it
+                            nameEdited = true
+                        },
+                        isError = nameError != null,
+                        supportingText = if (nameError != null) {
+                            { Text(nameError) }
+                        } else {
+                            null
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge,
