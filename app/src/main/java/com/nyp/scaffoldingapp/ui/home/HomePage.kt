@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.runtime.key
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import java.text.SimpleDateFormat
@@ -353,7 +352,8 @@ private fun EditSubjectsScreen(
             )
         }
 
-        LazyColumn(contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp)
+        LazyColumn(
+            contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp)
         ) {
             item {
                 Text(
@@ -362,29 +362,49 @@ private fun EditSubjectsScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(6.dp))
+            }
 
-                Surface(shape = RoundedCornerShape(10.dp),
+            items(
+                items = studying,
+                key = { it.id }
+            ) { subject ->
+                val isFirst = subject.id == studying.first().id
+
+                Surface(
+                    shape = RoundedCornerShape(
+                        topStart = if (isFirst) 10.dp else 0.dp,
+                        topEnd = if (isFirst) 10.dp else 0.dp
+                    ),
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    SubjectRow(
+                        subject = subject,
+                        onEdit = { onEdit(subject) },
+                        onDelete = { onDelete(subject) },
+                        onArchive = { onArchive(subject) }
+                    )
+                }
+            }
+
+            item {
+                Surface(
+                    shape = RoundedCornerShape(
+                        topStart = if (studying.isEmpty()) 10.dp else 0.dp,
+                        topEnd = if (studying.isEmpty()) 10.dp else 0.dp,
+                        bottomStart = 10.dp,
+                        bottomEnd = 10.dp
+                    ),
                     color = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
                     Column {
-                        studying.forEach { subject ->
-                            key(subject.id) {
-                                SubjectRow(
-                                    subject = subject,
-                                    onEdit = { onEdit(subject) },
-                                    onDelete = { onDelete(subject) },
-                                    onArchive = { onArchive(subject) }
-                                )
-                            }
-                        }
                         HorizontalDivider()
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(56.dp)
-                                .background(MaterialTheme.colorScheme.surface)
                                 .clickable(onClick = onAdd)
                                 .padding(start = 16.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -418,32 +438,39 @@ private fun EditSubjectsScreen(
 
             item {
                 Spacer(modifier = Modifier.height(22.dp))
+
                 Text(
                     text = "Archived ${archived.size}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(6.dp))
 
-                if (archived.isNotEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ) {
-                        Column {
-                            archived.forEach { subject ->
-                                key(subject.id) {
-                                    SubjectRow(
-                                        subject = subject,
-                                        onEdit = { onEdit(subject) },
-                                        onDelete = { onDelete(subject) },
-                                        onArchive = { onArchive(subject) }
-                                    )
-                                }
-                            }
-                        }
-                    }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            items(
+                items = archived,
+                key = { it.id }
+            ) { subject ->
+                val isFirst = subject.id == archived.first().id
+                val isLast = subject.id == archived.last().id
+
+                Surface(
+                    shape = RoundedCornerShape(
+                        topStart = if (isFirst) 10.dp else 0.dp,
+                        topEnd = if (isFirst) 10.dp else 0.dp,
+                        bottomStart = if (isLast) 10.dp else 0.dp,
+                        bottomEnd = if (isLast) 10.dp else 0.dp
+                    ),
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    SubjectRow(
+                        subject = subject,
+                        onEdit = { onEdit(subject) },
+                        onDelete = { onDelete(subject) },
+                        onArchive = { onArchive(subject) }
+                    )
                 }
             }
         }
@@ -452,6 +479,7 @@ private fun EditSubjectsScreen(
 
 @Composable
 private fun SubjectRow(
+    modifier: Modifier = Modifier,
     subject: Subject,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -462,7 +490,7 @@ private fun SubjectRow(
     var menuOpen by remember { mutableStateOf(false) }
     val color = subjectColor(subject.colorHex)
 
-    Row(modifier = Modifier.fillMaxWidth()
+    Row(modifier = modifier.fillMaxWidth()
         .heightIn(min = rowHeight)
         .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
