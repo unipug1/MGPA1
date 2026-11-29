@@ -1,17 +1,5 @@
 package com.nyp.scaffoldingapp.ui.home
-
-data class Subject(
-    val id: String,
-    val name: String,
-    val timeSpentSeconds: Long,
-    val colorHex: String,
-    val isArchived: Boolean = false
-)
-
-data class BreakLog(
-    val durationSeconds: Long,
-    val tag: String
-)
+import com.nyp.scaffoldingapp.data.home.Subject
 
 sealed interface HomeUIState {
     object Loading : HomeUIState
@@ -23,7 +11,10 @@ sealed interface HomeUIState {
         val activeSubject: Subject?,
         val pendingBreakSeconds: Long? = null,
         val currentBreakSeconds: Long = 0L,
-        val deletedSubjectStudySeconds: Long = 0L
+        val deletedSubjectStudySeconds: Long = 0L,
+        val todayStudySeconds: Long = 0L,
+        val studyDay: String = "",
+        val currentSessionTodaySeconds: Long = 0L
     ) : HomeUIState
     data class Error(val message: String) : HomeUIState
 }
