@@ -20,6 +20,9 @@ import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import java.net.SocketTimeoutException
+import java.io.IOException
+import org.json.JSONException
 
 class HomeViewModel : ViewModel() {
     private val _uiState = MutableStateFlow<HomeUIState>(HomeUIState.Loading)
@@ -62,9 +65,25 @@ class HomeViewModel : ViewModel() {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: SocketTimeoutException) {
+                currentCoroutineContext().ensureActive()
+                _uiState.value = HomeUIState.Error(
+                    "The server took too long to respond. Please try again."
+                )
+            } catch (e: JSONException) {
+                currentCoroutineContext().ensureActive()
+                _uiState.value = HomeUIState.Error(
+                    "We couldn't read the subjects returned by the server. Please try again."
+                )
+            } catch (e: IOException) {
+                currentCoroutineContext().ensureActive()
                 _uiState.value = HomeUIState.Error(
                     "Unable to load subjects. Check your connection and try again."
+                )
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                _uiState.value = HomeUIState.Error(
+                    "Something went wrong while loading subjects. Please try again."
                 )
             }
         }
@@ -76,12 +95,6 @@ class HomeViewModel : ViewModel() {
         fetchWasCancelled = true
         fetchJob?.cancel()
         fetchJob = null
-
-        if (_uiState.value is HomeUIState.Loading) {
-            _uiState.value = HomeUIState.Error(
-                "Loading was interrupted. Please try again."
-            )
-        }
     }
 
     fun addSubject(name: String, color: String) {

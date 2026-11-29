@@ -51,7 +51,11 @@ object SubjectApi {
                 id = json.getString("id"),
                 name = json.getString("name"),
                 timeSpentSeconds = json.getLong("timeSpentSeconds"),
-                colorHex = json.getString("colorHex"),
+                colorHex = if (json.isNull("colorHex")) {
+                    "#9E9E9E"
+                } else {
+                    json.getString("colorHex")
+                },
                 isArchived = json.getBoolean("isArchived")
             )
 

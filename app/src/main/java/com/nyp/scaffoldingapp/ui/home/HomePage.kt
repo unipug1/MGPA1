@@ -56,11 +56,18 @@ fun HomePage(
     val uiState by viewModel.uiState.collectAsState()
 
     val lifecycleOwner = LocalLifecycleOwner.current
-
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.onHomeResumed()
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    viewModel.onHomeResumed()
+                }
+
+                Lifecycle.Event.ON_STOP -> {
+                    viewModel.cancelSubjectFetch()
+                }
+
+                else -> Unit
             }
         }
 
@@ -68,6 +75,7 @@ fun HomePage(
 
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.cancelSubjectFetch()
         }
     }
 
@@ -194,6 +202,8 @@ private fun TimerHome(
     val locale = LocalConfiguration.current.locales[0]
     val dateText = SimpleDateFormat("EEE, M/d", locale).format(Date())
 
+    val studyingSubjects = state.subjects.filterNot { it.isArchived }
+
     Column(modifier = Modifier.fillMaxSize()
     ) {
         Column(modifier = Modifier.fillMaxWidth()
@@ -255,7 +265,18 @@ private fun TimerHome(
         LazyColumn(modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 12.dp)
         ) {
-            items(state.subjects.filterNot { it.isArchived }, key = { it.id }) { subject ->
+            if (studyingSubjects.isEmpty()) {
+                item {
+                    Text(
+                        text = "No subjects added. Use Edit subject to add or restore one.",
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            items(studyingSubjects, key = { it.id }) { subject ->
                 SubjectRow(
                     subject = subject,
                     onPlay = { onStart(subject) },
