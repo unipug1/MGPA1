@@ -7,6 +7,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import org.json.JSONException
 
 /**
  * Handles network requests for subjects.
@@ -47,20 +48,60 @@ object SubjectApi {
         for (i in 0 until jsonArray.length()) {
             val json = jsonArray.getJSONObject(i)
 
-            val subject = Subject(
-                id = json.getString("id"),
-                name = json.getString("name"),
-                timeSpentSeconds = json.getLong("timeSpentSeconds"),
-                colorHex = if (json.isNull("colorHex")) {
-                    "#9E9E9E"
-                } else {
-                    json.getString("colorHex")
-                },
-                isArchived = json.getBoolean("isArchived")
-            )
+            val id = json.get("id") as? String
+                ?: throw JSONException("Subject ID must be a string.")
 
-            subjects.add(subject)
+            val name = json.get("name") as? String
+                ?: throw JSONException("Subject name must be a string.")
+
+            if (id.isBlank()) {
+                throw JSONException("Subject ID cannot be blank.")
+            }
+
+            if (name.isBlank()) {
+                throw JSONException("Subject name cannot be blank.")
+            }
+
+            if (subjects.any { it.id == id }) {
+                throw JSONException("Duplicate subject ID.")
+            }
+
+            val timeValue = json.get("timeSpentSeconds")
+
+            val timeSpentSeconds = when (timeValue) {
+                is Int -> timeValue.toLong()
+                is Long -> timeValue
+                else -> throw JSONException(
+                    "Study time must be a whole number."
+                )
+            }
+
+            if (timeSpentSeconds < 0L) {
+                throw JSONException("Study time cannot be negative.")
+            }
+
+            val isArchived = json.get("isArchived") as? Boolean
+                ?: throw JSONException(
+                    "Archive status must be a Boolean."
+                )
+
+            val colorHex = if (json.isNull("colorHex")) {
+                "#9E9E9E"
+            } else {
+                json.getString("colorHex")
+            }
+
+            subjects.add(
+                Subject(
+                    id = id,
+                    name = name.trim(),
+                    timeSpentSeconds = timeSpentSeconds,
+                    colorHex = colorHex,
+                    isArchived = isArchived
+                )
+            )
         }
+
         return subjects
     }
 }
