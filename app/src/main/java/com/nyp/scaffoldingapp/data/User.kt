@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.login
+package com.nyp.scaffoldingapp.data
 
 
 

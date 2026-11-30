@@ -16,11 +16,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.scaffoldingapp.ui.calendar.EventViewModel
 import com.nyp.scaffoldingapp.ui.music.MusicViewModel
 import com.nyp.scaffoldingapp.ui.todo.SubjectViewModel
-import com.nyp.scaffoldingapp.ui.login.UserViewModel
+import com.nyp.scaffoldingapp.data.UserViewModel
 import com.nyp.scaffoldingapp.ui.calendar.CalendarPage
 import com.nyp.scaffoldingapp.ui.login.LoginPage
 import com.nyp.scaffoldingapp.ui.music.MusicPage
-import com.nyp.scaffoldingapp.ui.pages.*
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
 import com.nyp.scaffoldingapp.ui.todo.ToDoPage
 
