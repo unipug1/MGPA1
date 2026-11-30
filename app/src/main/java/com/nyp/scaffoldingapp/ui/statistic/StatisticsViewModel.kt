@@ -1,0 +1,84 @@
+package com.nyp.scaffoldingapp.ui.statistic
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.nyp.scaffoldingapp.data.statistics.StatisticAPI
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import org.json.JSONException
+import java.io.IOException
+import java.net.SocketTimeoutException
+
+class StatisticsViewModel : ViewModel() {
+    private val _uiState = MutableStateFlow<StatisticsUIState>(StatisticsUIState.Loading)
+
+    val uiState = _uiState.asStateFlow() // read only
+
+    private var fetchStatisticsJob: Job? = null
+
+    fun fetchStatistics(userID: String) {
+        fetchStatisticsJob?.cancel()
+
+        fetchStatisticsJob = viewModelScope.launch {
+            _uiState.value = StatisticsUIState.Loading
+
+            try {
+                val data = StatisticAPI.fetchStatistics()
+
+                currentCoroutineContext().ensureActive()
+
+                val profile = data.profiles.firstOrNull {
+                    it.userID == userID
+                }
+
+                if (profile == null) {
+                    _uiState.value = StatisticsUIState.Error(
+                        "This user's statistics are not available."
+                    )
+                } else {
+                    val studyTimeByDate = data.studyRecords
+                        .filter { it.userID == userID }
+                        .groupBy { it.date }
+                        .mapValues { (_, records) ->
+                            records.sumOf { it.durationSeconds }
+                        }
+
+                    _uiState.value = StatisticsUIState.Success(
+                        profile = profile,
+                        studyTimeByDate = studyTimeByDate
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SocketTimeoutException) {
+                currentCoroutineContext().ensureActive()
+
+                _uiState.value = StatisticsUIState.Error(
+                    "Loading statistics took too long. Please try again."
+                )
+            } catch (e: IOException) {
+                currentCoroutineContext().ensureActive()
+
+                _uiState.value = StatisticsUIState.Error(
+                    "Couldn't load statistics. Check your Internet connection and try again."
+                )
+            } catch (e: JSONException) {
+                currentCoroutineContext().ensureActive()
+
+                _uiState.value = StatisticsUIState.Error(
+                    "The statistics information couldn't be read. Please try again."
+                )
+            }
+        }
+    }
+
+    fun cancelFetchStatistics() {
+        fetchStatisticsJob?.cancel()
+        fetchStatisticsJob = null
+    }
+}
