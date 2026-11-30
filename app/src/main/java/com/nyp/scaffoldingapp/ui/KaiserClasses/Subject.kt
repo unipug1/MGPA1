@@ -1,25 +1,63 @@
-package com.nyp.scaffoldingapp.ui.todo
+package com.nyp.scaffoldingapp.ui.KaiserClasses
 
-import android.util.Log
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import java.time.LocalDateTime
 
 
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.time.LocalTime
 import java.time.LocalDate
 
+import java.text.SimpleDateFormat
+import java.util.Calendar
+
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjuster
 import java.util.UUID
 import java.time.temporal.TemporalAdjusters
 import kotlin.time.Duration
@@ -64,10 +102,9 @@ class Routine(
     fun OnDay(dateTime : LocalDate): Boolean{
         if (routineType == RoutineType.NONE)
             return true
-        if (dateTime.isBefore(startDate)) return false
         endDate?.let{if (dateTime.isAfter(it)) return false}
         if (routineType == RoutineType.WEEKLY) {
-            if (dateTime.dayOfWeek !in days && days.size > 0)
+            if (dateTime.dayOfWeek !in days)
                 return false
             val monOfRoutineWk = startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
             val monOfDate = dateTime.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -90,32 +127,32 @@ class Routine(
 }
 
 
-data class Task(
-    val name : String,
+class Task(
+    var name : String,
     val id: String = UUID.randomUUID().toString(),
-    val completionProgress: CompletionProgress = CompletionProgress.NOT_DONE,
+    var completionProgress: CompletionProgress = CompletionProgress.NOT_DONE,
 
-    val duration: Duration? = null,
-    val time: LocalDateTime? = null,
-    val routine : Routine
+    var duration: Duration? = null,
+    var time: LocalDateTime? = null,
+    var routine : Routine
 ) {
 
     fun Edit(name : Edit<String> = Edit.Keep,
              progress : Edit<CompletionProgress> = Edit.Keep,
              time : Edit<LocalDateTime?> = Edit.Keep,
              duration: Edit<Duration?> = Edit.Keep,
-             routine: Edit<Routine> = Edit.Keep) :
-        Task = copy(
-        name = name.ApplyChange(this.name),
-        completionProgress = progress.ApplyChange(this.completionProgress),
-        time = time.ApplyChange(this.time),
-        duration = duration.ApplyChange(this.duration),
-        routine = routine.ApplyChange(this.routine)
-    )}
+             routine: Edit<Routine> = Edit.Keep) : Task{
+        this.name = name.ApplyChange(this.name)
+        this.completionProgress = progress.ApplyChange(this.completionProgress)
+        this.time = time.ApplyChange(this.time)
+        this.duration = duration.ApplyChange(this.duration)
+        this.routine = routine.ApplyChange(this.routine)
+        return this
+    }
 
 
 
-
+}
 
 
 
@@ -232,12 +269,7 @@ class SubjectViewModel : ViewModel(){
             val updatedSubjects = currentState.subjects.map { subject ->
                 val updatedTasks = subject.tasks.map { thisTask ->
                     if (requirement(thisTask)) {
-                        Log.d("TASK", "Old: ${thisTask.completionProgress}")
-
-                        val updTask = thisTask.Edit(progress = Edit.Change(finished))
-                        Log.d("TASK", "Old: ${updTask.completionProgress}")
-                        updTask
-
+                        thisTask.Edit(progress = Edit.Change(finished))
                         //Task
                     } else {
                         thisTask
@@ -271,7 +303,6 @@ class SubjectViewModel : ViewModel(){
             }
             ToDoSubjects(subjects = updatedSubjects)
         }
-
     }
     fun EditSubject(subject : Subject, color : Color? = null, name : String? = null){
         _subjects.update { currentState ->

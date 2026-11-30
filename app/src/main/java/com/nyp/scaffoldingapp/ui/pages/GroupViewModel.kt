@@ -1,8 +1,9 @@
-package com.nyp.scaffoldingapp.ui.group
+package com.nyp.scaffoldingapp.ui.pages
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import java.util.UUID
 
 class GroupViewModel : ViewModel() {

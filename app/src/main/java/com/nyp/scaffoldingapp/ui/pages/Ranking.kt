@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.ranking
+package com.nyp.scaffoldingapp.ui.pages
 
 data class RankingStudyRecord(
     val userID: String,

@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.home
+package com.nyp.scaffoldingapp.ui.pages
 
 data class Subject(
     val id: String,

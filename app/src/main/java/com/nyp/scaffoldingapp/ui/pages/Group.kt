@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.group
+package com.nyp.scaffoldingapp.ui.pages
 
 data class Group(
     val groupID: String,

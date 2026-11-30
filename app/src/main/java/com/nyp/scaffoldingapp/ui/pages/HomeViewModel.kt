@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.home
+package com.nyp.scaffoldingapp.ui.pages
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

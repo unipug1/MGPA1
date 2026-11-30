@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.ranking
+package com.nyp.scaffoldingapp.ui.pages
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow

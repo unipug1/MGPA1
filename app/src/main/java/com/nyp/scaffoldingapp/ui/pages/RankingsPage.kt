@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.ranking
+package com.nyp.scaffoldingapp.ui.pages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
