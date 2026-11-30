@@ -18,8 +18,15 @@ import com.nyp.scaffoldingapp.ui.music.MusicViewModel
 import com.nyp.scaffoldingapp.ui.todo.SubjectViewModel
 import com.nyp.scaffoldingapp.data.UserViewModel
 import com.nyp.scaffoldingapp.ui.calendar.CalendarPage
+import com.nyp.scaffoldingapp.ui.flashcard.FlashcardsViewModel
+import com.nyp.scaffoldingapp.ui.group.GroupPage
+import com.nyp.scaffoldingapp.ui.group.GroupViewModel
+import com.nyp.scaffoldingapp.ui.home.HomePage
+import com.nyp.scaffoldingapp.ui.home.HomeViewModel
 import com.nyp.scaffoldingapp.ui.login.LoginPage
 import com.nyp.scaffoldingapp.ui.music.MusicPage
+import com.nyp.scaffoldingapp.ui.ranking.RankingsViewModel
+import com.nyp.scaffoldingapp.ui.statistic.StatisticsViewModel
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
 import com.nyp.scaffoldingapp.ui.todo.ToDoPage
 
@@ -52,10 +59,18 @@ fun AppScaffold() {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
 
+    // view models:
+    // kaiser
     val subjViewModel: SubjectViewModel = viewModel()
     val eventViewModel: EventViewModel = viewModel()
     val musicViewModel : MusicViewModel = viewModel()
     val userViewModel : UserViewModel = viewModel()
+    // szeyee:
+    val homeViewModel : HomeViewModel = viewModel()
+    val groupViewModel : GroupViewModel = viewModel()
+    val flashcardsViewModel : FlashcardsViewModel = viewModel()
+    val rankingsViewModel : RankingsViewModel = viewModel()
+    val statisticsViewModel : StatisticsViewModel = viewModel()
 
     Scaffold(
         bottomBar = {
@@ -84,14 +99,12 @@ fun AppScaffold() {
         // the navigation bar.
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
-//                Tab.PAGE1 -> HomePage(Modifier, HomeViewModel())
-//                Tab.PAGE2 -> GroupPage(Modifier, GroupViewModel())
-//                Tab.PAGE3 -> FlashcardsPage(Modifier, FlashcardsViewModel())
-                //Tab.PAGE1 -> ToDoPage(subjViewModel ,Modifier)
-                Tab.PAGE1 -> LoginPage(userViewModel, { selectedTab = Tab.PAGE2 })
-                Tab.PAGE2 -> CalendarPage(eventViewModel, Modifier)
-                Tab.PAGE3 -> MusicPage(musicViewModel)
-                Tab.PAGE4 -> ToDoPage(subjViewModel, Modifier);
+                Tab.PAGE1 -> HomePage(Modifier, homeViewModel)
+                Tab.PAGE2 -> ToDoPage(subjViewModel, Modifier)
+                Tab.PAGE3 -> CalendarPage(eventViewModel, Modifier)
+                Tab.PAGE4 -> GroupPage(Modifier, groupViewModel)
+
+                // connect flashcards, rankings, stats, settings, music, sign up later
             }
         }
     }
