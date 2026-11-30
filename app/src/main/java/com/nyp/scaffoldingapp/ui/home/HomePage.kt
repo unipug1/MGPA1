@@ -1,12 +1,13 @@
 package com.nyp.scaffoldingapp.ui.home
 
-import com.nyp.scaffoldingapp.data.home.Subject
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -22,7 +23,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Dialog
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.window.DialogProperties
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
@@ -32,75 +36,73 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.runtime.key
 import androidx.compose.ui.unit.Dp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.runtime.DisposableEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.foundation.clickable
+
+private val YptInk = Color(0xFF222222)
+private val YptPanel = Color(0xFFF5F5F5)
+private val YptEditor = Color(0xFFF1F0F5)
+private val YptMuted = Color(0xFF666666)
+
+private fun clockText(seconds: Long): String =
+    String.format(
+        Locale.getDefault(),
+        "%d:%02d:%02d",
+        seconds / 3_600,
+        seconds % 3_600 / 60,
+        seconds % 60
+    )
+
+private fun restText(seconds: Long): String = when {
+    seconds < 60 -> "${seconds}s"
+    seconds < 3_600 -> "${seconds / 60}m ${seconds % 60}s"
+    else -> "${seconds / 3_600}h ${seconds % 3_600 / 60}m ${seconds % 60}s"
+}
+
+private fun subjectColor(hex: String): Color {
+    return try {
+        Color(hex.toColorInt())
+    } catch (_: IllegalArgumentException) {
+        Color.Gray
+    }
+}
 
 @Composable
 fun HomePage(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel,
-    onOpenFlashcards: (() -> Unit)? = null
+    onOpenBooks: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, viewModel) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> {
-                    viewModel.onHomeResumed()
-                }
-
-                Lifecycle.Event.ON_STOP -> {
-                    viewModel.cancelSubjectFetch()
-                }
-
-                else -> Unit
-            }
-        }
-
-        lifecycleOwner.lifecycle.addObserver(observer)
-
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            viewModel.cancelSubjectFetch()
-        }
-    }
-
     var showEditor by rememberSaveable { mutableStateOf(false) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Box(
-        modifier = modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = Color.White,
+        contentColor = YptInk
     ) {
         when (val state = uiState) {
             HomeUIState.Loading -> {
-                Box(modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
 
             is HomeUIState.Error -> {
-                HomeErrorMessage(
-                    message = state.message,
-                    onRetry = viewModel::fetchSubjectsFromNetwork
-                )
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(state.message, color = MaterialTheme.colorScheme.error)
+                }
             }
 
             is HomeUIState.Success -> {
@@ -112,8 +114,16 @@ fun HomePage(
                             state = state,
                             subject = activeSubject,
                             onPause = viewModel::stopForBreak,
-                            onOpenFlashcards = onOpenFlashcards
+                            onOpenBooks = onOpenBooks
                         )
+
+                        state.pendingBreakSeconds?.let { seconds ->
+                            BreakLogDialog(
+                                seconds = seconds,
+                                onTagSelected = { tag -> viewModel.dismissBreakLog(tag) },
+                                onNoLog = { viewModel.dismissBreakLog() }
+                            )
+                        }
                     }
 
                     showEditor -> {
@@ -135,7 +145,7 @@ fun HomePage(
                         state = state,
                         onStart = viewModel::startTimer,
                         onOpenEditor = { showEditor = true },
-                        onOpenFlashcards = onOpenFlashcards,
+                        onOpenBooks = onOpenBooks,
                         onEdit = { editId = it.id },
                         onDelete = { deleteId = it.id },
                         onArchive = { viewModel.setSubjectArchived(it.id, true) }
@@ -173,15 +183,6 @@ fun HomePage(
                         }
                     )
                 }
-
-
-                state.pendingBreakSeconds?.let { seconds ->
-                    BreakLogDialog(
-                        seconds = seconds,
-                        onTagSelected = { tag -> viewModel.dismissBreakLog(tag) },
-                        onDismiss = { viewModel.dismissBreakLog() }
-                    )
-                }
             }
         }
     }
@@ -192,97 +193,76 @@ private fun TimerHome(
     state: HomeUIState.Success,
     onStart: (Subject) -> Unit,
     onOpenEditor: () -> Unit,
-    onOpenFlashcards: (() -> Unit)?,
+    onOpenBooks: (() -> Unit)?,
     onEdit: (Subject) -> Unit,
     onDelete: (Subject) -> Unit,
     onArchive: (Subject) -> Unit
 ) {
-    val today = state.todayStudySeconds
-    val locale = LocalConfiguration.current.locales[0]
-    val dateText = SimpleDateFormat("EEE, M/d", locale).format(Date())
+    val today = state.subjects.sumOf { it.timeSpentSeconds } +
+            state.deletedSubjectStudySeconds
+    val dateText = SimpleDateFormat("EEE, M/d", Locale.getDefault()).format(Date())
 
-    val studyingSubjects = state.subjects.filterNot { it.isArchived }
-
-    Column(modifier = Modifier.fillMaxSize()
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 16.dp),
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxWidth().background(YptPanel).padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(modifier = Modifier.fillMaxWidth()
-                .height(56.dp)
-            ) {
-                DDayIcon(modifier = Modifier.align(Alignment.CenterStart))
-                Text(
-                    dateText,
-                    modifier = Modifier.align(Alignment.Center),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                MoreFeaturesMenu(
-                    onOpenFlashcards = onOpenFlashcards,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
+            Box(Modifier.fillMaxWidth().height(56.dp)) {
+                DayBadge(Modifier.align(Alignment.CenterStart))
+                Text(dateText, Modifier.align(Alignment.Center), fontSize = 16.sp)
+                MoreFeaturesMenu(onOpenBooks, Modifier.align(Alignment.CenterEnd))
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
-
+            Spacer(Modifier.height(22.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(clockText(today), fontSize = 44.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(12.dp))
             Text(
-                text = clockText(today),
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = restText(
-                    state.currentRestTime + state.currentBreakSeconds
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = restText(state.currentRestTime + state.currentBreakSeconds),
+                color = YptMuted,
                 style = MaterialTheme.typography.bodyMedium
             )
-
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(Modifier.height(18.dp))
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(46.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Timer",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+        Row(Modifier.fillMaxWidth()) {
+            listOf("Timer", "Books").forEach { label ->
+                val tabModifier = Modifier.weight(1f)
+                val canOpenBooks = label == "Books" && onOpenBooks != null
+
+                Column(
+                    modifier = if (canOpenBooks) {
+                        tabModifier.clickable { onOpenBooks.invoke() }
+                    } else {
+                        tabModifier
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(Modifier.height(46.dp), contentAlignment = Alignment.Center) {
+                        Text(label, color = if (label == "Timer") YptInk else YptMuted)
+                    }
+                    Box(
+                        Modifier.width(34.dp).height(2.dp)
+                            .background(if (label == "Timer") YptInk else Color.Transparent)
+                    )
+                }
+            }
         }
 
         HorizontalDivider()
 
-        LazyColumn(modifier = Modifier.weight(1f),
+        LazyColumn(
+            modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 12.dp)
         ) {
-            if (studyingSubjects.isEmpty()) {
-                item {
-                    Text(
-                        text = "No subjects added. Use Edit subject to add or restore one.",
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            items(studyingSubjects, key = { it.id }) { subject ->
+            items(state.subjects.filterNot { it.isArchived }, key = { it.id }) { subject ->
                 SubjectRow(
-                    modifier = Modifier.animateItem(),
                     subject = subject,
                     onPlay = { onStart(subject) },
                     onEdit = { onEdit(subject) },
                     onDelete = { onDelete(subject) },
-                    onArchive = { onArchive(subject) },
+                    onArchive = { onArchive(subject) }
                 )
             }
 
@@ -296,10 +276,7 @@ private fun TimerHome(
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 ) {
-                    Text(
-                        text = "Edit subject",
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Text("Edit subject", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -307,17 +284,12 @@ private fun TimerHome(
 }
 
 @Composable
-private fun DDayIcon(modifier: Modifier = Modifier) {
+private fun DayBadge(modifier: Modifier = Modifier) {
     Text(
         text = "D-?",
         modifier = modifier
-            .background(
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                shape = CircleShape
-            )
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.labelMedium
+            .background(Color(0xFFECECEC), CircleShape)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
     )
 }
 
@@ -333,143 +305,65 @@ private fun EditSubjectsScreen(
     val studying = subjects.filterNot { it.isArchived }
     val archived = subjects.filter { it.isArchived }
 
-    Column(modifier = Modifier.fillMaxSize()
-        .background(MaterialTheme.colorScheme.surfaceVariant)
-        .padding(horizontal = 18.dp)
-    ) {
-        Box(modifier = Modifier.fillMaxWidth()
-            .height(56.dp)
-        ) {
+    Column(Modifier.fillMaxSize().background(YptEditor).padding(horizontal = 18.dp)) {
+        Box(Modifier.fillMaxWidth().height(56.dp)) {
             PlaceholderButton(
                 symbol = "‹",
                 label = "Back",
                 onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             )
-            Text(
-                "Edit subject",
-                modifier = Modifier.align(Alignment.Center),
-                style = MaterialTheme.typography.titleMedium
-            )
+            Text("Edit subject", Modifier.align(Alignment.Center), fontSize = 17.sp)
         }
 
-        LazyColumn(
-            contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp)
-        ) {
+        LazyColumn(contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp)) {
             item {
-                Text(
-                    "Studying subjects ${studying.size}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-            }
+                Text("Studying subjects ${studying.size}", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
 
-            items(items = studying, key = { it.id }) { subject ->
-                val isFirst = subject.id == studying.first().id
-
-                Surface(
-                    modifier = Modifier.animateItem(),
-                    shape = RoundedCornerShape(
-                        topStart = if (isFirst) 10.dp else 0.dp,
-                        topEnd = if (isFirst) 10.dp else 0.dp
-                    ),
-                    color = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ) {
-                    SubjectRow(
-                        subject = subject,
-                        onEdit = { onEdit(subject) },
-                        onDelete = { onDelete(subject) },
-                        onArchive = { onArchive(subject) }
-                    )
-                }
-            }
-
-            item {
-                Surface(
-                    shape = RoundedCornerShape(
-                        topStart = if (studying.isEmpty()) 10.dp else 0.dp,
-                        topEnd = if (studying.isEmpty()) 10.dp else 0.dp,
-                        bottomStart = 10.dp,
-                        bottomEnd = 10.dp
-                    ),
-                    color = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ) {
+                Surface(shape = RoundedCornerShape(10.dp), color = Color.White, contentColor = YptInk) {
                     Column {
-                        HorizontalDivider()
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp)
-                                .clickable(onClick = onAdd)
-                                .padding(start = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .background(
-                                        MaterialTheme.colorScheme.surfaceVariant,
-                                        CircleShape
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "+",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                        studying.forEach { subject ->
+                            key(subject.id) {
+                                SubjectRow(
+                                    subject = subject,
+                                    onEdit = { onEdit(subject) },
+                                    onDelete = { onDelete(subject) },
+                                    onArchive = { onArchive(subject) }
                                 )
                             }
-
-                            Text(
-                                text = "Add subject",
-                                modifier = Modifier.padding(start = 6.dp),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        }
+                        HorizontalDivider()
+                        TextButton(
+                            onClick = onAdd,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("+ Add subject", color = YptMuted, modifier = Modifier.weight(1f))
                         }
                     }
                 }
             }
 
             item {
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(Modifier.height(22.dp))
+                Text("Archived ${archived.size}", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
 
-                Text(
-                    text = "Archived ${archived.size}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-            }
-
-            items(
-                items = archived,
-                key = { it.id }
-            ) { subject ->
-                val isFirst = subject.id == archived.first().id
-                val isLast = subject.id == archived.last().id
-
-                Surface(
-                    shape = RoundedCornerShape(
-                        topStart = if (isFirst) 10.dp else 0.dp,
-                        topEnd = if (isFirst) 10.dp else 0.dp,
-                        bottomStart = if (isLast) 10.dp else 0.dp,
-                        bottomEnd = if (isLast) 10.dp else 0.dp
-                    ),
-                    color = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ) {
-                    SubjectRow(
-                        subject = subject,
-                        onEdit = { onEdit(subject) },
-                        onDelete = { onDelete(subject) },
-                        onArchive = { onArchive(subject) }
-                    )
+                if (archived.isNotEmpty()) {
+                    Surface(shape = RoundedCornerShape(10.dp), color = Color.White, contentColor = YptInk) {
+                        Column {
+                            archived.forEach { subject ->
+                                key(subject.id) {
+                                    SubjectRow(
+                                        subject = subject,
+                                        onEdit = { onEdit(subject) },
+                                        onDelete = { onDelete(subject) },
+                                        onArchive = { onArchive(subject) }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -478,92 +372,64 @@ private fun EditSubjectsScreen(
 
 @Composable
 private fun SubjectRow(
-    modifier: Modifier = Modifier,
     subject: Subject,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onArchive: () -> Unit,
-    onPlay: (() -> Unit)? = null,
-    rowHeight: Dp = 64.dp
+    onPlay: (() -> Unit)? = null
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val color = subjectColor(subject.colorHex)
 
-    Row(modifier = modifier.fillMaxWidth()
-        .heightIn(min = rowHeight)
-        .padding(start = 16.dp, end = 4.dp),
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onPlay != null) {
             IconButton(
                 onClick = onPlay,
+                modifier = Modifier.semantics { contentDescription = "Start ${subject.name}" }
             ) {
-                Box(modifier = Modifier.size(30.dp)
-                    .background(color, CircleShape),
+                Box(
+                    Modifier.size(30.dp).background(color, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        "▶",
-                        color = contrastingColor(color),
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Text("▶", color = Color.White, fontSize = 14.sp)
                 }
             }
         } else {
-            Box(modifier = Modifier.size(44.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(modifier = Modifier.size(13.dp)
-                    .background(color, CircleShape)
-                )
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(13.dp).background(color, CircleShape))
             }
         }
 
         Text(
             subject.name,
-            modifier = Modifier.weight(1f)
-                .padding(start = 6.dp, end = 8.dp),
+            modifier = Modifier.weight(1f).padding(start = 6.dp, end = 8.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyLarge
+            fontSize = 16.sp
         )
 
         if (onPlay != null) {
-            Text(
-                clockText(subject.timeSpentSeconds),
-                style = MaterialTheme.typography.bodyLarge
-            )
+            Text(clockText(subject.timeSpentSeconds), fontSize = 16.sp)
         }
 
         Box {
-            PlaceholderButton(
-                symbol = "⋮",
-                label = "Options for ${subject.name}",
-                onClick = { menuOpen = true }
-            )
-            DropdownMenu(expanded = menuOpen,
-                onDismissRequest = { menuOpen = false }
-            ) {
+            PlaceholderButton("⋮", "Options for ${subject.name}", { menuOpen = true })
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text("Edit") },
-                    onClick = {
-                        menuOpen = false
-                        onEdit()
-                    }
+                    onClick = { menuOpen = false; onEdit() }
                 )
                 DropdownMenuItem(
                     text = { Text("Delete") },
-                    onClick = {
-                        menuOpen = false
-                        onDelete()
-                    }
+                    onClick = { menuOpen = false; onDelete() }
                 )
                 DropdownMenuItem(
                     text = { Text(if (subject.isArchived) "Restore" else "Archive") },
-                    onClick = {
-                        menuOpen = false
-                        onArchive()
-                    }
+                    onClick = { menuOpen = false; onArchive() }
                 )
             }
         }
@@ -581,10 +447,7 @@ private fun PlaceholderButton(
         onClick = onClick,
         modifier = modifier.semantics { contentDescription = label }
     ) {
-        Text(
-            text = symbol,
-            style = MaterialTheme.typography.headlineSmall
-        )
+        Text(symbol, fontSize = 23.sp)
     }
 }
 
@@ -601,109 +464,77 @@ private fun SubjectEditorDialog(
         mutableStateOf(initialSubject?.colorHex ?: "#9E9E9E")
     }
     var showColors by rememberSaveable { mutableStateOf(false) }
-
-    var nameEdited by rememberSaveable(initialSubject?.id) {
-        mutableStateOf(false)
-    }
-
-    val nameError = if (nameEdited && name.isBlank()) {
-        "Enter a subject name."
-    } else {
-        null
-    }
-
-    val canSave = name.isNotBlank()
-
-    val save = {
-        if (canSave) {
-            onSave(name.trim(), colorHex)
-        }
-    }
+    val save = { onSave(name.trim(), colorHex) }
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        val focusRequester = remember { FocusRequester() }
         val focusManager = LocalFocusManager.current
 
-        Box(modifier = Modifier.fillMaxSize()
-            .padding(top = 24.dp)
-        ) {
+        Box(Modifier.fillMaxSize().imePadding().padding(top = 24.dp)) {
             Surface(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxSize(),
                 shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())
-                    .padding(18.dp)
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).padding(18.dp)
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth()
-                        .height(48.dp)
-                    ) {
+                    Box(Modifier.fillMaxWidth().height(48.dp)) {
                         FilledIconButton(
                             onClick = onDismiss,
-                            modifier = Modifier.align(Alignment.CenterStart),
+                            modifier = Modifier.align(Alignment.CenterStart)
+                                .semantics { contentDescription = "Close subject editor" },
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 contentColor = MaterialTheme.colorScheme.onSurface
                             )
                         ) {
-                            Text(
-                                "×",
-                                style = MaterialTheme.typography.titleLarge
-                            )
+                            Text("×", style = MaterialTheme.typography.titleLarge)
                         }
 
                         Text(
-                            if (initialSubject == null) {
-                                "Subject name"
-                            }
-                            else {
-                                "Edit subject"
-                            },
-                            modifier = Modifier.align(Alignment.Center),
+                            if (initialSubject == null) "Subject name" else "Edit subject",
+                            Modifier.align(Alignment.Center),
                             style = MaterialTheme.typography.titleMedium
                         )
 
                         FilledIconButton(
                             onClick = save,
-                            enabled = canSave,
+                            enabled = name.isNotBlank(),
                             modifier = Modifier.align(Alignment.CenterEnd)
+                                .semantics { contentDescription = "Save subject" }
                         ) {
-                            Text(
-                                "✓",
-                                style = MaterialTheme.typography.titleLarge
-                            )
+                            Text("✓", style = MaterialTheme.typography.titleLarge)
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(Modifier.height(24.dp))
 
                     TextField(
                         value = name,
-                        onValueChange = {
-                            name = it
-                            nameEdited = true
-                        },
-                        isError = nameError != null,
-                        supportingText = if (nameError != null) {
-                            { Text(nameError) }
-                        } else {
-                            null
-                        },
-                        modifier = Modifier.fillMaxWidth(),
+                        onValueChange = { name = it },
+                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+                            .semantics { contentDescription = "Subject name" },
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge,
-                        placeholder = {
-                            Text(
-                                text = "e.g. math, English, science, history…",
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                        },
-                        shape = RoundedCornerShape(12.dp)
+                        placeholder = { Text("e.g. math, English, science, history…") },
+                        shape = RoundedCornerShape(12.dp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = { if (name.isNotBlank()) save() }
+                        ),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        )
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(Modifier.height(24.dp))
 
                     Surface(
                         onClick = {
@@ -714,21 +545,22 @@ private fun SubjectEditorDialog(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surface
                     ) {
-                        Row(modifier = Modifier.heightIn(min = 52.dp)
-                            .padding(horizontal = 16.dp),
+                        Row(
+                            Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
-                                "Subject color",
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            Box(modifier = Modifier.size(36.dp)
-                                .background(subjectColor(colorHex), CircleShape)
-                            )
+                            Text("Subject color", style = MaterialTheme.typography.bodyLarge)
+                            Box(Modifier.size(36.dp).background(subjectColor(colorHex), CircleShape))
                         }
                     }
                 }
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            if (initialSubject == null && !showColors) {
+                focusRequester.requestFocus()
             }
         }
     }
@@ -788,23 +620,23 @@ private fun StudyScreen(
     state: HomeUIState.Success,
     subject: Subject,
     onPause: () -> Unit,
-    onOpenFlashcards: (() -> Unit)?
+    onOpenBooks: (() -> Unit)?
 ) {
     var showGroupView by rememberSaveable(subject.id) { mutableStateOf(true) }
 
     val sessionTime = clockText(state.currentFocusTime)
     val subjectTime = clockText(subject.timeSpentSeconds + state.currentFocusTime)
     val todayTime = clockText(
-        state.todayStudySeconds + state.currentSessionTodaySeconds
+        state.subjects.sumOf { it.timeSpentSeconds } +
+                state.deletedSubjectStudySeconds +
+                state.currentFocusTime
     )
 
     BackHandler (onBack = onPause)
 
-    Column(modifier = Modifier.fillMaxSize()
-    ) {
-        Row(modifier = Modifier.fillMaxWidth()
-            .height(56.dp)
-            .padding(start = 18.dp, end = 4.dp),
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (showGroupView) {
@@ -815,22 +647,24 @@ private fun StudyScreen(
                     modifier = Modifier.weight(1f)
                 )
             } else {
-                DDayIcon()
-                Spacer(modifier = Modifier.weight(1f))
+                DayBadge()
+                Spacer(Modifier.weight(1f))
             }
 
             PlaceholderButton("⇄", "Switch study view", { showGroupView = !showGroupView })
-            MoreFeaturesMenu(onOpenFlashcards)
+            MoreFeaturesMenu(onOpenBooks)
         }
 
         if (showGroupView) {
             GroupStudyContent(
+                modifier = Modifier.weight(1f),
                 sessionTime = sessionTime,
                 running = state.isTimerRunning,
                 onToggleTimer = onPause
             )
         } else {
             SoloStudyContent(
+                modifier = Modifier.weight(1f),
                 subjectName = subject.name,
                 sessionTime = sessionTime,
                 subjectTime = subjectTime,
@@ -844,112 +678,80 @@ private fun StudyScreen(
 
 @Composable
 private fun GroupStudyContent(
+    modifier: Modifier,
     sessionTime: String,
     running: Boolean,
     onToggleTimer: () -> Unit
 ) {
-    Column(modifier = Modifier.padding(horizontal = 10.dp)
-    ) {
-        Surface(shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(modifier.padding(horizontal = 10.dp)) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = YptPanel,
+            contentColor = YptInk
         ) {
-            Row(modifier = Modifier.fillMaxWidth()
-                .padding(14.dp),
+            Row(
+                Modifier.fillMaxWidth().padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        "Current focus time",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = sessionTime,
-                            style = MaterialTheme.typography.headlineLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Current focus time", fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(sessionTime, fontSize = 33.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(8.dp))
                         PauseButton(running, onToggleTimer)
                     }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     DeskPlaceholder()
-                    Text(
-                        sessionTime,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(sessionTime, color = YptMuted)
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(Modifier.height(8.dp))
 
-        Surface(modifier = Modifier.fillMaxWidth()
-            .weight(1f),
+        Surface(
+            modifier = Modifier.fillMaxWidth().weight(1f),
             shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            color = YptPanel,
+            contentColor = YptInk
         ) {
-            Box(modifier = Modifier.fillMaxSize()
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(14.dp).padding(bottom = 48.dp)
+            Box(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                        .padding(14.dp).padding(bottom = 48.dp)
                 ) {
-                    // connect with group data
-                    Text(
-                        "Study Squad",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    // connect with group data later
+                    Text("Study Squad", fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(12.dp))
                     Text(if (running) "1 member studying" else "0 members studying")
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(Modifier.height(18.dp))
 
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         listOf("Aisha", "You", "Member 3", "Member 4").forEach { name ->
-                            Column(modifier = Modifier.weight(1f)
-                                .padding(2.dp).then(
+                            Column(
+                                Modifier.weight(1f).padding(2.dp).then(
                                     if (name == "You") {
-                                        Modifier.border(
-                                            1.dp,
-                                            MaterialTheme.colorScheme.outlineVariant,
-                                            RoundedCornerShape(5.dp)
-                                        )
+                                        Modifier.border(1.dp, Color.LightGray, RoundedCornerShape(5.dp))
                                     } else {
                                         Modifier
                                     }
-                                )
-                                .padding(vertical = 8.dp),
+                                ).padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 DeskPlaceholder()
-                                Text(
-                                    text = name,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1
-                                )
+                                Text(name, color = YptMuted, fontSize = 12.sp, maxLines = 1)
                                 Text(
                                     if (name == "You") sessionTime else "0:00:00",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall
+                                    color = YptMuted,
+                                    fontSize = 12.sp
                                 )
                             }
                         }
                     }
                 }
 
-                AllowedAppsPlaceholder(modifier = Modifier.align(Alignment.BottomEnd)
-                    .padding(bottom = 12.dp)
-                )
+                AllowedAppsPlaceholder(Modifier.align(Alignment.BottomEnd).padding(bottom = 12.dp))
             }
         }
     }
@@ -957,6 +759,7 @@ private fun GroupStudyContent(
 
 @Composable
 private fun SoloStudyContent(
+    modifier: Modifier,
     subjectName: String,
     sessionTime: String,
     subjectTime: String,
@@ -964,52 +767,29 @@ private fun SoloStudyContent(
     running: Boolean,
     onToggleTimer: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth()
-        .padding(bottom = 24.dp)
-    ) {
-        Box(modifier = Modifier.weight(1f)
-            .fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = if (running) "Focusing" else "Paused",
-                    style = MaterialTheme.typography.bodyLarge
-                )
+    Column(modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (running) "Focusing" else "Paused", fontSize = 16.sp)
+                Text(sessionTime, fontSize = 50.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(12.dp))
 
-                Text(
-                    text = sessionTime,
-                    style = MaterialTheme.typography.displayLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(modifier = Modifier.fillMaxWidth(0.66f),
+                Row(
+                    Modifier.fillMaxWidth(0.66f),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    StudyTotal(
-                        label = subjectName,
-                        subjectTime,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StudyTotal(
-                        label ="Today",
-                        todayTime,
-                        modifier = Modifier.weight(1f)
-                    )
+                    StudyTotal(subjectName, subjectTime, Modifier.weight(1f))
+                    StudyTotal("Today", todayTime, Modifier.weight(1f))
                 }
             }
         }
 
-        Box(modifier = Modifier.weight(0.85f)
-            .fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            DeskPlaceholder(modifier = Modifier.size(80.dp))
+        Box(Modifier.weight(0.85f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            DeskPlaceholder(Modifier.size(80.dp))
         }
-        AllowedAppsPlaceholder(modifier = Modifier.align(Alignment.End))
-        Spacer(modifier = Modifier.height(10.dp))
+
+        AllowedAppsPlaceholder(Modifier.align(Alignment.End))
+        Spacer(Modifier.height(10.dp))
         PauseButton(
             running = running,
             onClick = onToggleTimer,
@@ -1020,26 +800,10 @@ private fun SoloStudyContent(
 }
 
 @Composable
-private fun StudyTotal(
-    label: String,
-    time: String,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            time,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+private fun StudyTotal(label: String, time: String, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = YptMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(time, color = YptMuted)
     }
 }
 
@@ -1050,22 +814,14 @@ private fun PauseButton(
     modifier: Modifier = Modifier,
     diameter: Dp = 40.dp
 ) {
+    val label = if (running) "Pause" else "Resume"
     IconButton(
         onClick = onClick,
         modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .semantics { contentDescription = label }
     ) {
-        Box(modifier.size(diameter)
-                .background(
-                    MaterialTheme.colorScheme.primary,
-                    CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (running) "Ⅱ" else "▶",
-                color = MaterialTheme.colorScheme.onPrimary,
-                style = MaterialTheme.typography.titleLarge
-            )
+        Box(Modifier.size(diameter).background(YptInk, CircleShape), contentAlignment = Alignment.Center) {
+            Text(if (running) "Ⅱ" else "▶", color = Color.White, fontSize = 18.sp)
         }
     }
 }
@@ -1073,11 +829,7 @@ private fun PauseButton(
 @Composable
 private fun DeskPlaceholder(modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        Text(
-            "▧",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.headlineMedium
-        )
+        Text("▧", color = Color(0xFF999999), fontSize = 29.sp)
     }
 }
 
@@ -1085,8 +837,8 @@ private fun DeskPlaceholder(modifier: Modifier = Modifier) {
 private fun AllowedAppsPlaceholder(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = Color.White,
+        contentColor = YptInk,
         shadowElevation = 4.dp,
         shape = RoundedCornerShape(
             topStart = 24.dp,
@@ -1101,60 +853,48 @@ private fun AllowedAppsPlaceholder(modifier: Modifier = Modifier) {
 private fun BreakLogDialog(
     seconds: Long,
     onTagSelected: (String) -> Unit,
-    onDismiss: () -> Unit
+    onNoLog: () -> Unit
 ) {
-    val duration =
-        "${seconds / 3_600}h ${seconds % 3_600 / 60}m ${seconds % 60}s"
+    val duration = "${seconds / 3_600}h ${seconds % 3_600 / 60}m ${seconds % 60}s"
 
-    val tags = listOf(
-        listOf("meals", "bathroom"),
-        listOf("rest", "other")
-    )
-
-    Dialog(
-        onDismissRequest = onDismiss
-    ) {
+    Dialog(onDismissRequest = onNoLog) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Break log $duration",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
+                    "Break log $duration",
+                    style = MaterialTheme.typography.titleLarge
                 )
 
-                tags.forEach { rowTags ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        rowTags.forEach { tag ->
-                            Surface(
+                listOf(
+                    listOf("meals", "bathroom"),
+                    listOf("rest", "other")
+                ).forEach { tags ->
+                    Row(Modifier.fillMaxWidth()) {
+                        tags.forEach { tag ->
+                            TextButton(
                                 onClick = { onTagSelected(tag) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(52.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Box(
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "#$tag",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                                Text("#$tag", style = MaterialTheme.typography.bodyLarge)
                             }
                         }
                     }
+                }
+
+                Spacer(Modifier.height(48.dp))
+
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = {}, enabled = false) { Text("Edit tags") }
+                    TextButton(onClick = onNoLog) { Text("No log") }
                 }
             }
         }
@@ -1163,7 +903,7 @@ private fun BreakLogDialog(
 
 @Composable
 private fun MoreFeaturesMenu(
-    onOpenFlashcards: (() -> Unit)?,
+    onOpenBooks: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -1171,19 +911,20 @@ private fun MoreFeaturesMenu(
     Box(modifier) {
         PlaceholderButton("▦", "More features", { expanded = true })
 
-        DropdownMenu(expanded = expanded,
+        DropdownMenu(
+            expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text("Flashcards") },
-                enabled = onOpenFlashcards != null,
+                text = { Text("Books") },
+                enabled = onOpenBooks != null,
                 onClick = {
                     expanded = false
-                    onOpenFlashcards?.invoke()
+                    onOpenBooks?.invoke()
                 }
             )
             DropdownMenuItem(
-                text = { Text("Statistics") },
+                text = { Text("Stats") },
                 enabled = false,
                 onClick = {}
             )
@@ -1212,31 +953,35 @@ private fun SubjectColorDialog(
     var selectedColor by rememberSaveable(initialColor) { mutableStateOf(initialColor) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(30.dp),
+        Surface(
+            shape = RoundedCornerShape(30.dp),
             color = MaterialTheme.colorScheme.surfaceVariant
         ) {
-            Column(modifier = Modifier.fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(14.dp)
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp)
             ) {
                 Text(
                     "Select color",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
                 subjectPalette.chunked(5).forEach { row ->
-                    Row(modifier = Modifier.fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         row.forEach { hex ->
                             val selected = hex.equals(selectedColor, ignoreCase = true)
 
-                            Surface(onClick = { selectedColor = hex },
-                                modifier = Modifier.weight(1f)
-                                    .aspectRatio(1f),
+                            Surface(
+                                onClick = { selectedColor = hex },
+                                modifier = Modifier.weight(1f).aspectRatio(1f)
+                                    .semantics {
+                                        contentDescription =
+                                            if (selected) "Selected color $hex" else "Color $hex"
+                                    },
                                 shape = CircleShape,
                                 color = subjectColor(hex),
                                 shadowElevation = 3.dp
@@ -1245,7 +990,7 @@ private fun SubjectColorDialog(
                                     if (selected) {
                                         Text(
                                             "✓",
-                                            color = contrastingColor(subjectColor(hex)),
+                                            color = Color.Black,
                                             style = MaterialTheme.typography.titleLarge
                                         )
                                     }
@@ -1253,22 +998,18 @@ private fun SubjectColorDialog(
                             }
                         }
 
-                        repeat(5 - row.size) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
+                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp))
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilledTonalButton(onClick = onDismiss,
-                        modifier = Modifier.weight(1f)
-                    ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
                         Text("Cancel")
                     }
-                    Button(onClick = { onConfirm(selectedColor) },
+                    Button(
+                        onClick = { onConfirm(selectedColor) },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.surface,
@@ -1280,63 +1021,6 @@ private fun SubjectColorDialog(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun HomeErrorMessage(
-    message: String,
-    onRetry: () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxSize()
-        .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Button(onClick = onRetry) {
-            Text("Retry")
-        }
-    }
-}
-
-private fun clockText(seconds: Long): String =
-    String.format(
-        Locale.getDefault(),
-        "%d:%02d:%02d",
-        seconds / 3_600,
-        seconds % 3_600 / 60,
-        seconds % 60
-    )
-
-private fun restText(seconds: Long): String = when {
-    seconds < 60 -> "${seconds}s"
-    seconds < 3_600 -> "${seconds / 60}m ${seconds % 60}s"
-    else -> "${seconds / 3_600}h ${seconds % 3_600 / 60}m ${seconds % 60}s"
-}
-
-@Composable
-private fun subjectColor(hex: String): Color {
-    return try {
-        Color(hex.toColorInt())
-    } catch (_: IllegalArgumentException) {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-}
-
-private fun contrastingColor(color: Color): Color {
-    return if (color.luminance() > 0.179f) {
-        Color.Black
-    } else {
-        Color.White
     }
 }
 

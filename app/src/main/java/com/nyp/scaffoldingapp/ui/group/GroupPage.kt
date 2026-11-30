@@ -55,6 +55,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.time.LocalDate
 import androidx.compose.material3.FloatingActionButton
+//import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -73,75 +74,21 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
-import com.nyp.scaffoldingapp.data.groups.ChatMessage
-import com.nyp.scaffoldingapp.data.groups.Group
-import com.nyp.scaffoldingapp.data.groups.GroupNotification
-import com.nyp.scaffoldingapp.data.groups.GroupNotificationPreferences
-import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
 import java.util.UUID
-import androidx.compose.runtime.DisposableEffect
 
 @Composable
 fun GroupPage(
     modifier: Modifier = Modifier,
     viewModel: GroupViewModel
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-
-    LaunchedEffect(viewModel) {
-        if (viewModel.uiState.value is GroupUIState.Loading) {
-            viewModel.fetchGroups()
-        }
-    }
-
-    DisposableEffect(viewModel) {
-        onDispose {
-            viewModel.cancelFetchGroups()
-        }
-    }
-
-    val successState = when (val state = uiState) {
-        GroupUIState.Loading -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-            return
-        }
-
-        is GroupUIState.Error -> {
-            Column(
-                modifier = modifier.fillMaxSize().padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(state.message)
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Button(onClick = { viewModel.fetchGroups() }
-                ) {
-                    Text("Retry")
-                }
-            }
-            return
-        }
-
-        is GroupUIState.Success -> state
-    }
-
-    val groups = successState.groups
-    val discoverGroups = successState.discoverGroups
-
+    val groups by viewModel.groups.collectAsState()
+    val discoverGroups by viewModel.discoverGroups.collectAsState()
     val notifications by viewModel.notifications.collectAsState()
     val messages by viewModel.messages.collectAsState()
     val studyRecords by viewModel.studyRecords.collectAsState()
@@ -165,8 +112,10 @@ fun GroupPage(
     var showNotifications by rememberSaveable { mutableStateOf(false) }
     var showDiscoverGroups by rememberSaveable { mutableStateOf(false) }
 
-    BackHandler(enabled =
-        selectedGroupID != null || selectedHomeGroupID != null || showDiscoverGroups)
+    BackHandler(
+        enabled = selectedGroupID != null ||
+                selectedHomeGroupID != null ||
+                showDiscoverGroups)
     {
         when {
             selectedHomeGroupID != null -> {
@@ -210,10 +159,12 @@ fun GroupPage(
                             selectedHomeGroup.groupID to newNickname)
                 },
                 notificationPreferences =
-                    notificationPreferencesByGroup[selectedHomeGroup.groupID] ?: GroupNotificationPreferences(),
+                notificationPreferencesByGroup[selectedHomeGroup.groupID] ?: GroupNotificationPreferences(),
                 onNotificationPreferencesChange = { updatedPreferences ->
                     notificationPreferencesByGroup =
-                        notificationPreferencesByGroup + (selectedHomeGroup.groupID to updatedPreferences)
+                        notificationPreferencesByGroup + (
+                                selectedHomeGroup.groupID to updatedPreferences
+                                )
                 },
                 onDisbandGroup = { groupID ->
                     viewModel.disbandGroup(groupID)
@@ -234,34 +185,30 @@ fun GroupPage(
                 onBack = { selectedGroupID = null },
                 onSendMessage = { messageText ->
                     viewModel.sendMessage(selectedGroup.groupID, messageText)
-                },
-                isSending = successState.sendingMessageGroupID == selectedGroup.groupID,
-                sendError = successState.sendMessageError,
-                lastSentMessageID = successState.lastSentMessageID,
-                onCancelSend = viewModel::cancelSendMessage
+                }
             )
         }
         else if (showDiscoverGroups) {
             DiscoverGroupsPage(
                 userYearOfStudy = userYearOfStudy,
                 discoverGroups = discoverGroups,
-                isCreatingGroup = successState.isCreatingGroup,
-                createGroupError = successState.createGroupError,
-                myGroups = groups,
                 onBack = { showDiscoverGroups = false },
                 onCreateGroup = { newGroup ->
                     viewModel.createGroup(newGroup)
+                    showDiscoverGroups = false
+                    selectedHomeGroupID = newGroup.groupID
                 },
-                onJoinGroup = { group, password ->
-                    viewModel.requestJoinGroup(group, password)
-                },
-                joiningGroupID = successState.joiningGroupID,
-                joinGroupError = successState.joinGroupError,
-                onCancelJoinGroup = viewModel::cancelJoinGroup,
-                onCancelCreateGroup = viewModel::cancelCreateGroup
+                onJoinGroup = { group ->
+                    val joinedSuccessfully = viewModel.joinGroup(group)
+                    if (joinedSuccessfully) {
+                        showDiscoverGroups = false
+                        selectedHomeGroupID = group.groupID
+                    }
+                }
             )
         }
         else {
+            // header
             Row(modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
@@ -458,37 +405,10 @@ private fun GroupChatPage(
     group: Group,
     groupMessages: List<ChatMessage>,
     onBack: () -> Unit,
-    onSendMessage: (String) -> Unit,
-    isSending: Boolean,
-    sendError: String?,
-    lastSentMessageID: String?,
-    onCancelSend: () -> Unit
+    onSendMessage: (String) -> Unit
 ) {
     val sortedMessages = groupMessages.sortedBy { it.timestamp }
-    var messageInput by rememberSaveable(group.groupID) {
-        mutableStateOf("")
-    }
-    var handledSentMessageID by rememberSaveable(group.groupID) {
-        mutableStateOf(lastSentMessageID)
-    }
-
-    LaunchedEffect(lastSentMessageID) {
-        if (lastSentMessageID != null &&
-            lastSentMessageID != handledSentMessageID
-        ) {
-            if (groupMessages.any { it.messageID == lastSentMessageID }) {
-                messageInput = ""
-            }
-
-            handledSentMessageID = lastSentMessageID
-        }
-    }
-
-    DisposableEffect(group.groupID) {
-        onDispose {
-            onCancelSend()
-        }
-    }
+    var messageInput by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState() // keeps track of scrolling pos
 
     LaunchedEffect(group.groupID, groupMessages.size) {
@@ -553,6 +473,9 @@ private fun GroupChatPage(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // reserve space for plus button
+            Spacer(modifier = Modifier.width(32.dp))
+
             TextField(
                 value = messageInput,
                 onValueChange = {messageInput = it},
@@ -560,24 +483,22 @@ private fun GroupChatPage(
                 placeholder = {
                     Text("Message")
                 },
-                shape = RoundedCornerShape(24.dp),
-                enabled = !isSending,
-                isError = sendError != null,
-                supportingText = {
-                    if (sendError != null) {
-                        Text(
-                            text = sendError,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
+                shape = RoundedCornerShape(24.dp)
             )
 
+            // reserve space for emoji button
+            Spacer(modifier = Modifier.width(32.dp))
+
             Button(
-                onClick = { onSendMessage(messageInput) },
-                enabled = messageInput.isNotBlank() && !isSending
+                onClick = {
+                    if (messageInput.isNotBlank()) {
+                        onSendMessage(messageInput)
+                        messageInput = "" // clear
+                    }
+                },
+                enabled = messageInput.isNotBlank()
             ) {
-                Text(if (isSending) "..." else "↑")
+                Text("↑")
             }
         }
     }
@@ -637,16 +558,9 @@ private fun MessageBubble(
 private fun DiscoverGroupsPage(
     userYearOfStudy: String,
     discoverGroups: List<Group>,
-    isCreatingGroup: Boolean,
-    createGroupError: String?,
-    myGroups: List<Group>,
     onBack: () -> Unit,
     onCreateGroup: (Group) -> Unit,
-    onJoinGroup: (Group, String) -> Unit,
-    joiningGroupID: String?,
-    joinGroupError: String?,
-    onCancelJoinGroup: () -> Unit,
-    onCancelCreateGroup: () -> Unit
+    onJoinGroup: (Group) -> Unit,
 ) {
     // 0 - new, 1 - study time
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -655,58 +569,22 @@ private fun DiscoverGroupsPage(
     var filterByPublic by rememberSaveable { mutableStateOf(false) }
 
     var showCreateGroup by rememberSaveable { mutableStateOf(false) }
-
-    var pendingCreatedGroupID by rememberSaveable { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(myGroups, pendingCreatedGroupID) {
-        val pendingID = pendingCreatedGroupID
-
-        if (pendingID != null && myGroups.any { it.groupID == pendingID }
-        ) {
-            showCreateGroup = false
-            pendingCreatedGroupID = null
-        }
-    }
-
     var selectedDiscoverGroupID by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedDiscoverGroup = discoverGroups.firstOrNull { it.groupID == selectedDiscoverGroupID }
 
     var showPasswordDialog by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(myGroups, selectedDiscoverGroupID) {
-        val selectedID = selectedDiscoverGroupID
-
-        if (selectedID != null &&
-            myGroups.any { it.groupID == selectedID }
-        ) {
-            showPasswordDialog = false
-            selectedDiscoverGroupID = null
-        }
-    }
-
-    DisposableEffect(selectedDiscoverGroupID) {
-        onDispose {
-            onCancelJoinGroup()
-        }
-    }
-
     if (showCreateGroup) {
-        DisposableEffect(Unit) {
-            onDispose {
-                onCancelCreateGroup()
-            }
-        }
         CreateGroupPage(
-            isCreatingGroup = isCreatingGroup,
-            createGroupError = createGroupError,
             onBack = { showCreateGroup = false },
             onCreateGroup = { newGroup ->
-                pendingCreatedGroupID = newGroup.groupID
                 onCreateGroup(newGroup)
+                showCreateGroup = false
             }
         )
     }
     else {
+        // box allows children to overlap
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -877,33 +755,25 @@ private fun DiscoverGroupsPage(
         if (selectedDiscoverGroup != null) {
             DiscoverGroupDetailsSheet(
                 group = selectedDiscoverGroup,
-                isJoining = joiningGroupID == selectedDiscoverGroup.groupID,
-                joinError = if (showPasswordDialog) null else joinGroupError,
-                onDismiss = {
-                    showPasswordDialog = false
-                    selectedDiscoverGroupID = null
-                },
+                onDismiss = { selectedDiscoverGroupID = null },
                 onJoinClicked = {
-                    if (selectedDiscoverGroup.joinMethod == "Join with password") {
+                    if (selectedDiscoverGroup.password.isNotBlank()) {
                         showPasswordDialog = true
                     } else {
-                        onJoinGroup(selectedDiscoverGroup, "")
+                        onJoinGroup(selectedDiscoverGroup)
+                        selectedDiscoverGroupID = null
                     }
                 }
             )
         }
-
         if (showPasswordDialog && selectedDiscoverGroup != null) {
             PrivateGroupPasswordDialog(
                 group = selectedDiscoverGroup,
-                isJoining = joiningGroupID == selectedDiscoverGroup.groupID,
-                errorMessage = joinGroupError,
-                onDismiss = {
-                    onCancelJoinGroup()
+                onDismiss = { showPasswordDialog = false },
+                onConfirm = {
                     showPasswordDialog = false
-                },
-                onConfirm = { password ->
-                    onJoinGroup(selectedDiscoverGroup, password)
+                    onJoinGroup(selectedDiscoverGroup)
+                    selectedDiscoverGroupID = null
                 }
             )
         }
@@ -964,8 +834,6 @@ private fun DiscoverGroupCard(
 
 @Composable
 private fun CreateGroupPage(
-    isCreatingGroup: Boolean,
-    createGroupError: String?,
     onBack: () -> Unit,
     onCreateGroup: (Group) -> Unit
 ) {
@@ -1260,15 +1128,6 @@ private fun CreateGroupPage(
                         }
                     }
                 }
-
-                if (createGroupError != null) {
-                    Text(
-                        text = createGroupError,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-
                 Button(
                     onClick = {
                         val newGroup = Group(
@@ -1296,10 +1155,10 @@ private fun CreateGroupPage(
                     },
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    enabled = groupNickname.isNotBlank() && !isCreatingGroup
+                    enabled = groupNickname.isNotBlank()
                 ) {
                     Text(
-                        text = if (isCreatingGroup) "Creating..." else "Done",
+                        text = "Done",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -2617,8 +2476,6 @@ private fun GroupMemberDetailsSheet(
 @Composable
 private fun DiscoverGroupDetailsSheet(
     group: Group,
-    isJoining: Boolean,
-    joinError: String?,
     onDismiss: () -> Unit,
     onJoinClicked: () -> Unit
 ) {
@@ -2682,20 +2539,13 @@ private fun DiscoverGroupDetailsSheet(
                     Text("Close")
                 }
                 Button(onClick = onJoinClicked,
-                    modifier = Modifier.weight(1.5f),
-                    enabled = !isJoining && group.memberCount < group.capacity
+                    modifier = Modifier.weight(1.5f)
                 ) {
                     Text(
-                        if (isJoining) "Joining..." else "Join",
+                        text = "Join",
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
-            }
-            if (joinError != null) {
-                Text(
-                    text = joinError,
-                    color = MaterialTheme.colorScheme.error
-                )
             }
         }
     }
@@ -2704,44 +2554,62 @@ private fun DiscoverGroupDetailsSheet(
 @Composable
 private fun PrivateGroupPasswordDialog(
     group: Group,
-    isJoining: Boolean,
-    errorMessage: String?,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    var enteredPassword by rememberSaveable(group.groupID) { mutableStateOf("") }
+    var enteredPassword by rememberSaveable { mutableStateOf("") }
+    var isPasswordIncorrect by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(onDismissRequest = onDismiss,
-        title = { Text("Private group") },
+        title = {
+            Text(
+                text = "Private group",
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 TextField(
                     value = enteredPassword,
-                    onValueChange = { enteredPassword = it },
-                    enabled = !isJoining,
+                    onValueChange = {
+                        enteredPassword = it
+                        isPasswordIncorrect = false
+                    },
                     placeholder = { Text("Enter password") },
                     singleLine = true,
+                    isError = isPasswordIncorrect,
+                    supportingText = {
+                        if (isPasswordIncorrect) {
+                            Text(
+                                text = "Incorrect password. Please try again.",
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                if (errorMessage != null) {
-                    Text(
-                        text = errorMessage,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(enteredPassword) },
-                enabled = enteredPassword.isNotBlank() && !isJoining
+                onClick = {
+                    if (enteredPassword == group.password) {
+                        onConfirm(enteredPassword)
+                    } else {
+                        isPasswordIncorrect = true
+                    }
+                },
+                enabled = enteredPassword.isNotBlank()
             ) {
-                Text(if (isJoining) "Joining..." else "OK")
+                Text("OK")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss
+            ) {
                 Text("Cancel")
             }
         }

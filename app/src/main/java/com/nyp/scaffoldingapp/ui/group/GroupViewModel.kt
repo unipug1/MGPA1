@@ -1,185 +1,155 @@
 package com.nyp.scaffoldingapp.ui.group
 
-import com.nyp.scaffoldingapp.data.groups.IncorrectGroupPasswordException
 import androidx.lifecycle.ViewModel
-import com.nyp.scaffoldingapp.data.groups.ChatMessage
-import com.nyp.scaffoldingapp.data.groups.Group
-import com.nyp.scaffoldingapp.data.groups.GroupNotification
-import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
-import androidx.lifecycle.viewModelScope
-import com.nyp.scaffoldingapp.data.groups.GroupAPI
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import org.json.JSONException
-import java.io.IOException
-import java.net.SocketTimeoutException
 
 class GroupViewModel : ViewModel() {
-
-    private val _uiState = MutableStateFlow<GroupUIState>(GroupUIState.Loading)
-    val uiState = _uiState.asStateFlow() // read only
-
-    private var fetchGroupsJob: Job? = null
-    private var createGroupJob: Job? = null
-    private var joinGroupJob: Job? = null
-    private var sendMessageJob: Job? = null
-
-    fun fetchGroups() {
-        fetchGroupsJob?.cancel()
-
-        fetchGroupsJob = viewModelScope.launch {
-            _uiState.value = GroupUIState.Loading
-
-            try {
-                val data = GroupAPI.fetchGroups()
-
-                _notifications.value = data.notifications
-                _messages.value = data.messages
-                _studyRecords.value = data.studyRecords
-
-                _uiState.value = GroupUIState.Success(
-                    groups = data.groups.filter { it.isJoined },
-                    discoverGroups = data.groups.filter { !it.isJoined }
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: SocketTimeoutException) {
-                _uiState.value = GroupUIState.Error(
-                    "Loading groups took too long. Please try again."
-                )
-            } catch (e: IOException) {
-                _uiState.value = GroupUIState.Error(
-                    "Couldn't load groups. Check your Internet connection and try again."
-                )
-            } catch (e: JSONException) {
-                _uiState.value = GroupUIState.Error(
-                    "The group information couldn't be read. Please try again."
-                )
-            }
-        }
-    }
-
-    fun cancelFetchGroups() {
-        fetchGroupsJob?.cancel()
-    }
-
-    fun requestJoinGroup(group: Group, password: String = "") {
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
-
-        if (currentState.joiningGroupID != null) return
-        if (currentState.groups.any { it.groupID == group.groupID }) return
-
-        val discoverGroup = currentState.discoverGroups.firstOrNull {
-            it.groupID == group.groupID
-        } ?: return
-
-        if (discoverGroup.memberCount >= discoverGroup.capacity) {
-            _uiState.value = currentState.copy(
-                joinGroupError = "This group is full."
+    private val _groups = MutableStateFlow(
+        listOf(
+            Group(
+                groupID = "group1",
+                groupName = "Lock In",
+                yearOfStudy = "Poly & ITE",
+                memberCount = 3,
+                capacity = 3,
+                ownerName = "_1ucky",
+                privacyStatus = "Private",
+                dailyGoalTime = 7200L
+            ),
+            Group(
+                groupID = "group2",
+                groupName = "The 4 dq pros",
+                yearOfStudy = "Poly & ITE",
+                memberCount = 4,
+                capacity = 4,
+                ownerName = "_sze:(",
+                privacyStatus = "Public",
+                isOwnedByMe = true
             )
-            return
-        }
-
-        _uiState.value = currentState.copy(
-            joiningGroupID = group.groupID,
-            joinGroupError = null
         )
+    )
 
-        joinGroupJob = viewModelScope.launch {
-            val errorMessage = try {
-                GroupAPI.joinGroup(group.groupID, password)
-                null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IncorrectGroupPasswordException) {
-                "Incorrect password. Please try again."
-            } catch (e: SocketTimeoutException) {
-                "Joining the group took too long. Please try again."
-            } catch (e: IOException) {
-                "Couldn't join the group. Check your Internet connection and try again."
-            } catch (e: JSONException) {
-                "Couldn't prepare the join request. Please try again."
-            }
-
-            val latestState = _uiState.value as? GroupUIState.Success
-
-            if (latestState != null) {
-                if (errorMessage != null) {
-                    _uiState.value = latestState.copy(
-                        joiningGroupID = null,
-                        joinGroupError = errorMessage
-                    )
-                } else {
-                    val latestGroup = latestState.discoverGroups.firstOrNull {
-                        it.groupID == group.groupID
-                    }
-
-                    if (latestGroup == null) {
-                        _uiState.value = latestState.copy(
-                            joiningGroupID = null,
-                            joinGroupError = "This group is no longer available."
-                        )
-                    } else {
-                        val joinedGroup = latestGroup.copy(
-                            memberCount = latestGroup.memberCount + 1,
-                            isJoined = true
-                        )
-
-                        _uiState.value = latestState.copy(
-                            groups = latestState.groups + joinedGroup,
-                            discoverGroups = latestState.discoverGroups.filterNot {
-                                it.groupID == group.groupID
-                            },
-                            joiningGroupID = null,
-                            joinGroupError = null
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    fun cancelJoinGroup() {
-        joinGroupJob?.cancel()
-        joinGroupJob = null
-
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
-
-        _uiState.value = currentState.copy(
-            joiningGroupID = null,
-            joinGroupError = null
+    private val _discoverGroups = MutableStateFlow(
+        listOf(
+            Group(
+                groupID = "group3",
+                groupName = "psyducky",
+                yearOfStudy = "Poly & ITE",
+                memberCount = 2,
+                capacity = 5,
+                ownerName = "psyduck",
+                privacyStatus = "Private",
+                password = "secret",
+                dailyGoalTime = 7200L,
+                totalStudyTime = 0L,
+                description = "LOCK INNN",
+                creationDate = System.currentTimeMillis()
+            ),
+            Group(
+                groupID = "group4",
+                groupName = "doofy",
+                yearOfStudy = "Poly & ITE",
+                memberCount = 3,
+                capacity = 3,
+                ownerName = "_sze:(",
+                privacyStatus = "Public",
+                dailyGoalTime = 3600L,
+                totalStudyTime = 360L,
+                description = "LOCK OUT",
+                creationDate = System.currentTimeMillis() - 86_400_000L,
+            )
         )
-    }
+    )
 
-    private val _notifications = MutableStateFlow<List<GroupNotification>>(emptyList())
+    private val _notifications = MutableStateFlow(
+        listOf(
+            GroupNotification(
+                notificationID = UUID.randomUUID().toString(),
+                groupID = "group1",
+                message = "_1ucky nudged sze:(",
+                date = System.currentTimeMillis()
+            ),
+            GroupNotification(
+                notificationID = UUID.randomUUID().toString(),
+                groupID = "group1",
+                message = "sze:( nudged kar",
+                date = System.currentTimeMillis()
+            )
+        )
+    )
 
-    private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
+    private val _messages = MutableStateFlow(
+        listOf(
+            ChatMessage(
+                messageID = "msg1",
+                groupID = "group1",
+                senderName = "_1ucky",
+                message = "Hello everyone!",
+                timestamp = System.currentTimeMillis(),
+                isMine = false
+            ),
+            ChatMessage(
+                messageID = "msg2",
+                groupID = "group1",
+                senderName = "Me",
+                message = "Hi!",
+                timestamp = System.currentTimeMillis(),
+                isMine = true
+            ),
+            ChatMessage(
+                messageID = "msg3",
+                groupID = "group2",
+                senderName = "_sze:(",
+                message = "Lock in",
+                timestamp = System.currentTimeMillis(),
+                isMine = false
+            )
+        )
+    )
 
-    private val _studyRecords = MutableStateFlow<List<GroupStudyRecord>>(emptyList())
+    private val _studyRecords = MutableStateFlow(
+        listOf(
+            GroupStudyRecord(
+                groupID = "group1",
+                memberID = "member1",
+                nickname = "sze:(",
+                yearOfStudy = "JC Year 2",
+                date = "2026-11-16",
+                studyTimeSeconds = 588L,
+                dailyGoalSeconds = 10800L
+            ),
+            GroupStudyRecord(
+                groupID = "group1",
+                memberID = "member1",
+                nickname = "sze:(",
+                yearOfStudy = "JC Year 2",
+                date = "2026-11-17",
+                studyTimeSeconds = 7200L,
+                dailyGoalSeconds = 10800L
+            ),
+        )
+    )
 
-    private val _groupChatEnabled = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    private val _groupChatEnabled = MutableStateFlow<Map<String, Boolean>>(
+        emptyMap()
+    )
 
-    val notifications = _notifications.asStateFlow() // read only
-    val messages = _messages.asStateFlow() // read only
-    val studyRecords = _studyRecords.asStateFlow() // read only
-    val groupChatEnabled = _groupChatEnabled.asStateFlow() // read only
+    // read only:
+    val groups = _groups.asStateFlow()
+    val discoverGroups = _discoverGroups.asStateFlow()
+    val notifications = _notifications.asStateFlow()
+    val messages = _messages.asStateFlow()
+    val studyRecords = _studyRecords.asStateFlow()
+    val groupChatEnabled = _groupChatEnabled.asStateFlow()
 
     fun clearNotifications() {
         _notifications.value = emptyList()
     }
 
     fun sendMessage(groupID: String, messageText: String) {
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
-
         if (messageText.isBlank()) return
-        if (currentState.sendingMessageGroupID != null) return
-        if (currentState.groups.none { it.groupID == groupID }) return
 
         val newMessage = ChatMessage(
             messageID = UUID.randomUUID().toString(),
@@ -190,181 +160,96 @@ class GroupViewModel : ViewModel() {
             isMine = true
         )
 
-        _uiState.value = currentState.copy(
-            sendingMessageGroupID = groupID,
-            sendMessageError = null
-        )
-
-        sendMessageJob = viewModelScope.launch {
-            val errorMessage = try {
-                GroupAPI.sendMessage(groupID, newMessage.message)
-                null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: SocketTimeoutException) {
-                "Sending took too long. Please try again."
-            } catch (e: IOException) {
-                "Couldn't send the message. Check your connection and try again."
-            } catch (e: JSONException) {
-                "Couldn't prepare the message. Please try again."
-            }
-
-            currentCoroutineContext().ensureActive()
-
-            val latestState = _uiState.value as? GroupUIState.Success
-
-            if (latestState != null) {
-                if (errorMessage == null) {
-                    _messages.value += newMessage
-                }
-                _uiState.value = latestState.copy(
-                    sendingMessageGroupID = null,
-                    sendMessageError = errorMessage,
-                    lastSentMessageID = if (errorMessage == null) {
-                        newMessage.messageID
-                    } else {
-                        latestState.lastSentMessageID
-                    }
-                )
-            }
-        }
-    }
-
-    fun cancelSendMessage() {
-        sendMessageJob?.cancel()
-        sendMessageJob = null
-
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
-
-        _uiState.value = currentState.copy(
-            sendingMessageGroupID = null,
-            sendMessageError = null
-        )
+        _messages.value += newMessage
     }
 
     fun createGroup(group: Group) {
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
+        val ownedGroup = group.copy(isOwnedByMe = true)
+        _groups.value += ownedGroup
+    }
 
-        if (currentState.isCreatingGroup) return
+    fun joinGroup(group: Group): Boolean {
+        val currentGroups = _groups.value
 
-        _uiState.value = currentState.copy(
-            isCreatingGroup = true,
-            createGroupError = null
+        // prevent joining a group the user already belongs to
+        if (currentGroups.any { it.groupID == group.groupID }) return false
+
+        // check whether the group still exists in Discover Groups
+        val discoverGroup = _discoverGroups.value.firstOrNull {
+            it.groupID == group.groupID } ?: return false
+
+        // prevent joining full groups
+        if (discoverGroup.memberCount >= discoverGroup.capacity) return false
+
+        // increase member count after joining
+        val joinedGroup = discoverGroup.copy(
+            memberCount = discoverGroup.memberCount + 1
         )
 
-        createGroupJob = viewModelScope.launch {
-            val errorMessage = try {
-                GroupAPI.createGroup(group)
-                null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: SocketTimeoutException) {
-                "Creating the group took too long. Please try again."
-            } catch (e: IOException) {
-                "Couldn't create the group. Check your Internet connection and try again."
-            } catch (e: JSONException) {
-                "Couldn't prepare the group information. Please try again."
+        // add joined group to my groups
+        _groups.value = currentGroups + joinedGroup
+
+        // remove joined group from discovery page
+        _discoverGroups.value = _discoverGroups.value.filterNot {
+            it.groupID == joinedGroup.groupID
+        }
+
+        return true
+    }
+
+    fun updateGroup(updatedGroup: Group) {
+        _groups.value = _groups.value.map { group ->
+            if (group.groupID == updatedGroup.groupID) {
+                updatedGroup
+            } else {
+                group
             }
-
-            val latestState = _uiState.value as? GroupUIState.Success
-
-            if (latestState != null) {
-                if (errorMessage == null) {
-                    val ownedGroup = group.copy(
-                        isOwnedByMe = true,
-                        isJoined = true
-                    )
-
-                    _uiState.value = latestState.copy(
-                        groups = latestState.groups + ownedGroup,
-                        isCreatingGroup = false,
-                        createGroupError = null
-                    )
-                } else {
-                    _uiState.value = latestState.copy(
-                        isCreatingGroup = false,
-                        createGroupError = errorMessage
-                    )
-                }
+        }
+        _discoverGroups.value = _discoverGroups.value.map { group ->
+            if (group.groupID == updatedGroup.groupID) {
+                updatedGroup
+            } else {
+                group
             }
         }
     }
 
-    fun cancelCreateGroup() {
-        // cancels coroutine and resets creation status while keeping group lists
-        createGroupJob?.cancel()
-        createGroupJob = null
-
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
-
-        _uiState.value = currentState.copy(
-            isCreatingGroup = false,
-            createGroupError = null
-        )
-    }
-
-    fun updateGroup(updatedGroup: Group) {
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
-
-        _uiState.value = currentState.copy(
-            groups = currentState.groups.map { group ->
-                if (group.groupID == updatedGroup.groupID) {
-                    updatedGroup
-                } else {
-                    group
-                }
-            },
-            discoverGroups = currentState.discoverGroups.map { group ->
-                if (group.groupID == updatedGroup.groupID) {
-                    updatedGroup
-                } else {
-                    group
-                }
-            }
-        )
-    }
-
     fun disbandGroup(groupID: String) {
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
-
-        val group = currentState.groups.firstOrNull {
-            it.groupID == groupID
-        } ?: return
-
-        if (!group.isOwnedByMe) return
-
-        _uiState.value = currentState.copy(
-            groups = currentState.groups.filterNot {
-                it.groupID == groupID
-            },
-            discoverGroups = currentState.discoverGroups.filterNot {
-                it.groupID == groupID
-            }
-        )
+        _groups.value = _groups.value.filterNot {
+            it.groupID == groupID && it.isOwnedByMe
+        }
+        _discoverGroups.value = _discoverGroups.value.filterNot {
+            it.groupID == groupID && it.isOwnedByMe
+        }
     }
 
     fun leaveGroup(groupID: String) {
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
-
-        val group = currentState.groups.firstOrNull {
+        val group = _groups.value.firstOrNull {
             it.groupID == groupID
         } ?: return
 
+        // group leader cannot leave own group
         if (group.isOwnedByMe) return
 
-        val leftGroup = group.copy(
-            memberCount = (group.memberCount - 1).coerceAtLeast(0),
-            isJoined = false
+        val updatedGroup = group.copy(
+            memberCount = (group.memberCount - 1).coerceAtLeast(0)
         )
+        // remove from current user's joined groups
+        _groups.value = _groups.value.filterNot {
+            it.groupID == groupID
+        }
+        // update the group in discovery groups
+        _discoverGroups.value = _discoverGroups.value.map {
+            if (it.groupID == groupID) {
+                updatedGroup
+            } else {
+                it
+            }
+        }
+    }
 
-        _uiState.value = currentState.copy(
-            groups = currentState.groups.filterNot {
-                it.groupID == groupID
-            },
-            discoverGroups = currentState.discoverGroups.filterNot {
-                it.groupID == groupID
-            } + leftGroup
-        )
+    fun addStudyRecord(studyRecord: GroupStudyRecord) {
+        _studyRecords.value += studyRecord
     }
 
     fun updateGroupChatEnabled(groupID: String, enabled: Boolean) {

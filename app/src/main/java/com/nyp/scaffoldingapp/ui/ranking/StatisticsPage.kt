@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.statistic
+package com.nyp.scaffoldingapp.ui.ranking
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,8 +7,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -23,96 +28,22 @@ import java.util.Locale
 import java.time.DayOfWeek
 import java.time.temporal.TemporalAdjusters
 import java.time.temporal.ChronoUnit
-import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.Alignment
 
 @Composable
 private fun StatisticsPage(
     modifier: Modifier = Modifier,
-    onBack: () -> Unit,
-    userID: String,
-    viewModel: StatisticsViewModel
+    onBack: () -> Unit
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-
-    BackHandler(onBack = onBack)
-
-    LaunchedEffect(viewModel, userID) {
-        val state = viewModel.uiState.value
-        if (state !is StatisticsUIState.Success ||
-            state.profile.userID != userID) {
-            viewModel.fetchStatistics(userID)
-        }
-    }
-
-    DisposableEffect(viewModel, userID) {
-        onDispose {
-            viewModel.cancelFetchStatistics()
-        }
-    }
-
-    var selectedMonth by rememberSaveable(userID) {
+    var selectedMonth by rememberSaveable {
         mutableStateOf(LocalDate.now().withDayOfMonth(1).toString())
     }
-    var selectedPeriod by rememberSaveable(userID) {
+    var selectedPeriod by rememberSaveable {
         mutableStateOf("Day")
     }
-    var selectedDate by rememberSaveable(userID) {
-        mutableStateOf(LocalDate.now().toString())
-    }
 
-    val successState = when (val state = uiState) {
-        StatisticsUIState.Loading -> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-            return
-        }
-
-        is StatisticsUIState.Error -> {
-            Column(
-                modifier = modifier.fillMaxSize()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(state.message)
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = { viewModel.fetchStatistics(userID) }
-                ) {
-                    Text("Retry")
-                }
-                TextButton(onClick = onBack) {
-                    Text("Back")
-                }
-            }
-            return
-        }
-
-        is StatisticsUIState.Success -> {
-            if (state.profile.userID != userID) {
-                Box(
-                    modifier = modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-                return
-            }
-            state
-        }
-    }
-    val profile = successState.profile
-    val studyTimeByDate = successState.studyTimeByDate
-
+    var selectedDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val currentDate = LocalDate.parse(selectedDate)
+
 
     val periodStart = when (selectedPeriod) {
         "Week" -> currentDate.with(
@@ -155,7 +86,14 @@ private fun StatisticsPage(
     val periodOptions = listOf(
         "Day", "Week", "Month"
     )
-
+    val studyTimeByDate = mapOf(
+        "2026-11-03" to 3900L,
+        "2026-11-05" to 21180L,
+        "2026-11-06" to 32580L,
+        "2026-11-07" to 25080L,
+        "2026-11-16" to 540L,
+        "2026-11-19" to 2L
+    )
     val filteredStudyTimes = studyTimeByDate.filter { (date, _) ->
         val studyDate = LocalDate.parse(date)
 
@@ -216,22 +154,18 @@ private fun StatisticsPage(
             }
             Column {
                 Text(
-                    text = profile.yearOfStudy,
+                    text = "JC Year 2",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = profile.userName,
+                    text = "Student A",
                     style = MaterialTheme.typography.titleLarge
                 )
             }
         }
         Text(
-            text = "Joined on ${
-                LocalDate.parse(profile.joinedDate).format(
-                    DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)
-                )
-            }",
+            text = "Joined on Oct 29, 2026",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(16.dp)
@@ -581,7 +515,5 @@ private fun StatisticsPage(
 @Preview
 @Composable
 private fun MockStatisticsPagePreview() {
-    MaterialTheme {
-        StatisticsPage(Modifier, {}, userID = "1", viewModel = StatisticsViewModel())
-    }
+    MaterialTheme { StatisticsPage(Modifier, {}) }
 }

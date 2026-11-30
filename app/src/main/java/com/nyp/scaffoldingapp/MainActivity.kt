@@ -18,12 +18,6 @@ import com.nyp.scaffoldingapp.ui.music.MusicViewModel
 import com.nyp.scaffoldingapp.ui.todo.SubjectViewModel
 import com.nyp.scaffoldingapp.data.UserViewModel
 import com.nyp.scaffoldingapp.ui.calendar.CalendarPage
-import com.nyp.scaffoldingapp.ui.flashcard.FlashcardsPage
-import com.nyp.scaffoldingapp.ui.flashcard.FlashcardsViewModel
-import com.nyp.scaffoldingapp.ui.group.GroupPage
-import com.nyp.scaffoldingapp.ui.group.GroupViewModel
-import com.nyp.scaffoldingapp.ui.home.HomePage
-import com.nyp.scaffoldingapp.ui.home.HomeViewModel
 import com.nyp.scaffoldingapp.ui.music.MusicPage
 import com.nyp.scaffoldingapp.ui.pages.*
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
@@ -91,18 +85,14 @@ fun AppScaffold() {
         // the navigation bar.
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
-                Tab.PAGE1 -> HomePage(Modifier, HomeViewModel())
-                Tab.PAGE2 -> GroupPage(Modifier, GroupViewModel())
-                Tab.PAGE3 -> FlashcardsPage(Modifier, FlashcardsViewModel())
+//                Tab.PAGE1 -> HomePage(Modifier, HomeViewModel())
+//                Tab.PAGE2 -> GroupPage(Modifier, GroupViewModel())
+//                Tab.PAGE3 -> FlashcardsPage(Modifier, FlashcardsViewModel())
                 //Tab.PAGE1 -> ToDoPage(subjViewModel ,Modifier)
                 Tab.PAGE1 -> LoginPage(userViewModel, { selectedTab = Tab.PAGE2 })
                 Tab.PAGE2 -> CalendarPage(eventViewModel, Modifier)
                 Tab.PAGE3 -> MusicPage(musicViewModel)
                 Tab.PAGE4 -> ToDoPage(subjViewModel, Modifier);
-                // Tab.PAGE1 -> LoginPage(userViewModel, { selectedTab = Tab.PAGE2 })
-                //Tab.PAGE2 -> CalendarPage(eventViewModel, Modifier)
-                //Tab.PAGE3 -> MusicPage(musicViewModel)
-                Tab.PAGE4 -> Page4()
             }
         }
     }
