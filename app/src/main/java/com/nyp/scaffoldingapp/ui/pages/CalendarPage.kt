@@ -60,6 +60,7 @@ import com.nyp.scaffoldingapp.ui.KaiserClasses.Task
 import com.nyp.scaffoldingapp.ui.KaiserClasses.DateTimeFormat
 import kotlinx.coroutines.delay
 
+<<<<<<< Updated upstream:app/src/main/java/com/nyp/scaffoldingapp/ui/pages/CalendarPage.kt
 import kotlin.collections.listOf
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -85,6 +86,19 @@ import java.util.Date
 import java.util.Dictionary
 import kotlin.time.Duration.Companion.days
 import kotlin.time.ExperimentalTime
+=======
+import com.nyp.scaffoldingapp.ui.todo.Routine
+import com.nyp.scaffoldingapp.ui.todo.TimeFormat
+import com.nyp.scaffoldingapp.ui.todo.DateRangeString
+import com.nyp.scaffoldingapp.ui.todo.GetIntStrPair
+import com.nyp.scaffoldingapp.ui.todo.RoutineDialog
+import com.nyp.scaffoldingapp.ui.todo.RoutineType
+import com.nyp.scaffoldingapp.ui.todo.StringObjPair
+import com.nyp.scaffoldingapp.ui.todo.WheelPicker
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
+>>>>>>> Stashed changes:app/src/main/java/com/nyp/scaffoldingapp/ui/calendar/CalendarPage.kt
 
 @Composable
 fun CalendarDateCell(date: LocalDate, events :List<Event>, onClick : (LocalDate)->Unit){
@@ -309,6 +323,16 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
                 bottomBar = {
                     Row(Modifier.fillMaxWidth()){
                         val confirmColor = if (name != "") Color.Unspecified else Color.Gray
+<<<<<<< Updated upstream:app/src/main/java/com/nyp/scaffoldingapp/ui/pages/CalendarPage.kt
+=======
+
+                        IconButton(onClick = {
+                            onDismiss()
+                        }
+                        ) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "Confirm", tint = Color.Black)
+                        }
+>>>>>>> Stashed changes:app/src/main/java/com/nyp/scaffoldingapp/ui/calendar/CalendarPage.kt
                         Spacer(Modifier.weight(1f))
                         Button(
                             colors = ButtonDefaults.buttonColors(containerColor = confirmColor),
@@ -407,6 +431,22 @@ fun EventDetailDialog(event : Event, onDismiss: ()->Unit){
             shape = RoundedCornerShape(20.dp)
         ) {
             Scaffold(
+                topBar = {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center){
+                        Spacer(Modifier.weight(1f))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(event.name, style = MaterialTheme.typography.headlineMedium)
+                            Spacer(Modifier.height(10.dp))
+                            if (event.startTime.isAfter(LocalTime.now())){
+                                Text("In ${ChronoUnit.DAYS.between(LocalDate.now(), event.routine.startDate)} days")
+                            }
+                            else if (event.endTime.isBefore(LocalTime.now())){
+                                Text("${ChronoUnit.DAYS.between(event.routine.endDate, LocalDate.now())} days ago")
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                    }
+                },
                 bottomBar = {
                     Row(Modifier.fillMaxWidth()) {
                         Spacer(Modifier.weight(1f))
@@ -417,31 +457,18 @@ fun EventDetailDialog(event : Event, onDismiss: ()->Unit){
                 }
             ) { paddingValues ->
 
-                Column(Modifier.padding(30.dp).padding(paddingValues), verticalArrangement = Arrangement.Center) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clip(RoundedCornerShape(15.dp)).background(Color.LightGray).padding(10.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .width(10.dp)
-                                .height(15.dp)
-                                .background(event.type.color)
-                        ) {}
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            event.type.name,
-                            color = event.type.color,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.weight(1f)
-                        )
 
-                    }
-                    Box(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(15.dp)).background(Color.LightGray)) {
-                        Text(dateRange, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(10.dp))
-                    }
-                    Box(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(15.dp)).background(Color.LightGray)) {
-                        Text(timeRange, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(10.dp))
-                    }
+                Column(Modifier.fillMaxWidth().padding(paddingValues).padding(10.dp).clip(RoundedCornerShape(15.dp)).background(Color.LightGray)) {
+
+                    Text("Date", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(10.dp))
+                    Text(dateRange, modifier = Modifier.padding(10.dp))
+                    Spacer(Modifier.height(15.dp))
+                    HorizontalDivider(Modifier.fillMaxWidth(), color = Color.Black)
+                    Spacer(Modifier.height(15.dp))
+                    Text("Duration", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(10.dp))
+
+                    Text(timeRange, modifier = Modifier.padding(10.dp))
+
                 }
             }
         }
@@ -459,11 +486,21 @@ fun ViewEventDialog(eventList: List<Event>, onDismiss: () -> Unit){
         Card(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
+<<<<<<< Updated upstream:app/src/main/java/com/nyp/scaffoldingapp/ui/pages/CalendarPage.kt
                 .fillMaxHeight(0.6f),
             shape = RoundedCornerShape(20.dp)
+=======
+                .fillMaxHeight(0.6f).padding(30.dp)
+
+            ,
+            shape = RoundedCornerShape(20.dp),
+
+>>>>>>> Stashed changes:app/src/main/java/com/nyp/scaffoldingapp/ui/calendar/CalendarPage.kt
         ) {
             Scaffold(
+                modifier = Modifier.padding(15.dp),
                 topBar = {
+<<<<<<< Updated upstream:app/src/main/java/com/nyp/scaffoldingapp/ui/pages/CalendarPage.kt
                     Row(Modifier.padding(30.dp)) {
                         IconButton(
                             onClick = { onDismiss() }
@@ -472,15 +509,54 @@ fun ViewEventDialog(eventList: List<Event>, onDismiss: () -> Unit){
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                                 contentDescription = "Back",
                                 tint = Color.Black
+=======
+
+                    Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                        Box(Modifier.fillMaxWidth()) {
+                            IconButton(
+                                onClick = { onDismiss() }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    contentDescription = "Back",
+                                    tint = Color.Black
+                                )
+                            }
+
+
+                            Text(
+                                "Events",
+                                color = Color.Black,
+                                modifier = Modifier.align(Alignment.Center)
+>>>>>>> Stashed changes:app/src/main/java/com/nyp/scaffoldingapp/ui/calendar/CalendarPage.kt
                             )
                         }
-                        Spacer(Modifier.weight(1f))
-                        Text("Events", color = Color.Black)
-                        Spacer(Modifier.weight(1f))
                     }
                 }
             ) { paddingValues ->
+<<<<<<< Updated upstream:app/src/main/java/com/nyp/scaffoldingapp/ui/pages/CalendarPage.kt
                 LazyColumn(Modifier.padding(paddingValues)) {
+=======
+                LazyColumn(Modifier.padding(paddingValues).padding(start = 20.dp, end = 20.dp), userScrollEnabled = true) {
+                    item(){
+                        Row() {
+                            Button(
+                                onClick = { onAddEvent() },
+                                modifier = Modifier
+                                    .size(30.dp),
+                                shape = RoundedCornerShape(3.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = Color.Black
+                                ),
+                                border = BorderStroke(color = Color.Black, width = 2.dp),
+                                contentPadding = PaddingValues(0.dp)
+                            ) { Text(text = "+", fontSize = 24.sp) }
+                            Spacer(Modifier.width(10.dp))
+                            Text("Add Event");
+                        }
+                    }
+>>>>>>> Stashed changes:app/src/main/java/com/nyp/scaffoldingapp/ui/calendar/CalendarPage.kt
                     sortedEvents.forEach { eventTypes ->
                         val type = eventTypes.first
                         val events = eventTypes.second
@@ -655,6 +731,7 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
                 .fillMaxHeight(0.6f),
                 shape = RoundedCornerShape(20.dp)){
                 Column(Modifier.fillMaxWidth()) {
+<<<<<<< Updated upstream:app/src/main/java/com/nyp/scaffoldingapp/ui/pages/CalendarPage.kt
                     Button(onClick = {showEventsScreen = true
                         selectViewPopup = false
                     }){
@@ -665,6 +742,10 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
                         selectViewPopup = false}){
                         Text("Add Events")
                     }
+=======
+                    ViewEventDialog(viewModel.GetEvents({it.OnDay(selectedDate)}),
+                        {selectViewPopup = false}, onAddEvent = {addEventsScreen = true})
+>>>>>>> Stashed changes:app/src/main/java/com/nyp/scaffoldingapp/ui/calendar/CalendarPage.kt
                 }
             }
         }

@@ -2,13 +2,19 @@ package com.nyp.scaffoldingapp.ui.pages
 
 import android.R
 import android.util.Log
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -18,10 +24,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+<<<<<<< Updated upstream:app/src/main/java/com/nyp/scaffoldingapp/ui/pages/LoginPage.kt
 import com.nyp.scaffoldingapp.ui.KaiserClasses.MusicViewModel
 import com.nyp.scaffoldingapp.ui.KaiserClasses.User
 import com.nyp.scaffoldingapp.ui.KaiserClasses.UserViewModel
@@ -32,6 +44,11 @@ import retrofit2.http.GET
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+=======
+import com.nyp.scaffoldingapp.R
+import com.nyp.scaffoldingapp.data.UserViewModel
+import kotlinx.coroutines.launch
+>>>>>>> Stashed changes:app/src/main/java/com/nyp/scaffoldingapp/ui/user/LoginPage.kt
 
 
 enum class AccountPage{
@@ -48,6 +65,11 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
     val user by viewModel.GetUserFlow().collectAsStateWithLifecycle(initialValue = null)
 
     val error by viewModel.GetErrorFlow().collectAsStateWithLifecycle(initialValue = null)
+
+    val success by viewModel.GetSuccessFlow().collectAsStateWithLifecycle(initialValue = null)
+
+
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -81,12 +103,15 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
                 singleLine = true
             )
             Button(onClick = {
-                viewModel.signIn(email.value, password.value)
+                scope.launch {
+                    viewModel.signIn(email.value, password.value)
+                }
 
             }){
                 Text("Sign In")
             }
             if (error != null) Text(error!!, color = Color.Red)
+            if (success != null) Text(success!!, color = Color.Green)
         }
     }
     LaunchedEffect(user) {
@@ -107,6 +132,7 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
 
     val error by viewModel.GetErrorFlow().collectAsStateWithLifecycle(initialValue = null)
 
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -140,8 +166,9 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
                 singleLine = true
             )
             Button(onClick = {
-                viewModel.SignUp()
-
+                scope.launch {
+                    viewModel.SignUp(email.value, password.value)
+                }
             }) {
                 Text("Sign Up")
             }
@@ -161,13 +188,33 @@ fun LoginPage(viewModel : UserViewModel, onSignIn: () -> Unit) {
 
 
     when (page.value) {
-        AccountPage.DEFAULT -> Column() {
-            Spacer(Modifier.weight(1f))
-            Button(onClick = { page.value = AccountPage.SIGN_UP }) {
-                Text("Sign up")
-            }
-            Button(onClick = { page.value = AccountPage.SIGN_IN }) {
-                Text("Sign in")
+        AccountPage.DEFAULT -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center){
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+                Spacer(Modifier.weight(1f))
+                Image(
+                    painter = painterResource(R.drawable.pencilicon),
+                    contentDescription = "Music Icon",
+                    alignment = Alignment.Center
+                )
+                Spacer(Modifier.weight(1f))
+                Button(onClick = { page.value = AccountPage.SIGN_IN },Modifier.fillMaxWidth(0.7f).height(60.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0x665E280B)),
+
+                ) {
+                    Text("Sign in")
+                }
+                Spacer(Modifier.height(10.dp))
+                Button(onClick = { page.value = AccountPage.SIGN_UP },Modifier.fillMaxWidth(0.7f).height(60.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6600))
+                    ) {
+                    Text("Create Account")
+                }
+
             }
         }
         AccountPage.SIGN_UP ->{

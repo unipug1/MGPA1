@@ -110,12 +110,12 @@ class UserViewModel : ViewModel() {
     val error: StateFlow<String?> = _error.asStateFlow()
 
     private val _success = MutableStateFlow<String?>(null)
-    val success: StateFlow<String?> = _error.asStateFlow()
+    val success: StateFlow<String?> = _success.asStateFlow()
 
     fun signIn(email: String, password: String) {
         viewModelScope.launch {
             try {
-                _user.value = UserApi.fetchUser(email, password)
+                _user.value = UserApi.FetchLogIn(email, password)
                 _error.value = null
             } catch (e: Exception) {
                 _error.value = "Sign in failed: ${e.message}"
@@ -124,13 +124,15 @@ class UserViewModel : ViewModel() {
         }
     }
 
-    fun SignUp(){
+    fun SignUp(email: String, pw : String){
         viewModelScope.launch {
             try {
-                val signUpSucc = UserApi.createAccount()
-                if (signUpSucc)
+                val signUpSucc = UserApi.FetchSignUp(email, pw)
+                if (signUpSucc) {
                     _success.value = "Sign up successful"
-                _error.value = null
+                    _error.value = null
+                }
+                
             } catch (e: Exception) {
                 _error.value = "Sign in failed: ${e.message}"
                 _success.value = null
