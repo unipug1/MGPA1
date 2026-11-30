@@ -4,6 +4,7 @@ package com.nyp.scaffoldingapp.data
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nyp.scaffoldingapp.ui.KaiserClasses.UserApi
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow

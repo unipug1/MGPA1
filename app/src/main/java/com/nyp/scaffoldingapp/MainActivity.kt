@@ -22,7 +22,6 @@ import com.nyp.scaffoldingapp.ui.music.MusicPage
 import com.nyp.scaffoldingapp.ui.pages.*
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
 import com.nyp.scaffoldingapp.ui.todo.ToDoPage
-import com.nyp.scaffoldingapp.ui.user.LoginPage
 
 /**
  * The four bottom tabs. An enum keeps the list in one place — add a tab here

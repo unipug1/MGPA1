@@ -1,5 +1,6 @@
 package com.nyp.scaffoldingapp.ui.KaiserClasses
 
+import com.nyp.scaffoldingapp.data.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -61,9 +62,6 @@ object UserApi {
         }
     }
 
-<<<<<<< Updated upstream:app/src/main/java/com/nyp/scaffoldingapp/ui/KaiserClasses/UserAPI.kt
-    private fun parseUser(body : String, email: String, password : String) : User{
-=======
     suspend fun FetchLogIn(email: String, pw : String) : User?{
         try{
             val newSign = ApiClient.authApi.LogIn(SignInRequest(email, pw))
@@ -77,7 +75,6 @@ object UserApi {
 
 
     private fun parseUser(body : String, email: String, password : String) : User {
->>>>>>> Stashed changes:app/src/main/java/com/nyp/scaffoldingapp/data/UserAPI.kt
         val json = JSONObject(body)
         //val user = json.getJSONObject(email)
         return User(

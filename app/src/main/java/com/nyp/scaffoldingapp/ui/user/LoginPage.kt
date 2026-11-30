@@ -33,10 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-<<<<<<< Updated upstream:app/src/main/java/com/nyp/scaffoldingapp/ui/pages/LoginPage.kt
-import com.nyp.scaffoldingapp.ui.KaiserClasses.MusicViewModel
-import com.nyp.scaffoldingapp.ui.KaiserClasses.User
-import com.nyp.scaffoldingapp.ui.KaiserClasses.UserViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -44,11 +40,9 @@ import retrofit2.http.GET
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
-=======
-import com.nyp.scaffoldingapp.R
+
 import com.nyp.scaffoldingapp.data.UserViewModel
 import kotlinx.coroutines.launch
->>>>>>> Stashed changes:app/src/main/java/com/nyp/scaffoldingapp/ui/user/LoginPage.kt
 
 
 enum class AccountPage{
@@ -194,11 +188,11 @@ fun LoginPage(viewModel : UserViewModel, onSignIn: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally
         ) {
                 Spacer(Modifier.weight(1f))
-                Image(
-                    painter = painterResource(R.drawable.pencilicon),
-                    contentDescription = "Music Icon",
-                    alignment = Alignment.Center
-                )
+//                Image(
+//                    painter = painterResource(R.drawable.pencilicon),
+//                    contentDescription = "Music Icon",
+//                    alignment = Alignment.Center
+//                )
                 Spacer(Modifier.weight(1f))
                 Button(onClick = { page.value = AccountPage.SIGN_IN },Modifier.fillMaxWidth(0.7f).height(60.dp),
                     shape = RoundedCornerShape(10.dp),
