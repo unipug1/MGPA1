@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.login
+package com.nyp.scaffoldingapp.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

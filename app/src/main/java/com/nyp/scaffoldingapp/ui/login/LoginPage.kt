@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nyp.scaffoldingapp.R
 
-import com.nyp.scaffoldingapp.ui.login.UserViewModel
+import com.nyp.scaffoldingapp.data.UserViewModel
 import kotlinx.coroutines.launch
 
 
