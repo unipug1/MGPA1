@@ -9,7 +9,12 @@ sealed interface GroupUIState {
         val groups: List<Group>,
         val discoverGroups: List<Group>,
         val isCreatingGroup: Boolean = false,
-        val createGroupError: String? = null
+        val createGroupError: String? = null,
+        val joiningGroupID: String? = null,
+        val joinGroupError: String? = null,
+        val sendingMessageGroupID: String? = null,
+        val sendMessageError: String? = null,
+        val lastSentMessageID: String? = null
     ) : GroupUIState
 
     data class Error(val message: String) : GroupUIState

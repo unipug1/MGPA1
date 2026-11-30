@@ -50,8 +50,12 @@ data class GroupStudyRecord(
 
 data class GroupNotificationPreferences(
     val groupChat: String = "On",
-    //val notice: String = "On",
-    //val comment: String = "On",
-    //val newPost: String = "On",
     val newMember: String = "On"
+)
+
+data class GroupData(
+    val groups: List<Group>,
+    val messages: List<ChatMessage>,
+    val notifications: List<GroupNotification>,
+    val studyRecords: List<GroupStudyRecord>
 )
