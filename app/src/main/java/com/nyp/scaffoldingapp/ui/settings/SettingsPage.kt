@@ -24,9 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nyp.scaffoldingapp.data.UserCategory
-import com.nyp.scaffoldingapp.data.UserViewModel
-import com.nyp.scaffoldingapp.data.User
+import com.nyp.scaffoldingapp.ui.login.UserCategory
+import com.nyp.scaffoldingapp.ui.login.UserViewModel
+import com.nyp.scaffoldingapp.ui.login.User
 
 @Composable
 fun CategoryPage(viewModel: UserViewModel, onDismiss : ()->Unit, onSelect : (UserCategory)->Unit){
