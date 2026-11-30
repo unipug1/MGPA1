@@ -5,13 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +23,9 @@ import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.compose.BackHandler
 
 @Composable
 private fun RankingsPage(
@@ -38,7 +35,21 @@ private fun RankingsPage(
     currentUserID: String = "2",
     viewModel: RankingsViewModel
 ) {
-    val studyRecords by viewModel.studyRecords.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+
+    BackHandler(onBack = onBack)
+
+    LaunchedEffect(viewModel) {
+        if (viewModel.uiState.value is RankingsUIState.Loading) {
+            viewModel.fetchRankings()
+        }
+    }
+
+    DisposableEffect(viewModel) {
+        onDispose {
+            viewModel.cancelFetchRankings()
+        }
+    }
 
     val categoryOptions = listOf("All", userYearOfStudy)
     // default value: All
@@ -51,40 +62,47 @@ private fun RankingsPage(
     var selectedDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val currentDate = LocalDate.parse(selectedDate)
 
-
-    val periodStart = when (selectedPeriod) {
-        "Week" -> currentDate.with(
-            TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)
-        )
-        "Month" -> currentDate.withDayOfMonth(1)
-        else -> currentDate
-    }
-
-    val periodEnd = when (selectedPeriod) {
-        "Week" -> periodStart.plusDays(6)
-        "Month" -> periodStart.plusMonths(1).minusDays(1)
-        else -> currentDate
-    }
-
-    val filteredRecords = studyRecords.filter { record ->
-        val recordDate = LocalDate.parse(record.date)
-
-        !recordDate.isBefore(periodStart) &&
-                !recordDate.isAfter(periodEnd) &&
-                (selectedCategory == "All" ||
-                        record.yearOfStudy == selectedCategory)
-    }
-
-    val rankings = filteredRecords
-        .groupBy { it.userID }
-        .map { (_, records) ->
-            val user = records.first()
-
-            user.copy(
-                durationSeconds = records.sumOf { it.durationSeconds }
-            )
+    val studyRecords = when (val state = uiState) {
+        RankingsUIState.Loading -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+            return
         }
-        .sortedByDescending { it.durationSeconds }
+
+        is RankingsUIState.Error -> {
+            Column(
+                modifier = modifier.fillMaxSize().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(state.message)
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Button(onClick = { viewModel.fetchRankings() }) {
+                    Text("Retry")
+                }
+
+                TextButton(onClick = onBack) {
+                    Text("Back")
+                }
+            }
+            return
+        }
+
+        is RankingsUIState.Success -> state.studyRecords
+    }
+
+    val rankings = viewModel.calculateRankings(
+        records = studyRecords,
+        selectedDate = selectedDate,
+        selectedPeriod = selectedPeriod,
+        selectedCategory = selectedCategory
+    )
 
     val todayCount = rankings.size
     val myRankIndex = rankings.indexOfFirst { record ->
@@ -306,8 +324,8 @@ private fun RankingsPage(
                         rank = index + 1,
                         nickname = record.userName,
                         yearOfStudy = record.yearOfStudy,
-                        studyTimeSeconds = record.durationSeconds,
-                        dailyGoalSeconds = rankings.first().durationSeconds
+                        studyTimeSeconds = record.totalDurationSeconds,
+                        dailyGoalSeconds = rankings.first().totalDurationSeconds
                     )
                 }
             }
