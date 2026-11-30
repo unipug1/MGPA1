@@ -21,9 +21,11 @@ class GroupViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow<GroupUIState>(GroupUIState.Loading)
 
+    // read only
     val uiState = _uiState.asStateFlow()
 
     private var fetchGroupsJob: Job? = null
+    private var createGroupJob: Job? = null
 
     fun fetchGroups() {
         fetchGroupsJob?.cancel()
@@ -161,13 +163,60 @@ class GroupViewModel : ViewModel() {
     fun createGroup(group: Group) {
         val currentState = _uiState.value as? GroupUIState.Success ?: return
 
-        val ownedGroup = group.copy(
-            isOwnedByMe = true,
-            isJoined = true
-        )
+        if (currentState.isCreatingGroup) return
 
         _uiState.value = currentState.copy(
-            groups = currentState.groups + ownedGroup
+            isCreatingGroup = true,
+            createGroupError = null
+        )
+
+        createGroupJob = viewModelScope.launch {
+            val errorMessage = try {
+                GroupAPI.createGroup(group)
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SocketTimeoutException) {
+                "Creating the group took too long. Please try again."
+            } catch (e: IOException) {
+                "Couldn't create the group. Check your Internet connection and try again."
+            } catch (e: JSONException) {
+                "Couldn't prepare the group information. Please try again."
+            }
+
+            val latestState = _uiState.value as? GroupUIState.Success ?: return@launch
+
+            if (errorMessage == null) {
+                val ownedGroup = group.copy(
+                    isOwnedByMe = true,
+                    isJoined = true
+                )
+
+                _uiState.value = latestState.copy(
+                    groups = latestState.groups + ownedGroup,
+                    isCreatingGroup = false,
+                    createGroupError = null
+                )
+            } else {
+                _uiState.value = latestState.copy(
+                    isCreatingGroup = false,
+                    createGroupError = errorMessage
+                )
+            }
+        }
+    }
+
+    fun cancelCreateGroup() {
+        // cancels coroutine and resets creation status while keeping group lists
+        createGroupJob?.cancel()
+        createGroupJob = null
+
+        val currentState =
+            _uiState.value as? GroupUIState.Success ?: return
+
+        _uiState.value = currentState.copy(
+            isCreatingGroup = false,
+            createGroupError = null
         )
     }
 

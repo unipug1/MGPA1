@@ -7,7 +7,9 @@ sealed interface GroupUIState {
 
     data class Success(
         val groups: List<Group>,
-        val discoverGroups: List<Group>
+        val discoverGroups: List<Group>,
+        val isCreatingGroup: Boolean = false,
+        val createGroupError: String? = null
     ) : GroupUIState
 
     data class Error(val message: String) : GroupUIState

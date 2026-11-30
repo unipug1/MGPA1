@@ -244,11 +244,12 @@ fun GroupPage(
             DiscoverGroupsPage(
                 userYearOfStudy = userYearOfStudy,
                 discoverGroups = discoverGroups,
+                isCreatingGroup = successState.isCreatingGroup,
+                createGroupError = successState.createGroupError,
+                myGroups = groups,
                 onBack = { showDiscoverGroups = false },
                 onCreateGroup = { newGroup ->
                     viewModel.createGroup(newGroup)
-                    showDiscoverGroups = false
-                    selectedHomeGroupID = newGroup.groupID
                 },
                 onJoinGroup = { group ->
                     val joinedSuccessfully = viewModel.joinGroup(group)
@@ -256,7 +257,8 @@ fun GroupPage(
                         showDiscoverGroups = false
                         selectedHomeGroupID = group.groupID
                     }
-                }
+                },
+                onCancelCreateGroup = viewModel::cancelCreateGroup
             )
         }
         else {
@@ -610,9 +612,13 @@ private fun MessageBubble(
 private fun DiscoverGroupsPage(
     userYearOfStudy: String,
     discoverGroups: List<Group>,
+    isCreatingGroup: Boolean,
+    createGroupError: String?,
+    myGroups: List<Group>,
     onBack: () -> Unit,
     onCreateGroup: (Group) -> Unit,
     onJoinGroup: (Group) -> Unit,
+    onCancelCreateGroup: () -> Unit
 ) {
     // 0 - new, 1 - study time
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -621,17 +627,38 @@ private fun DiscoverGroupsPage(
     var filterByPublic by rememberSaveable { mutableStateOf(false) }
 
     var showCreateGroup by rememberSaveable { mutableStateOf(false) }
+
+    var pendingCreatedGroupID by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(myGroups, pendingCreatedGroupID) {
+        val pendingID = pendingCreatedGroupID
+
+        if (pendingID != null && myGroups.any { it.groupID == pendingID }
+        ) {
+            showCreateGroup = false
+            pendingCreatedGroupID = null
+        }
+    }
+
     var selectedDiscoverGroupID by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedDiscoverGroup = discoverGroups.firstOrNull { it.groupID == selectedDiscoverGroupID }
 
     var showPasswordDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showCreateGroup) {
+        DisposableEffect(Unit) {
+            onDispose {
+                onCancelCreateGroup()
+            }
+        }
+
         CreateGroupPage(
+            isCreatingGroup = isCreatingGroup,
+            createGroupError = createGroupError,
             onBack = { showCreateGroup = false },
             onCreateGroup = { newGroup ->
+                pendingCreatedGroupID = newGroup.groupID
                 onCreateGroup(newGroup)
-                showCreateGroup = false
             }
         )
     }
@@ -886,6 +913,8 @@ private fun DiscoverGroupCard(
 
 @Composable
 private fun CreateGroupPage(
+    isCreatingGroup: Boolean,
+    createGroupError: String?,
     onBack: () -> Unit,
     onCreateGroup: (Group) -> Unit
 ) {
@@ -1180,6 +1209,15 @@ private fun CreateGroupPage(
                         }
                     }
                 }
+
+                if (createGroupError != null) {
+                    Text(
+                        text = createGroupError,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+
                 Button(
                     onClick = {
                         val newGroup = Group(
@@ -1207,10 +1245,10 @@ private fun CreateGroupPage(
                     },
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    enabled = groupNickname.isNotBlank()
+                    enabled = groupNickname.isNotBlank() && !isCreatingGroup
                 ) {
                     Text(
-                        text = "Done",
+                        text = if (isCreatingGroup) "Creating..." else "Done",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
