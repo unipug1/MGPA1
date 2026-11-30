@@ -1,6 +1,5 @@
-package com.nyp.scaffoldingapp.ui.pages
+package com.nyp.scaffoldingapp.ui.login
 
-import android.R
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -28,20 +27,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import retrofit2.http.GET
-import java.net.HttpURLConnection
-import java.net.URL
-import java.util.UUID
+import com.nyp.scaffoldingapp.R
 
-import com.nyp.scaffoldingapp.data.UserViewModel
+import com.nyp.scaffoldingapp.ui.login.UserViewModel
 import kotlinx.coroutines.launch
 
 
@@ -188,11 +180,11 @@ fun LoginPage(viewModel : UserViewModel, onSignIn: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally
         ) {
                 Spacer(Modifier.weight(1f))
-//                Image(
-//                    painter = painterResource(R.drawable.pencilicon),
-//                    contentDescription = "Music Icon",
-//                    alignment = Alignment.Center
-//                )
+                Image(
+                    painter = painterResource(R.drawable.pencilicon),
+                    contentDescription = "Music Icon",
+                    alignment = Alignment.Center
+                )
                 Spacer(Modifier.weight(1f))
                 Button(onClick = { page.value = AccountPage.SIGN_IN },Modifier.fillMaxWidth(0.7f).height(60.dp),
                     shape = RoundedCornerShape(10.dp),

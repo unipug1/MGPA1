@@ -1,6 +1,5 @@
-package com.nyp.scaffoldingapp.ui.KaiserClasses
+package com.nyp.scaffoldingapp.ui.login
 
-import com.nyp.scaffoldingapp.data.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
