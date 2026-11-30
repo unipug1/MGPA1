@@ -55,7 +55,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.time.LocalDate
 import androidx.compose.material3.FloatingActionButton
-//import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -74,21 +73,74 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
+import com.nyp.scaffoldingapp.data.groups.ChatMessage
+import com.nyp.scaffoldingapp.data.groups.Group
+import com.nyp.scaffoldingapp.data.groups.GroupNotification
+import com.nyp.scaffoldingapp.data.groups.GroupNotificationPreferences
+import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
 import java.util.UUID
+import androidx.compose.runtime.DisposableEffect
 
 @Composable
 fun GroupPage(
     modifier: Modifier = Modifier,
     viewModel: GroupViewModel
 ) {
-    val groups by viewModel.groups.collectAsState()
-    val discoverGroups by viewModel.discoverGroups.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(viewModel) {
+        if (viewModel.uiState.value is GroupUIState.Loading) {
+            viewModel.fetchGroups()
+        }
+    }
+
+    DisposableEffect(viewModel) {
+        onDispose {
+            viewModel.cancelFetchGroups()
+        }
+    }
+
+    val successState = when (val state = uiState) {
+        GroupUIState.Loading -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+            return
+        }
+
+        is GroupUIState.Error -> {
+            Column(
+                modifier = modifier.fillMaxSize().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(state.message)
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Button(onClick = { viewModel.fetchGroups() }) {
+                    Text("Retry")
+                }
+            }
+            return
+        }
+
+        is GroupUIState.Success -> state
+    }
+
+    val groups = successState.groups
+    val discoverGroups = successState.discoverGroups
+
     val notifications by viewModel.notifications.collectAsState()
     val messages by viewModel.messages.collectAsState()
     val studyRecords by viewModel.studyRecords.collectAsState()

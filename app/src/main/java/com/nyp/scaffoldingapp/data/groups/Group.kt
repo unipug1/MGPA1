@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.group
+package com.nyp.scaffoldingapp.data.groups
 
 data class Group(
     val groupID: String,
@@ -18,7 +18,8 @@ data class Group(
     // join method: join now or join with password
     val joinMethod: String = "Join now",
     val password: String = "",
-    val isOwnedByMe: Boolean = false
+    val isOwnedByMe: Boolean = false,
+    val isJoined: Boolean = false
 )
 
 data class GroupNotification(
