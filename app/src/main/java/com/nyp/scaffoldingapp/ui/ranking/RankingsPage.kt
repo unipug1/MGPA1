@@ -28,7 +28,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.BackHandler
 
 @Composable
-private fun RankingsPage(
+fun RankingsPage(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
     userYearOfStudy: String = "Poly & ITE",

@@ -27,6 +27,7 @@ import com.nyp.scaffoldingapp.ui.login.LoginPage
 import com.nyp.scaffoldingapp.ui.music.MusicPage
 import com.nyp.scaffoldingapp.ui.flashcard.FlashcardsPage
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.nyp.scaffoldingapp.ui.ranking.RankingsPage
 import com.nyp.scaffoldingapp.ui.ranking.RankingsViewModel
 import com.nyp.scaffoldingapp.ui.statistic.StatisticsPage
 import com.nyp.scaffoldingapp.ui.statistic.StatisticsViewModel
@@ -38,10 +39,10 @@ import com.nyp.scaffoldingapp.ui.todo.ToDoPage
  * and the navigation bar updates itself.
  */
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
-    PAGE1("Page 1", R.drawable.ic_home),
-    PAGE2("Page 2", R.drawable.ic_email),
-    PAGE3("Page 3", R.drawable.ic_list),
-    PAGE4("Page 4", R.drawable.ic_star)
+    PAGE1("Home", R.drawable.ic_home),
+    PAGE2("To-Do", R.drawable.ic_email),
+    PAGE3("Calendar", R.drawable.ic_list),
+    PAGE4("Groups", R.drawable.ic_star)
 }
 
 class MainActivity : ComponentActivity() {
@@ -64,6 +65,7 @@ fun AppScaffold() {
 
     var showFlashcards by rememberSaveable { mutableStateOf(false) }
     var showHomeStatistics by rememberSaveable { mutableStateOf(false) }
+    var showHomeRankings by rememberSaveable { mutableStateOf(false) }
     var groupStatisticUserID by rememberSaveable { mutableStateOf<String?>(null) }
     // preserve home saved UI state when flashcards temporarily replaces it
     val homeStateHolder = rememberSaveableStateHolder()
@@ -75,7 +77,7 @@ fun AppScaffold() {
     val eventViewModel: EventViewModel = viewModel()
     val musicViewModel : MusicViewModel = viewModel()
     val userViewModel : UserViewModel = viewModel()
-    // szeyee:
+    // sze yee:
     val homeViewModel : HomeViewModel = viewModel()
     val groupViewModel : GroupViewModel = viewModel()
     val flashcardsViewModel : FlashcardsViewModel = viewModel()
@@ -113,6 +115,7 @@ fun AppScaffold() {
                     val destination = when {
                         showFlashcards -> "flashcards"
                         showHomeStatistics -> "homeStatistics"
+                        showHomeRankings -> "homeRankings"
                         else -> "home"
                     }
                     homeStateHolder.SaveableStateProvider(destination) {
@@ -132,12 +135,24 @@ fun AppScaffold() {
                                     userID = "2"
                                 )
                             }
+                            showHomeRankings -> {
+                                RankingsPage(
+                                    modifier = Modifier,
+                                    viewModel = rankingsViewModel,
+                                    currentUserID = "2",
+                                    onBack = {
+                                        showHomeRankings = false
+                                    }
+
+                                )
+                            }
                             else -> {
                                 HomePage(
                                     modifier = Modifier,
                                     viewModel = homeViewModel,
                                     onOpenFlashcards = { showFlashcards = true },
-                                    onOpenStatistics = { showHomeStatistics = true }
+                                    onOpenStatistics = { showHomeStatistics = true },
+                                    onOpenRankings = { showHomeRankings = true }
                                 )
                             }
                         }
@@ -177,7 +192,7 @@ fun AppScaffold() {
                     }
                 }
 
-                // connect flashcards, rankings, stats, settings, music, sign up later
+                // connect flashcards, rankings, stats, settings, music, login
             }
         }
     }
