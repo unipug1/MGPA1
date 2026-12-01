@@ -63,9 +63,10 @@ class Routine(
     fun OnDay(dateTime : LocalDate): Boolean{
         if (routineType == RoutineType.NONE)
             return true
+
         endDate?.let{if (dateTime.isAfter(it)) return false}
         if (routineType == RoutineType.WEEKLY) {
-            if (dateTime.dayOfWeek !in days)
+            if (dateTime.dayOfWeek !in days && days.size != 0)
                 return false
             val monOfRoutineWk = startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
             val monOfDate = dateTime.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -88,28 +89,27 @@ class Routine(
 }
 
 
-class Task(
-    var name : String,
+data class Task(
+    val name : String,
     val id: String = UUID.randomUUID().toString(),
-    var completionProgress: CompletionProgress = CompletionProgress.NOT_DONE,
+    val completionProgress: CompletionProgress = CompletionProgress.NOT_DONE,
 
-    var duration: Duration? = null,
-    var time: LocalDateTime? = null,
-    var routine : Routine
+    val duration: Duration? = null,
+    val time: LocalDateTime? = null,
+    val routine : Routine
 ) {
 
     fun Edit(name : Edit<String> = Edit.Keep,
              progress : Edit<CompletionProgress> = Edit.Keep,
              time : Edit<LocalDateTime?> = Edit.Keep,
              duration: Edit<Duration?> = Edit.Keep,
-             routine: Edit<Routine> = Edit.Keep) : Task{
-        this.name = name.ApplyChange(this.name)
-        this.completionProgress = progress.ApplyChange(this.completionProgress)
-        this.time = time.ApplyChange(this.time)
-        this.duration = duration.ApplyChange(this.duration)
-        this.routine = routine.ApplyChange(this.routine)
-        return this
-    }
+             routine: Edit<Routine> = Edit.Keep) : Task = copy(
+        name = name.ApplyChange(this.name),
+        completionProgress = progress.ApplyChange(this.completionProgress),
+        time = time.ApplyChange(this.time),
+        duration = duration.ApplyChange(this.duration),
+        routine = routine.ApplyChange(this.routine)
+    )
 
 
 

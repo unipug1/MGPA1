@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,14 +51,19 @@ import com.nyp.scaffoldingapp.ui.todo.TimeFormat
 import com.nyp.scaffoldingapp.ui.todo.DateRangeString
 import com.nyp.scaffoldingapp.ui.todo.GetIntStrPair
 import com.nyp.scaffoldingapp.ui.todo.RoutineDialog
+import com.nyp.scaffoldingapp.ui.todo.RoutineType
 import com.nyp.scaffoldingapp.ui.todo.StringObjPair
 import com.nyp.scaffoldingapp.ui.todo.WheelPicker
+import kotlin.math.absoluteValue
+
 @Composable
 fun CalendarDateCell(date: LocalDate, events :List<Event>, onClick : (LocalDate)->Unit){
-    Button(onClick = {onClick(date)}, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent), modifier = Modifier.padding(5.dp), border = BorderStroke(color = Color.Gray, width = 3.dp), shape = RoundedCornerShape(15.dp), contentPadding = PaddingValues(2.dp)){
-        LazyColumn(Modifier.fillMaxHeight()){
+    Button(onClick = {onClick(date)}, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent), modifier = Modifier.padding(5.dp), shape = RoundedCornerShape(15.dp), contentPadding = PaddingValues(2.dp)){
+        LazyColumn(Modifier.fillMaxHeight(), userScrollEnabled = true){
             item(){
-                Text(date.dayOfMonth.toString(), color = Color.Black)
+                Box(Modifier.clip(shape = CircleShape).background(color = if (date.dayOfMonth == LocalDate.now().dayOfMonth) Color.White else Color.Transparent)) {
+                    Text(date.dayOfMonth.toString(), color = Color.Black)
+                }
             }
 
             items(events){ event->
@@ -118,10 +126,13 @@ fun CalendarEventDisplay(
                     if (dayNum in 1..totalDays) {
                         val date = month.atDay(dayNum)
                         Box(Modifier.weight(1f)) {
-                            CalendarDateCell(
-                                date,
-                                dayEvents[date]?.toList() ?: listOf(),
-                                { onSelect(it) })
+                            Column() {
+                                HorizontalDivider(Modifier.fillMaxWidth())
+                                CalendarDateCell(
+                                    date,
+                                    dayEvents[date]?.toList() ?: listOf(),
+                                    { onSelect(it) })
+                            }
                         }
                     }
                     else {
@@ -249,7 +260,8 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
             modifier = Modifier
                 .fillMaxWidth(0.95f)
                 .fillMaxHeight(0.6f),
-            shape = RoundedCornerShape(20.dp)
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFAEAEBD))
         ) {
             if (displayStartTimeWheel)
                 TimeWheel(
@@ -268,21 +280,27 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
 
             if (displayRoutineSelector)
                 RoutineDialog({routine = it}, {displayRoutineSelector = false}, {routine = Routine()}, routine)
-
             Scaffold(
-                bottomBar = {
-                    Row(Modifier.fillMaxWidth()){
-                        val confirmColor = if (name != "") Color.Unspecified else Color.Gray
+                topBar = {
+                    val confirmColor = if (name != "") Color.Unspecified else Color.Gray
 
-                        IconButton(onClick = {
-                            onDismiss()
+                    Row(verticalAlignment = Alignment.CenterVertically){
+                        IconButton(
+                            onClick = {
+                                if (name != "") {
+                                    onDismiss()
+                                }
+                            }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                tint = Color.Black,
+                                contentDescription = "Cancel"
+                            )
                         }
-                        ) {
-                            Icon(imageVector = Icons.Default.Close, contentDescription = "Confirm", tint = Color.Black)
-                        }
-                       Spacer(Modifier.weight(1f))
-                        Button(
-                            colors = ButtonDefaults.buttonColors(containerColor = confirmColor),
+                        Spacer(Modifier.weight(1f))
+                        Text("New Event")
+                        Spacer(Modifier.weight(1f))
+                        IconButton(
                             onClick = {
                                 if (name != "") {
                                     onDismiss()
@@ -298,20 +316,19 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
                                         )
                                     )
                                 }
-                        }){
-                            Text("Confirm")
-                        }
-                        Button(onClick = {
-                            onDismiss()
-                        },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray)) {
-                            Text("Cancel")
+                            }) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                tint = confirmColor,
+                                contentDescription = "Confirm"
+                            )
                         }
                     }
                 }
             ) { paddingValues ->
                 Column(
                     Modifier.fillMaxWidth()
+                        .padding(start = 15.dp, end = 15.dp)
                         .padding(paddingValues),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -322,36 +339,70 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
                         singleLine = true
                     )
                     Spacer(Modifier.height(20.dp))
-                    Row(){
-                        Text("All day")
-                        Spacer(Modifier.weight(1f))
-                        Switch(checked = allDay,
-                            onCheckedChange = {allDay = it})
-                    }
+                    HorizontalDivider(Modifier.fillMaxWidth(0.95f))
                     Spacer(Modifier.height(20.dp))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Button(onClick = { displayStartTimeWheel = true }) {
-                            if (allDay)
-                                Text(TimeFormat(startTime.withHour(0).withMinute(0), "EEE, MM/dd HH-mm"))
-                            else
-                                Text(TimeFormat(startTime, "EEE, MM/dd HH-mm"))
+                    Box(Modifier.fillMaxWidth().background(Color.White).padding(top = 15.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Row(Modifier.padding(start = 15.dp, end = 15.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("All day")
+                                Spacer(Modifier.weight(1f))
+                                Switch(
+                                    checked = allDay,
+                                    onCheckedChange = { allDay = it })
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            HorizontalDivider(Modifier.fillMaxWidth(0.95f))
+                            Spacer(Modifier.height(10.dp))
+                            Button(
+                                onClick = { displayStartTimeWheel = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.Black)
+                            ) {
+                                Text("Start")
+                                Spacer(Modifier.weight(1f))
+                                if (allDay)
+                                    Text(
+                                        TimeFormat(
+                                            startTime.withHour(0).withMinute(0),
+                                            "EEE, MM/dd HH-mm"
+                                        )
+                                    )
+                                else
+                                    Text(TimeFormat(startTime, "EEE, MM/dd HH-mm"))
+                            }
+                            Spacer(Modifier.height(15.dp))
+                            Spacer(Modifier.height(15.dp))
+                            Button(onClick = { displayEndTimeWheel = true }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.Black)) {
+                                Text("End")
+                                Spacer(Modifier.weight(1f))
+                                if (allDay)
+                                    Text(
+                                        TimeFormat(
+                                            startTime.withHour(0).withMinute(0),
+                                            "EEE, MM/dd HH-mm"
+                                        )
+                                    )
+                                else if (endTime.isAfter(startTime))
+                                    Text(TimeFormat(endTime, "EEE, MM/dd HH-mm"))
+                                else Text(TimeFormat(startTime, "EEE, MM/dd HH-mm"))
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            HorizontalDivider(Modifier.fillMaxWidth(0.95f))
+                            Spacer(Modifier.height(10.dp))
+                            Button(onClick = { displayRoutineSelector = true }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.Black), modifier = Modifier.fillMaxWidth()) {
+                                Text("Repeat")
+                                Spacer(Modifier.weight(1f))
+                                if (routine.routineType == RoutineType.WEEKLY){
+                                    Text("Every ${routine.frequency} weeks")
+                                }
+                                else if (routine.routineType == RoutineType.DAILY){
+                                    Text("Every ${routine.frequency} days")
+                                }
+                                else{
+                                    Text("Not Set")
+                                }
+                            }
                         }
-                        Spacer(Modifier.height(15.dp))
 
-                        Text("—", color = Color.Black, style = MaterialTheme.typography.headlineMedium)
-
-                        Spacer(Modifier.height(15.dp))
-                        Button(onClick = { displayEndTimeWheel = true }) {
-                            if (allDay)
-                                Text(TimeFormat(startTime.withHour(0).withMinute(0), "EEE, MM/dd HH-mm"))
-                            else if (endTime.isAfter(startTime))
-                                Text(TimeFormat(endTime, "EEE, MM/dd HH-mm"))
-                            else Text(TimeFormat(startTime, "EEE, MM/dd HH-mm"))
-                        }
-                    }
-                    Spacer(Modifier.height(40.dp))
-                    Button(onClick = {displayRoutineSelector = true}) {
-                        Text("Repeat")
                     }
                 }
             }
@@ -388,7 +439,7 @@ fun EventDetailDialog(event : Event, onDismiss: ()->Unit){
                                 Text("In ${ChronoUnit.DAYS.between(LocalDate.now(), event.routine.startDate)} days")
                             }
                             else if (event.endTime.isBefore(LocalTime.now())){
-                                Text("${ChronoUnit.DAYS.between(event.routine.endDate, LocalDate.now())} days ago")
+                                Text("${ChronoUnit.DAYS.between(event.routine.endDate, LocalDate.now()).absoluteValue} days ago")
                             }
                         }
                         Spacer(Modifier.weight(1f))
@@ -485,26 +536,7 @@ fun ViewEventDialog(eventList: List<Event>, onDismiss: () -> Unit, onAddEvent : 
                     sortedEvents.forEach { eventTypes ->
                         val type = eventTypes.first
                         val events = eventTypes.second
-                        item(key = type.id) {
-                            Row() {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .width(10.dp)
-                                        .height(15.dp)
-                                        .background(type.color)
-                                ) {}
-                                Spacer(Modifier.width(10.dp))
-                                Text(
-                                    type.name,
-                                    color = type.color,
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
 
-                            }
-                        }
                         items(items = events, key = { it.id }) { event ->
                             Button(
                                 onClick = { selectedEvent = event },
@@ -570,7 +602,8 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
     Scaffold(
         topBar = {
             Row(Modifier.fillMaxWidth()){
-                Button(onClick = {monthDropdown = !monthDropdown}){
+                Button(onClick = {monthDropdown = !monthDropdown}, colors = ButtonDefaults.buttonColors(
+                    Color.White, contentColor = Color.Black)){
                     Text(displayedMonth.toString(), style = MaterialTheme.typography.headlineMedium)
 
                 }
@@ -597,12 +630,6 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
         },
         bottomBar = {Row(Modifier.fillMaxWidth()) {
             Spacer(Modifier.weight(1f))
-            Button(onClick = {
-                selectViewPopup = true
-                //  datePickerState.selectedDateMillis?.let{selectedDate = ConvertMilisToLocalDateTime(it).toLocalDate()}
-            }) {
-                Text("Open")
-            }
         }}
     ) { paddingValues ->
         Column(Modifier.padding(paddingValues)) {
@@ -628,11 +655,10 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
                     }
                 }
             }
-            OutlinedTextField(
-                value = pickedDate, readOnly = true, onValueChange = {})
 
             CalendarEventDisplay(displayedMonth, viewModel) { selectedDate = it
                 pickedDate = TimeFormat(selectedDate.atTime(0,0), "yyyy-MM-dd")
+                selectViewPopup = true
             }
 //        DatePicker(
 //            state = datePickerState,
@@ -647,30 +673,8 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
         }
     }
     if (selectViewPopup){
-        Dialog(
-            onDismissRequest = { selectViewPopup = false }
-        ){
-            Card(
-                modifier = Modifier
-                .fillMaxWidth(0.95f)
-                .fillMaxHeight(0.6f),
-                shape = RoundedCornerShape(20.dp)){
-                Column(Modifier.fillMaxWidth()) {
-                    Button(onClick = {showEventsScreen = true
-                        selectViewPopup = false
-                    }){
-                        Text("Show Events")
-                    }
-
-                    Button(onClick = {addEventsScreen = true
-                        selectViewPopup = false}){
-                        Text("Add Events")
-                    }
-                    ViewEventDialog(viewModel.GetEvents({it.OnDay(selectedDate)}),
-                        {selectViewPopup = false}, onAddEvent = {addEventsScreen = true})
-                }
-            }
-        }
+        ViewEventDialog(viewModel.GetEvents({it.OnDay(selectedDate)}),
+            {selectViewPopup = false}, onAddEvent = {addEventsScreen = true})
     }
 
     if (showEventsScreen){

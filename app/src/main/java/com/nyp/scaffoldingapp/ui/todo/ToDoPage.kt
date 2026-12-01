@@ -1,6 +1,7 @@
 package com.nyp.scaffoldingapp.ui.todo
 
 
+import android.widget.Space
 import java.time.Instant
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -67,6 +67,8 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.PopupProperties
 import java.time.temporal.TemporalAdjusters
@@ -787,7 +789,8 @@ fun RoutineDialog(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
                 .fillMaxHeight(0.8f),
-            shape = RoundedCornerShape(20.dp)
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFAEAEBD))
         ) {
 
             var selectedStartDate by remember { mutableStateOf<LocalDate?>(routineOG.startDate) }
@@ -819,21 +822,25 @@ fun RoutineDialog(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    Text("Routine", color = Color.Black)
+                    Text("Routine")
                     Spacer(Modifier.weight(1f))
                     Button(onClick = { onClick(routine)
-                    onDismiss()}) {
-                        Text("Done", color = Color.Black)
+                    onDismiss()},
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
+                        Text("Done")
                     }
                 }
             }) { padding->
-                Column(Modifier.padding(padding)) {
+                Column(Modifier.padding(start = 15.dp, end = 15.dp).padding(padding)) {
 
 
                     Button(
                         onClick = { intervalPickerOpen = !intervalPickerOpen },
-                        shape = RoundedCornerShape(5.dp)
+                        shape = RoundedCornerShape(5.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)
                     ) {
+                        Text("Every")
+                        Spacer(Modifier.weight(1f))
                         Text("$frequency ${if (routineType == RoutineType.WEEKLY) "Week" else "Day"}")
                     }
                     if (intervalPickerOpen){
@@ -918,9 +925,13 @@ fun RoutineDialog(
                     }
 
                     Button(
+                        modifier = Modifier.fillMaxWidth(),
                         onClick = { datePickerOpen = !datePickerOpen },
-                        shape = RoundedCornerShape(5.dp)
+                        shape = RoundedCornerShape(5.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)
                     ) {
+                        Text("Date")
+                        Spacer(Modifier.weight(1f))
                         Text(DateRangeString(selectedStartDate?.atStartOfDay(), selectedEndDate?.atStartOfDay(), "yyyy-MM-dd"))
                     }
 
@@ -937,20 +948,27 @@ fun RoutineDialog(
                     Spacer(Modifier.height(5.dp))
 
                     if (routine.routineType == RoutineType.WEEKLY) {
-                        for (day in DayOfWeek.entries) {
-                            Button(
-                                onClick = {
-                                    if (day in daysRepeat) daysRepeat.remove(day)
-                                    else daysRepeat.add(day)
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(day.name)
-                                Spacer(Modifier.weight(1f))
-                                if (day in daysRepeat) {
+                        Box(Modifier.background(Color.White)) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                for (day in DayOfWeek.entries) {
+                                    Button(
+                                        onClick = {
+                                            if (day in daysRepeat) daysRepeat.remove(day)
+                                            else daysRepeat.add(day)
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)
+                                    ) {
+                                        Text(day.name)
+                                        Spacer(Modifier.weight(1f))
+                                        if (day in daysRepeat) {
 
 
-                                    Text("✔")
+                                            Text("✔")
+                                        }
+                                    }
+                                    HorizontalDivider(Modifier.fillMaxWidth(0.8f))
+
                                 }
                             }
                         }
@@ -958,9 +976,12 @@ fun RoutineDialog(
                         HorizontalDivider(modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(5.dp))
 
-                        Button(onClick = {
-                            onReset()
-                            onDismiss()
+                        Button(
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+                            onClick = {
+                                onReset()
+                                onDismiss()
+
                         }) {
                             Text("No repeat")
                         }
@@ -1050,7 +1071,8 @@ fun EditTask(subject: Subject,
 
         Button(
             onClick = { showSubjDropDown = !showSubjDropDown },
-            Modifier.weight(1f)
+            Modifier.weight(1f).shadow(5.dp, shape = RoundedCornerShape(15.dp)),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray, contentColor = Color.Black),
         ) {
             Row() {
                 Box(
@@ -1063,7 +1085,7 @@ fun EditTask(subject: Subject,
                 Spacer(Modifier.width(10.dp))
                 Text(
                     subject.name,
-                    color = subject.color,
+                    color = Color.Black,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
@@ -1086,13 +1108,15 @@ fun EditTask(subject: Subject,
             }
 
             Button(
-                onClick = { showTimeDropDown = !showTimeDropDown }
+                onClick = { showTimeDropDown = !showTimeDropDown },
+                colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray, contentColor = Color.Black),
+                modifier = Modifier.shadow(5.dp, shape = RoundedCornerShape(15.dp))
             ) {
                 Row() {
                     Spacer(Modifier.width(10.dp))
                     Text(
                         selectedTime?.let { TimeFormat(it.withHour(timePickerState.hour).withMinute(timePickerState.minute)) } ?: "Start Time",
-                        color = subject.color,
+                        color = Color.Black,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
@@ -1147,13 +1171,15 @@ fun EditTask(subject: Subject,
             }
 
             Button(
-                onClick = { showDurationDropDown = !showDurationDropDown }
+                onClick = { showDurationDropDown = !showDurationDropDown },
+                colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray, contentColor = Color.Black),
+                modifier = Modifier.shadow(5.dp, shape = RoundedCornerShape(15.dp))
             ) {
                 Row() {
                     Spacer(Modifier.width(10.dp))
                     Text(
                         selectedDuration?.let { ConvertDurationToString(it) } ?: "Duration",
-                        color = subject.color,
+                        color = Color.Black,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
@@ -1186,13 +1212,15 @@ fun EditTask(subject: Subject,
 
 
             Button(
-                onClick = { showRoutineDropDown = !showRoutineDropDown }
+                onClick = { showRoutineDropDown = !showRoutineDropDown },
+                colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray, contentColor = Color.Black),
+                modifier = Modifier.shadow(5.dp, shape = RoundedCornerShape(15.dp))
             ) {
                 Row() {
                     Spacer(Modifier.width(10.dp))
                     Text(
                         selectedTime?.let { TimeFormat(it.withHour(timePickerState.hour).withMinute(timePickerState.minute)) } ?: "Start Time",
-                        color = subject.color,
+                        color = Color.Black,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
@@ -1204,11 +1232,11 @@ fun EditTask(subject: Subject,
 
     LaunchedEffect(finished) {
         if (finished) {
-            val newTask = GetNewTask()
-            newTask.time = selectedTime
-            newTask.duration = selectedDuration
-            newTask.routine = selectedRoutine
-            newTask.name = task.name
+            val newTask = GetNewTask().Edit(
+            time = Edit.Change(selectedTime),
+            duration = Edit.Change(selectedDuration),
+            routine = Edit.Change(selectedRoutine),
+            name = Edit.Change(task.name))
             onDismiss(newTask, selectedSubj)
         }
     }
@@ -1463,6 +1491,15 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
     var displayedStartWk by remember { mutableStateOf(LocalDate.now().with(TemporalAdjusters.previousOrSame(
         DayOfWeek.MONDAY))) }
 
+    val taskCounts = remember(state, displayedStartWk) {
+        (0..6).map { offset ->
+            val day = displayedStartWk.plusDays(offset.toLong())
+            state.subjects.sumOf { subject ->
+                subject.tasks.count { it.routine.routineType != RoutineType.NONE && it.routine.OnDay(day) }
+            }
+        }
+    }
+
     //basically a coroutine
     LaunchedEffect(Unit) {
         while (true) {
@@ -1480,8 +1517,8 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
     }
     Scaffold(
         topBar = {
-            Column(Modifier.fillMaxWidth()) {
-                Row() {
+            Column(Modifier.fillMaxWidth().padding(top = 15.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = { displayedStartWk = displayedStartWk.minusDays(7) }
                     ) {
@@ -1492,7 +1529,18 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    Text(TimeFormat(selectedDate.atTime(0,0), "EEE dd MMM yyyy"))
+                    Text(
+                        TimeFormat(selectedDate.atTime(0, 0), "EEE, MM/yyyy"),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    if (selectedDate == LocalDate.now())
+                        Box(
+                            Modifier.border(2.dp, Color.Black).clip(RoundedCornerShape(10.dp))
+                                .padding(5.dp)
+                        ) {
+                            Text("Today")
+                        }
                     Spacer(Modifier.weight(1f))
                     IconButton(
                         onClick = { displayedStartWk = displayedStartWk.plusDays(7) }
@@ -1506,22 +1554,32 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
                 }
                 Row(Modifier.fillMaxWidth()) {
                     for (day in DayOfWeek.entries) {
-                        Text(day.name[0].toString(), textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                    }
-                }
-                Row(Modifier.fillMaxWidth()){
-                    for (day in DayOfWeek.entries) {
-                        val currDay = displayedStartWk.plusDays(day.value.toLong())
-                        Button(colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.Black),
-                            border = BorderStroke(width = 3.dp, color = Color.Black),
-                            onClick = {selectedDate = currDay},
-                            modifier = Modifier.weight(1f).height(60.dp),
-                            shape = RoundedCornerShape(15.dp),
-                            contentPadding = PaddingValues(2.dp)) {
-                            Column() {
-                                Text(TimeFormat(currDay.atTime(0, 0), "MMM"))
-                                Text(TimeFormat(currDay.atTime(0, 0), "dd"))
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                day.name[0].toString(),
+                                textAlign = TextAlign.Center
+                            )
+                            val thisDay = displayedStartWk.plusDays(day.value.toLong() - 1)
+                            val tasksOnDay = taskCounts[day.value - 1]
+
+                            Text(TimeFormat(thisDay.atTime(0, 0), "dd"))
+                            Button(
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.LightGray,
+                                    contentColor = Color.Black
+                                ),
+                                onClick = { selectedDate = thisDay },
+                                modifier = Modifier.height(60.dp).padding(15.dp),
+                                shape = RoundedCornerShape(5.dp),
+                                contentPadding = PaddingValues(1.dp)
+                            ) {
+                                if (tasksOnDay > 0)
+                                    Text(tasksOnDay.toString())
                             }
+                            Spacer(Modifier.height(5.dp))
+                            if (selectedDate == thisDay)
+                                Box(Modifier.size(30.dp, 5.dp).background(Color.Black))
+                            Spacer(Modifier.height(5.dp))
                         }
                     }
                 }
@@ -1542,18 +1600,18 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Spacer(Modifier.height(5.dp))
-
-                    val dateFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy")
-                    val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
-                    Text(
-                        dateTime.format(dateFormatter),
-                        style = MaterialTheme.typography.headlineLarge
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        dateTime.format(timeFormatter),
-                        style = MaterialTheme.typography.headlineMedium
-                    )
+//
+//                    val dateFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy")
+//                    val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
+//                    Text(
+//                        dateTime.format(dateFormatter),
+//                        style = MaterialTheme.typography.headlineLarge
+//                    )
+//                    Spacer(Modifier.height(5.dp))
+//                    Text(
+//                        dateTime.format(timeFormatter),
+//                        style = MaterialTheme.typography.headlineMedium
+//                    )
                 }
                 Spacer(Modifier.height(5.dp))
                 Row() {
@@ -1591,7 +1649,7 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
                         Row(Modifier.fillMaxWidth()) {
                             if (subj.id == addTaskScreen?.id) {
                                 AddTaskRow(onFinished = {
-                                    newTask.name = it.name
+                                    newTask = newTask.Edit(name = Edit.Change(it.name))
                                     finishedEditTask = true
                                 }, newTask)
 
