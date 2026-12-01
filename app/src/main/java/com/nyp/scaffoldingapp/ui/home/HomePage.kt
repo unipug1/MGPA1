@@ -174,7 +174,6 @@ fun HomePage(
                     )
                 }
 
-
                 state.pendingBreakSeconds?.let { seconds ->
                     BreakLogDialog(
                         seconds = seconds,
@@ -213,7 +212,6 @@ private fun TimerHome(
             Box(modifier = Modifier.fillMaxWidth()
                 .height(56.dp)
             ) {
-                DDayIcon(modifier = Modifier.align(Alignment.CenterStart))
                 Text(
                     dateText,
                     modifier = Modifier.align(Alignment.Center),
@@ -304,21 +302,6 @@ private fun TimerHome(
             }
         }
     }
-}
-
-@Composable
-private fun DDayIcon(modifier: Modifier = Modifier) {
-    Text(
-        text = "D-?",
-        modifier = modifier
-            .background(
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                shape = CircleShape
-            )
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.labelMedium
-    )
 }
 
 @Composable
@@ -815,7 +798,6 @@ private fun StudyScreen(
                     modifier = Modifier.weight(1f)
                 )
             } else {
-                DDayIcon()
                 Spacer(modifier = Modifier.weight(1f))
             }
 
@@ -1188,7 +1170,12 @@ private fun MoreFeaturesMenu(
                 onClick = {}
             )
             DropdownMenuItem(
-                text = { Text("Rankings") },
+                text = { Text("Settings") },
+                enabled = false,
+                onClick = {}
+            )
+            DropdownMenuItem(
+                text = { Text("Music") },
                 enabled = false,
                 onClick = {}
             )

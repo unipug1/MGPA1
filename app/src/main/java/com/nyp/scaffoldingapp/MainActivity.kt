@@ -25,6 +25,8 @@ import com.nyp.scaffoldingapp.ui.home.HomePage
 import com.nyp.scaffoldingapp.ui.home.HomeViewModel
 import com.nyp.scaffoldingapp.ui.login.LoginPage
 import com.nyp.scaffoldingapp.ui.music.MusicPage
+import com.nyp.scaffoldingapp.ui.flashcard.FlashcardsPage
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.nyp.scaffoldingapp.ui.ranking.RankingsViewModel
 import com.nyp.scaffoldingapp.ui.statistic.StatisticsViewModel
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
@@ -58,6 +60,10 @@ class MainActivity : ComponentActivity() {
 fun AppScaffold() {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
+
+    var showFlashcards by rememberSaveable { mutableStateOf(false) }
+    // preserve home saved UI state when flashcards temporarily replaces it
+    val homeStateHolder = rememberSaveableStateHolder()
 
     // view models:
     // kaiser
@@ -99,7 +105,31 @@ fun AppScaffold() {
         // the navigation bar.
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
-                Tab.PAGE1 -> HomePage(Modifier, homeViewModel)
+                Tab.PAGE1 -> {
+                    val destination = if (showFlashcards) {
+                        "flashcards"
+                    } else {
+                        "home"
+                    }
+                    homeStateHolder.SaveableStateProvider(destination) {
+                        if (showFlashcards) {
+                            FlashcardsPage(
+                                modifier = Modifier,
+                                viewModel = flashcardsViewModel,
+                                onBack = { showFlashcards = false }
+                            )
+                        } else {
+                            HomePage(
+                                modifier = Modifier,
+                                viewModel = homeViewModel,
+                                onOpenFlashcards = {
+                                    showFlashcards = true
+                                }
+                            )
+                        }
+                    }
+                }
+
                 Tab.PAGE2 -> ToDoPage(subjViewModel, Modifier)
                 Tab.PAGE3 -> CalendarPage(eventViewModel, Modifier)
                 Tab.PAGE4 -> GroupPage(Modifier, groupViewModel)

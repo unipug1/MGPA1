@@ -21,6 +21,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.remember
+import com.nyp.scaffoldingapp.data.flashcards.CardType
+import com.nyp.scaffoldingapp.data.flashcards.Flashcard
+import com.nyp.scaffoldingapp.data.flashcards.FlashcardDeck
+import com.nyp.scaffoldingapp.data.flashcards.FlashcardFolder
+import androidx.activity.compose.BackHandler
 
 @Composable
 fun FlashcardsPage(
@@ -64,6 +69,31 @@ fun FlashcardsPage(
 
     val unmemorisedCardCount = deckFlashcards.count { flashcard ->
         flashcard.id !in memorisedCardIds
+    }
+
+    BackHandler {
+        when {
+            showMemorisePage -> {
+                showMemorisePage = false
+            }
+            showMemoriseSetup -> {
+                showMemoriseSetup = false
+            }
+            showCardEditor -> {
+                showCardEditor = false
+                editingFlashcardId = null
+            }
+            selectedDeckId != null -> {
+                selectedDeckId = null
+            }
+            selectedFolderId != null -> {
+                selectedFolderId = null
+            }
+
+            else -> {
+                onBack()
+            }
+        }
     }
 
     if (selectedDeck != null) {

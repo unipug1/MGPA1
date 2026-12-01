@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.flashcard
+package com.nyp.scaffoldingapp.data.flashcards
 
 data class FlashcardDeck(
     val id: String,
