@@ -692,6 +692,9 @@ private fun DiscoverGroupsPage(
         }
     }
 
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+
     if (showCreateGroup) {
         DisposableEffect(Unit) {
             onDispose {
@@ -729,6 +732,32 @@ private fun DiscoverGroupsPage(
                         text = "Study group",
                         modifier = Modifier.align(Alignment.Center),
                         style = MaterialTheme.typography.titleLarge
+                    )
+                    IconButton(
+                        onClick = {
+                            showSearch = !showSearch
+                            if (!showSearch) {
+                                searchQuery = ""
+                            }
+                        },
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    ) {
+                        Text(
+                            if (showSearch) "X" else "⌕"
+                        )
+                    }
+                }
+
+                if (showSearch) {
+                    TextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        placeholder = {
+                            Text("Search groups")
+                        },
+                        singleLine = true
                     )
                 }
 
@@ -836,7 +865,13 @@ private fun DiscoverGroupsPage(
                     val matchesPrivacy = !filterByPublic ||
                             item.privacyStatus.equals("Public", ignoreCase = true)
 
-                    matchesYear && matchesAvailability && matchesPrivacy
+                    val matchesSearch = searchQuery.isBlank() ||
+                            item.groupName.contains (
+                                searchQuery.trim(),
+                                ignoreCase = true
+                            )
+
+                    matchesYear && matchesAvailability && matchesPrivacy && matchesSearch
                 }
 
                 LazyColumn(
@@ -1515,11 +1550,6 @@ private fun GroupHomePage(
                             studyRecords = studyRecords
                         )
                     }
-                    "Invite" -> {
-                        GroupInvitePage(
-                            group = group
-                        )
-                    }
                 }
             }
             GroupHomeNavigation(
@@ -1550,9 +1580,7 @@ private fun GroupHomeNavigation(
     onTabSelected: (String) -> Unit
 ) {
     NavigationBar {
-        listOf(
-            "Home", "Rankings", "Invite"
-        ).forEach { tab ->
+        listOf("Home", "Rankings").forEach { tab ->
             NavigationBarItem(
                 selected = selectedTab == tab,
                 onClick = {
