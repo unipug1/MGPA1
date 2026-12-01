@@ -64,8 +64,10 @@ fun AppScaffold() {
 
     var showFlashcards by rememberSaveable { mutableStateOf(false) }
     var showHomeStatistics by rememberSaveable { mutableStateOf(false) }
+    var groupStatisticUserID by rememberSaveable { mutableStateOf<String?>(null) }
     // preserve home saved UI state when flashcards temporarily replaces it
     val homeStateHolder = rememberSaveableStateHolder()
+    val groupStateHolder = rememberSaveableStateHolder()
 
     // view models:
     // kaiser
@@ -144,7 +146,36 @@ fun AppScaffold() {
 
                 Tab.PAGE2 -> ToDoPage(subjViewModel, Modifier)
                 Tab.PAGE3 -> CalendarPage(eventViewModel, Modifier)
-                Tab.PAGE4 -> GroupPage(Modifier, groupViewModel)
+
+                Tab.PAGE4 -> {
+                    val selectedUserID = groupStatisticUserID
+                    val destination = if (selectedUserID == null) {
+                        "groups"
+                    } else {
+                        "groupStatistics:$selectedUserID"
+                    }
+
+                    groupStateHolder.SaveableStateProvider(destination) {
+                        if (selectedUserID == null) {
+                            GroupPage(
+                                modifier = Modifier,
+                                viewModel = groupViewModel,
+                                onOpenStatistics = { memberID ->
+                                    groupStatisticUserID = memberID
+                                }
+                            )
+                        } else {
+                            StatisticsPage(
+                                modifier = Modifier,
+                                viewModel = statisticsViewModel,
+                                userID = selectedUserID,
+                                onBack = {
+                                    groupStatisticUserID = null
+                                }
+                            )
+                        }
+                    }
+                }
 
                 // connect flashcards, rankings, stats, settings, music, sign up later
             }

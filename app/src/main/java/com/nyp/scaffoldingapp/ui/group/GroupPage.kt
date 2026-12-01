@@ -91,7 +91,8 @@ import androidx.compose.runtime.DisposableEffect
 @Composable
 fun GroupPage(
     modifier: Modifier = Modifier,
-    viewModel: GroupViewModel
+    viewModel: GroupViewModel,
+    onOpenStatistics: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -222,7 +223,8 @@ fun GroupPage(
                 onLeaveGroup = { groupID ->
                     viewModel.leaveGroup(groupID)
                     selectedHomeGroupID = null
-                }
+                },
+                onOpenStatistics = onOpenStatistics
             )
         }
         else if (selectedGroup != null) {
@@ -1376,12 +1378,21 @@ private fun GroupHomePage(
     notificationPreferences: GroupNotificationPreferences,
     onNotificationPreferencesChange: (GroupNotificationPreferences) -> Unit,
     onDisbandGroup: (String) -> Unit,
-    onLeaveGroup: (String) -> Unit
+    onLeaveGroup: (String) -> Unit,
+    onOpenStatistics: (String) -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf("Home") }
     var showGroupSettings by rememberSaveable { mutableStateOf(false) }
     val isGroupLeader = group.isOwnedByMe
-    var showMemberDetails by rememberSaveable { mutableStateOf(false) }
+    var selectedMemberID by rememberSaveable(group.groupID) {
+        mutableStateOf<String?>(null)
+    }
+    val members = studyRecords.filter { it.groupID == group.groupID }.distinctBy { it.memberID }
+    val selectedMember = members.firstOrNull { it.memberID == selectedMemberID }
+    val selectedMemberTodaySeconds = studyRecords.filter {
+        it.groupID == group.groupID && it.memberID == selectedMemberID &&
+                it.date == LocalDate.now().toString()
+    }.sumOf { it.studyTimeSeconds }
 
     if (showGroupSettings) {
         GroupSettingsPage(
@@ -1477,17 +1488,21 @@ private fun GroupHomePage(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items(group.memberCount) {
+                                items(count = members.size,
+                                    key = { index -> members[index].memberID}
+                                ) { index ->
+                                    val member = members[index]
                                     Surface(modifier = Modifier.fillMaxWidth()
-                                            .aspectRatio(1f),
+                                        .aspectRatio(1f),
                                         shape = RoundedCornerShape(12.dp),
                                         color = MaterialTheme.colorScheme.surfaceVariant
                                     ) {
                                         Box(contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .clickable { showMemberDetails = true }
+                                            modifier = Modifier.clickable {
+                                                selectedMemberID = member.memberID
+                                            }
                                         ) {
-                                            Text("Person")
+                                            Text(member.nickname)
                                         }
                                     }
                                 }
@@ -1515,9 +1530,16 @@ private fun GroupHomePage(
             )
         }
     }
-    if (showMemberDetails && !showGroupSettings) {
+    if (selectedMember != null) {
         GroupMemberDetailsSheet(
-            onDismiss = { showMemberDetails = false }
+            member = selectedMember,
+            todayStudySeconds = selectedMemberTodaySeconds,
+            onDismiss = {
+                selectedMemberID = null
+            },
+            onOpenStatistics = {
+                onOpenStatistics(selectedMember.memberID)
+            }
         )
     }
 }
@@ -2474,7 +2496,10 @@ private fun GroupChatSettingsPage(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GroupMemberDetailsSheet(
-    onDismiss: () -> Unit
+    member: GroupStudyRecord,
+    todayStudySeconds: Long,
+    onDismiss: () -> Unit,
+    onOpenStatistics: () -> Unit
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2506,7 +2531,7 @@ private fun GroupMemberDetailsSheet(
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                OutlinedButton(onClick = {}
+                OutlinedButton(onClick = onOpenStatistics
                 ) {
                     Text(
                         text = "Statistics",
@@ -2521,7 +2546,7 @@ private fun GroupMemberDetailsSheet(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "sze:)",
+                    text = member.nickname,
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -2533,7 +2558,7 @@ private fun GroupMemberDetailsSheet(
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     Text(
-                        text = "0:09:48",
+                        text = formatStudyTime(todayStudySeconds),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
