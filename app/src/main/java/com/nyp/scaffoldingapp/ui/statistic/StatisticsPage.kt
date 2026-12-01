@@ -30,7 +30,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 
 @Composable
-private fun StatisticsPage(
+fun StatisticsPage(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
     userID: String,

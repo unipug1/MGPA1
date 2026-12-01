@@ -28,6 +28,7 @@ import com.nyp.scaffoldingapp.ui.music.MusicPage
 import com.nyp.scaffoldingapp.ui.flashcard.FlashcardsPage
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.nyp.scaffoldingapp.ui.ranking.RankingsViewModel
+import com.nyp.scaffoldingapp.ui.statistic.StatisticsPage
 import com.nyp.scaffoldingapp.ui.statistic.StatisticsViewModel
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
 import com.nyp.scaffoldingapp.ui.todo.ToDoPage
@@ -62,6 +63,7 @@ fun AppScaffold() {
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
 
     var showFlashcards by rememberSaveable { mutableStateOf(false) }
+    var showHomeStatistics by rememberSaveable { mutableStateOf(false) }
     // preserve home saved UI state when flashcards temporarily replaces it
     val homeStateHolder = rememberSaveableStateHolder()
 
@@ -106,26 +108,36 @@ fun AppScaffold() {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
                 Tab.PAGE1 -> {
-                    val destination = if (showFlashcards) {
-                        "flashcards"
-                    } else {
-                        "home"
+                    val destination = when {
+                        showFlashcards -> "flashcards"
+                        showHomeStatistics -> "homeStatistics"
+                        else -> "home"
                     }
                     homeStateHolder.SaveableStateProvider(destination) {
-                        if (showFlashcards) {
-                            FlashcardsPage(
-                                modifier = Modifier,
-                                viewModel = flashcardsViewModel,
-                                onBack = { showFlashcards = false }
-                            )
-                        } else {
-                            HomePage(
-                                modifier = Modifier,
-                                viewModel = homeViewModel,
-                                onOpenFlashcards = {
-                                    showFlashcards = true
-                                }
-                            )
+                        when {
+                            showFlashcards -> {
+                                FlashcardsPage(
+                                    modifier = Modifier,
+                                    viewModel = flashcardsViewModel,
+                                    onBack = { showFlashcards = false }
+                                )
+                            }
+                            showHomeStatistics -> {
+                                StatisticsPage(
+                                    modifier = Modifier,
+                                    viewModel = statisticsViewModel,
+                                    onBack = { showHomeStatistics = false },
+                                    userID = "2"
+                                )
+                            }
+                            else -> {
+                                HomePage(
+                                    modifier = Modifier,
+                                    viewModel = homeViewModel,
+                                    onOpenFlashcards = { showFlashcards = true },
+                                    onOpenStatistics = { showHomeStatistics = true }
+                                )
+                            }
                         }
                     }
                 }

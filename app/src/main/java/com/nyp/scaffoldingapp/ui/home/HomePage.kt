@@ -50,7 +50,8 @@ import androidx.compose.foundation.clickable
 fun HomePage(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel,
-    onOpenFlashcards: (() -> Unit)? = null
+    onOpenFlashcards: (() -> Unit)? = null,
+    onOpenStatistics: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -112,7 +113,8 @@ fun HomePage(
                             state = state,
                             subject = activeSubject,
                             onPause = viewModel::stopForBreak,
-                            onOpenFlashcards = onOpenFlashcards
+                            onOpenFlashcards = onOpenFlashcards,
+                            onOpenStatistics = onOpenStatistics
                         )
                     }
 
@@ -136,6 +138,7 @@ fun HomePage(
                         onStart = viewModel::startTimer,
                         onOpenEditor = { showEditor = true },
                         onOpenFlashcards = onOpenFlashcards,
+                        onOpenStatistics = onOpenStatistics,
                         onEdit = { editId = it.id },
                         onDelete = { deleteId = it.id },
                         onArchive = { viewModel.setSubjectArchived(it.id, true) }
@@ -192,6 +195,7 @@ private fun TimerHome(
     onStart: (Subject) -> Unit,
     onOpenEditor: () -> Unit,
     onOpenFlashcards: (() -> Unit)?,
+    onOpenStatistics: (() -> Unit)?,
     onEdit: (Subject) -> Unit,
     onDelete: (Subject) -> Unit,
     onArchive: (Subject) -> Unit
@@ -219,6 +223,7 @@ private fun TimerHome(
                 )
                 MoreFeaturesMenu(
                     onOpenFlashcards = onOpenFlashcards,
+                    onOpenStatistics = onOpenStatistics,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
@@ -771,7 +776,8 @@ private fun StudyScreen(
     state: HomeUIState.Success,
     subject: Subject,
     onPause: () -> Unit,
-    onOpenFlashcards: (() -> Unit)?
+    onOpenFlashcards: (() -> Unit)?,
+    onOpenStatistics: (() -> Unit)?
 ) {
     var showGroupView by rememberSaveable(subject.id) { mutableStateOf(true) }
 
@@ -802,7 +808,10 @@ private fun StudyScreen(
             }
 
             PlaceholderButton("⇄", "Switch study view", { showGroupView = !showGroupView })
-            MoreFeaturesMenu(onOpenFlashcards)
+            MoreFeaturesMenu(
+                onOpenFlashcards = onOpenFlashcards,
+                onOpenStatistics = onOpenStatistics
+            )
         }
 
         if (showGroupView) {
@@ -1146,6 +1155,7 @@ private fun BreakLogDialog(
 @Composable
 private fun MoreFeaturesMenu(
     onOpenFlashcards: (() -> Unit)?,
+    onOpenStatistics: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -1166,8 +1176,11 @@ private fun MoreFeaturesMenu(
             )
             DropdownMenuItem(
                 text = { Text("Statistics") },
-                enabled = false,
-                onClick = {}
+                enabled = onOpenStatistics != null,
+                onClick = {
+                    expanded = false
+                    onOpenStatistics?.invoke()
+                }
             )
             DropdownMenuItem(
                 text = { Text("Settings") },
