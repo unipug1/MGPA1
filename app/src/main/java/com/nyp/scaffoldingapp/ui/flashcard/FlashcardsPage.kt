@@ -26,6 +26,21 @@ import com.nyp.scaffoldingapp.data.flashcards.Flashcard
 import com.nyp.scaffoldingapp.data.flashcards.FlashcardDeck
 import com.nyp.scaffoldingapp.data.flashcards.FlashcardFolder
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import kotlin.math.roundToInt
+import androidx.compose.animation.core.animate
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
 
 @Composable
 fun FlashcardsPage(
@@ -962,7 +977,19 @@ private fun DeckDetailPage(
     } else {
         0f
     }
-    val progressPercentage = (progress * 100).toInt()
+    val animatedProgress = remember(deck.id) { Animatable(0f) }
+
+    LaunchedEffect(progress) {
+        animatedProgress.animateTo(
+            targetValue = progress,
+            animationSpec = tween(
+                durationMillis = 1200,
+                easing = LinearEasing
+            )
+        )
+    }
+
+    val progressPercentage = (animatedProgress.value * 100).roundToInt()
 
     Box(modifier = Modifier.fillMaxSize()
     ) {
@@ -1000,7 +1027,7 @@ private fun DeckDetailPage(
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator(
-                                    progress = { progress },
+                                    progress = { animatedProgress.value },
                                     modifier = Modifier.fillMaxSize(),
                                     strokeWidth = 12.dp,
                                     trackColor = MaterialTheme.colorScheme.surfaceVariant
@@ -1454,6 +1481,12 @@ private fun MemorisePage(
     val cardCount = flashcards.size
     val currentCard = flashcards.getOrNull(currentCardIndex)
 
+    val scope = rememberCoroutineScope()
+
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var cardWidth by remember { mutableIntStateOf(0) }
+    var isAnimating by remember { mutableStateOf(false) }
+
     fun handleSwipe(isKnown: Boolean) {
         if (showHelp || showResults || currentCard == null) return
 
@@ -1465,8 +1498,8 @@ private fun MemorisePage(
             unknownCount++
         }
 
-        currentCardIndex++
         isAnswerRevealed = false
+        currentCardIndex++
 
         if (currentCardIndex >= cardCount) {
             showResults = true
@@ -1488,6 +1521,44 @@ private fun MemorisePage(
         currentCardIndex--
         isAnswerRevealed = false
         showHelp = false
+        showResults = false
+    }
+    fun finishDrag(cancelled: Boolean = false) {
+        if (isAnimating) return
+
+        val accepted = !cancelled &&
+                (dragOffset <= -swipeThreshold || dragOffset >= swipeThreshold)
+        val isKnown = dragOffset < 0f
+
+        val targetOffset = if (accepted) {
+            val distance = maxOf(
+                cardWidth.toFloat() * 1.5f, abs(dragOffset)
+            )
+            if (isKnown) -distance else distance
+        } else {
+            0f
+        }
+
+        isAnimating = true
+        scope.launch {
+            try {
+                animate(
+                    initialValue = dragOffset,
+                    targetValue = targetOffset,
+                    animationSpec = tween(durationMillis = 250)
+                ) { value, _ ->
+                    dragOffset = value
+                }
+
+                // record the result only after the card slides away
+                if (accepted) {
+                    handleSwipe(isKnown)
+                }
+            } finally {
+                dragOffset = 0f
+                isAnimating = false
+            }
+        }
     }
 
     val cardTypeLabel = when (currentCard?.type) {
@@ -1498,92 +1569,119 @@ private fun MemorisePage(
         null -> ""
     }
 
-    if (showResults) {
-        MemoriseResultsPage(
-            knownCount = knownCount,
-            unknownCount = unknownCount,
-            onDone = {
-                val results = flashcards
-                    .take(swipeHistory.size)
-                    .mapIndexed { index, flashcard ->
-                        flashcard.id to swipeHistory[index]
-                    }
-                    .toMap()
-
-                onFinish(results)
-            }
+    val flipRotation by key(currentCardIndex, showHelp) {
+        animateFloatAsState(
+            targetValue = if (isAnswerRevealed) 180f else 0f,
+            animationSpec = tween(durationMillis =  450)
         )
-    } else {
-        Column(modifier = Modifier.fillMaxSize()
+    }
+    val showingAnswer = flipRotation > 90f
+    val isFlipping by rememberUpdatedState(
+        flipRotation > 0f && flipRotation < 180f
+    )
+    val density = LocalDensity.current.density
+
+    Column(modifier = Modifier.fillMaxSize()
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()
+            .height(64.dp)
         ) {
-            Box(modifier = Modifier.fillMaxWidth()
-                .height(64.dp)
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.align(Alignment.CenterStart)
-                ) {
-                    Text("<")
+                Text("<")
+            }
+            Text(
+                text = "$currentCardIndex/$cardCount",
+                modifier = Modifier.align(Alignment.Center),
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+        HorizontalDivider()
+        Row(modifier = Modifier.fillMaxWidth()
+            .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "✓ $knownCount",
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = if (showHelp) "Help" else cardTypeLabel,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = "$unknownCount ?",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+        if (showResults) {
+            MemoriseResultsCard(
+                knownCount = knownCount,
+                unknownCount = unknownCount,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                onDone = {
+                    val results = flashcards
+                        .take(swipeHistory.size)
+                        .mapIndexed { index, flashcard ->
+                            flashcard.id to swipeHistory[index]
+                        }
+                        .toMap()
+
+                    onFinish(results)
                 }
-                Text(
-                    text = "$currentCardIndex/$cardCount",
-                    modifier = Modifier.align(Alignment.Center),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
-            HorizontalDivider()
-            Row(modifier = Modifier.fillMaxWidth()
-                .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "✓ $knownCount",
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = if (showHelp) "Help" else cardTypeLabel,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = "$unknownCount ?",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
+            )
+        } else {
             // main card
             Card(
                 onClick = {
-                    if (!showHelp && currentCard != null) {
+                    if (!showHelp && !isAnimating && !isFlipping && currentCard != null) {
                         isAnswerRevealed = !isAnswerRevealed
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
                     .weight(1f)
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .pointerInput(showHelp, currentCardIndex, swipeThreshold) {
-                        var totalDrag = 0f
+                    .onSizeChanged { size ->
+                        cardWidth = size.width
+                    }
+                    .graphicsLayer {
+                        translationX = dragOffset
 
+                        rotationZ = if (cardWidth > 0) {
+                            (dragOffset / cardWidth * 12f).coerceIn(-12f, 12f)
+                        } else {
+                            0f
+                        }
+
+                        rotationY = flipRotation
+                        cameraDistance = 12f * density
+                    }
+                    .pointerInput(showHelp, currentCardIndex, swipeThreshold) {
                         detectHorizontalDragGestures(
-                            onDragStart = {
-                                totalDrag = 0f
-                            },
                             onHorizontalDrag = { change, dragAmount ->
-                                change.consume()
-                                totalDrag += dragAmount
+                                if (!showHelp && !isAnimating && !isFlipping && currentCard != null) {
+                                    change.consume()
+                                    dragOffset += dragAmount
+                                }
                             },
                             onDragEnd = {
-                                if (totalDrag <= -swipeThreshold) {
-                                    handleSwipe(isKnown = true)
-                                } else if (totalDrag >= swipeThreshold) {
-                                    handleSwipe(isKnown = false)
+                                if (!showHelp && !isAnimating && !isFlipping && currentCard != null) {
+                                    finishDrag()
                                 }
-
-                                totalDrag = 0f
                             },
                             onDragCancel = {
-                                totalDrag = 0f
+                                if (!isAnimating) {
+                                    finishDrag(cancelled = true)
+                                }
                             }
                         )
                     },
@@ -1600,122 +1698,113 @@ private fun MemorisePage(
                         )
                     } else if (currentCard != null) {
                         Text(
-                            text = if (isAnswerRevealed) {
+                            text = if (showingAnswer) {
                                 currentCard.answer
                             } else {
                                 currentCard.question
                             },
                             style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.graphicsLayer {
+                                rotationY = if (showingAnswer) 180f else 0f
+                            }
                         )
                     }
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth()
-                .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        }
+        Row(modifier = Modifier.fillMaxWidth()
+            .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (!showResults) {
                 TextButton(
                     onClick = {
                         showHelp = !showHelp
                         isAnswerRevealed = false
-                    }
+                    },
+                    enabled = !isAnimating && !isFlipping
                 ) {
                     Text(if (showHelp) "Continue" else "Help")
                 }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
 
-                TextButton(
-                    onClick = {
-                        undoSwipe()
-                    },
-                    enabled = swipeHistory.isNotEmpty()
-                ) {
-                    Text("↶ Undo")
-                }
+            TextButton(
+                onClick = {
+                    undoSwipe()
+                },
+                enabled = swipeHistory.isNotEmpty() && !isAnimating
+            ) {
+                Text("↶ Undo")
             }
         }
     }
 }
 
 @Composable
-private fun MemoriseResultsPage(
+private fun MemoriseResultsCard(
     knownCount: Int,
     unknownCount: Int,
-    onDone: () -> Unit
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val totalCards = knownCount + unknownCount
-    val accuracy = if (totalCards > 0) {
-        knownCount * 100 / totalCards
-    } else {
-        0
-    }
 
-    Column(modifier = Modifier.fillMaxSize()
-        .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp)
     ) {
-        Text(
-            text = "Memorise results",
-            style = MaterialTheme.typography.titleLarge
-        )
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = "Session complete!",
-            style = MaterialTheme.typography.headlineMedium
-        )
-        Text(
-            text = "You have reviewed all $totalCards cards.",
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Row(modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Card(modifier = Modifier.weight(1f)
-            ) {
-                Column(modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "$knownCount",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+            Spacer(Modifier.weight(1f))
 
-                    Text("Known")
-                }
+            Text(
+                text = "Memorised $totalCards cards",
+                style = MaterialTheme.typography.headlineSmall
+            )
+
+            Spacer(Modifier.weight(1f))
+
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth(0.8f)
+            )
+
+            Spacer(Modifier.weight(1f))
+
+            Text(
+                text = "Known cards: $knownCount",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(Modifier.height(24.dp))
+
+            Text(
+                text = "Still learning cards: $unknownCount",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+
+            Spacer(Modifier.weight(1f))
+
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth(0.8f)
+            )
+
+            Spacer(Modifier.weight(1f))
+
+            FilledTonalButton(onClick = onDone) {
+                Text("Done")
             }
 
-            Card(modifier = Modifier.weight(1f)
-            ) {
-                Column(modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "$unknownCount",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.error
-                    )
-
-                    Text("Unknown")
-                }
-            }
-        }
-        Text(
-            text = "$accuracy%",
-            style = MaterialTheme.typography.displayMedium
-        )
-        Text(
-            text = "Session accuracy",
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Spacer(Modifier.weight(1f))
-        Button(
-            onClick = onDone,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Done")
+            Spacer(Modifier.weight(0.5f))
         }
     }
 }
