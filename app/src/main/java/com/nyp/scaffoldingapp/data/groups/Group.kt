@@ -64,5 +64,6 @@ data class GroupData(
 data class GroupMemberStatus(
     val groupID: String,
     val memberID: String,
-    val isStudying: Boolean
+    val isStudying: Boolean,
+    val sessionStartedAtMillis: Long? = null
 )

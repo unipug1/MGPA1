@@ -85,6 +85,10 @@ import com.nyp.scaffoldingapp.data.groups.GroupNotificationPreferences
 import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
 import java.util.UUID
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableLongStateOf
+import com.nyp.scaffoldingapp.data.groups.GroupMemberStatus
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun GroupPage(
@@ -198,6 +202,7 @@ fun GroupPage(
                 group = selectedHomeGroup,
                 studyingCount = studyingCount,
                 studyRecords = studyRecords,
+                memberStatuses = memberStatuses,
                 onBack = {
                     selectedHomeGroupID = null
                 },
@@ -1457,6 +1462,7 @@ private fun GroupHomePage(
     group: Group,
     studyingCount: Int,
     studyRecords: List<GroupStudyRecord>,
+    memberStatuses: List<GroupMemberStatus>,
     onBack: () -> Unit,
     groupChatEnabled: Boolean,
     onGroupChatEnabledChange: (Boolean) -> Unit,
@@ -1493,6 +1499,17 @@ private fun GroupHomePage(
         it.groupID == group.groupID && it.memberID == selectedMemberID &&
                 it.date == LocalDate.now().toString()
     }.sumOf { it.studyTimeSeconds }
+
+    var nowMillis by rememberSaveable {
+        mutableLongStateOf(System.currentTimeMillis())
+    }
+
+    LaunchedEffect(group.groupID) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(1_000L.milliseconds)
+        }
+    }
 
     DisposableEffect(group.groupID) {
         onDispose {
@@ -1612,19 +1629,54 @@ private fun GroupHomePage(
                                     key = { index -> members[index].memberID}
                                 ) { index ->
                                     val member = members[index]
-                                    Surface(modifier = Modifier.fillMaxWidth()
-                                        .aspectRatio(1f),
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                    val status = memberStatuses.firstOrNull {
+                                        it.groupID == group.groupID &&
+                                                it.memberID == member.memberID
+                                    }
+                                    val startedAt = status?.sessionStartedAtMillis
+                                    val liveSessionSeconds = if (
+                                        status?.isStudying == true &&
+                                        startedAt != null
                                     ) {
-                                        Box(contentAlignment = Alignment.Center,
-                                            modifier = Modifier.clickable {
+                                        ((nowMillis - startedAt) / 1_000L).coerceAtLeast(0L)
+                                    } else {
+                                        0L
+                                    }
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
                                                 onClearNudgeFeedback()
                                                 selectedMemberID = member.memberID
-                                            }
+                                            },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .aspectRatio(1f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant
                                         ) {
-                                            Text(member.nickname)
+                                            Box(
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                // TODO: ADD ICON
+                                                Text("Icon")
+                                            }
                                         }
+                                        Text(
+                                            text = member.nickname,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = formatStudyTime(liveSessionSeconds),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            textAlign = TextAlign.Center
+                                        )
                                     }
                                 }
                             }

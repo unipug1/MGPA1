@@ -286,7 +286,15 @@ object GroupAPI {
                 GroupMemberStatus(
                     groupID = json.getString("groupID"),
                     memberID = json.getString("memberID"),
-                    isStudying = json.getBoolean("isStudying")
+                    isStudying = json.getBoolean("isStudying"),
+                    sessionStartedAtMillis =
+                        if (json.has("sessionStartedAtMillis") &&
+                            !json.isNull("sessionStartedAtMillis")
+                        ) {
+                            json.getLong("sessionStartedAtMillis")
+                        } else {
+                            null
+                        }
                 )
             )
         }
