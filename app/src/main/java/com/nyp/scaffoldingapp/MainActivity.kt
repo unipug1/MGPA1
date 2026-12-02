@@ -68,6 +68,8 @@ fun AppScaffold() {
     var showFlashcards by rememberSaveable { mutableStateOf(false) }
     var showHomeStatistics by rememberSaveable { mutableStateOf(false) }
     var showHomeRankings by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showMusic by rememberSaveable { mutableStateOf(false) }
     var groupStatisticUserID by rememberSaveable { mutableStateOf<String?>(null) }
     // preserve home saved UI state when flashcards temporarily replaces it
     val homeStateHolder = rememberSaveableStateHolder()
@@ -121,6 +123,8 @@ fun AppScaffold() {
                         showFlashcards -> "flashcards"
                         showHomeStatistics -> "homeStatistics"
                         showHomeRankings -> "homeRankings"
+                        showSettings -> "settings"
+                        showMusic -> "music"
                         else -> "home"
                     }
                     homeStateHolder.SaveableStateProvider(destination) {
@@ -151,6 +155,19 @@ fun AppScaffold() {
 
                                 )
                             }
+                            showMusic -> {
+                                MusicPage(
+                                    viewModel = musicViewModel
+                                )
+                            }
+                            showSettings -> {
+                                SettingsPage(
+                                    viewModel = userViewModel,
+                                    onDismiss = {
+                                        showSettings = false
+                                    }
+                                )
+                            }
                             else -> {
                                 HomePage(
                                     modifier = Modifier,
@@ -158,7 +175,9 @@ fun AppScaffold() {
                                     groupViewModel = groupViewModel,
                                     onOpenFlashcards = { showFlashcards = true },
                                     onOpenStatistics = { showHomeStatistics = true },
-                                    onOpenRankings = { showHomeRankings = true }
+                                    onOpenRankings = { showHomeRankings = true },
+                                    onOpenMusic = { showMusic = true },
+                                    onOpenSettings = { showSettings = true }
                                 )
                             }
                         }

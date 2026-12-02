@@ -61,7 +61,9 @@ fun HomePage(
     groupViewModel: GroupViewModel,
     onOpenFlashcards: (() -> Unit)? = null,
     onOpenStatistics: (() -> Unit)? = null,
-    onOpenRankings: (() -> Unit)? = null
+    onOpenRankings: (() -> Unit)? = null,
+    onOpenSettings: (() -> Unit)? = null,
+    onOpenMusic: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -124,6 +126,8 @@ fun HomePage(
                             subject = activeSubject,
                             onPause = viewModel::stopForBreak,
                             onOpenFlashcards = onOpenFlashcards,
+                            onOpenSettings = onOpenSettings,
+                            onOpenMusic = onOpenMusic,
                             groupViewModel = groupViewModel
                         )
                     }
@@ -150,6 +154,8 @@ fun HomePage(
                         onOpenFlashcards = onOpenFlashcards,
                         onOpenStatistics = onOpenStatistics,
                         onOpenRankings = onOpenRankings,
+                        onOpenSettings = onOpenSettings,
+                        onOpenMusic = onOpenMusic,
                         onEdit = { editId = it.id },
                         onDelete = { deleteId = it.id },
                         onArchive = { viewModel.setSubjectArchived(it.id, true) }
@@ -208,6 +214,8 @@ private fun TimerHome(
     onOpenFlashcards: (() -> Unit)?,
     onOpenStatistics: (() -> Unit)?,
     onOpenRankings: (() -> Unit)?,
+    onOpenSettings: (() -> Unit)?,
+    onOpenMusic: (() -> Unit)?,
     onEdit: (Subject) -> Unit,
     onDelete: (Subject) -> Unit,
     onArchive: (Subject) -> Unit
@@ -237,6 +245,8 @@ private fun TimerHome(
                     onOpenFlashcards = onOpenFlashcards,
                     onOpenStatistics = onOpenStatistics,
                     onOpenRankings = onOpenRankings,
+                    onOpenMusic = onOpenMusic,
+                    onOpenSettings = onOpenSettings,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
@@ -790,6 +800,8 @@ private fun StudyScreen(
     subject: Subject,
     onPause: () -> Unit,
     onOpenFlashcards: (() -> Unit)?,
+    onOpenMusic: (() -> Unit)?,
+    onOpenSettings: (() -> Unit)?,
     groupViewModel: GroupViewModel
 ) {
     var showGroupView by rememberSaveable(subject.id) {
@@ -846,7 +858,9 @@ private fun StudyScreen(
             MoreFeaturesMenu(
                 onOpenFlashcards = onOpenFlashcards,
                 onOpenStatistics = null,
-                onOpenRankings = null
+                onOpenRankings = null,
+                onOpenSettings = onOpenSettings,
+                onOpenMusic = onOpenMusic
             )
         }
 
@@ -1325,7 +1339,9 @@ private fun MoreFeaturesMenu(
     modifier: Modifier = Modifier,
     onOpenFlashcards: (() -> Unit)?,
     onOpenStatistics: (() -> Unit)?,
-    onOpenRankings: (() -> Unit)?
+    onOpenRankings: (() -> Unit)?,
+    onOpenMusic: (() -> Unit)?,
+    onOpenSettings: (() -> Unit)?
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -1361,13 +1377,19 @@ private fun MoreFeaturesMenu(
             )
             DropdownMenuItem(
                 text = { Text("Settings") },
-                enabled = false,
-                onClick = {}
+                enabled = onOpenSettings != null,
+                onClick = {
+                    expanded = false
+                    onOpenSettings?.invoke()
+                }
             )
             DropdownMenuItem(
                 text = { Text("Music") },
-                enabled = false,
-                onClick = {}
+                enabled = onOpenMusic != null,
+                onClick = {
+                    expanded = false
+                    onOpenMusic?.invoke()
+                }
             )
         }
     }
