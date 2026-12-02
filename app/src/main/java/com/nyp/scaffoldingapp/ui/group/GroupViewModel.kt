@@ -554,4 +554,32 @@ class GroupViewModel : ViewModel() {
             nudgeFeedback = null
         )
     }
+
+    fun updateNickname(groupID: String, currentUserID: String, nickname: String) {
+        val state = _uiState.value as? GroupUIState.Success ?: return
+        val trimmed = nickname.trim()
+
+        if (trimmed.isBlank()) return
+
+        val group = state.groups.firstOrNull { it.groupID == groupID } ?: return
+
+        _studyRecords.value = _studyRecords.value.map { record ->
+            if (record.groupID == groupID && record.memberID == currentUserID) {
+                record.copy(nickname = trimmed)
+            } else {
+                record
+            }
+        }
+
+        // show owner name too
+        if (group.isOwnedByMe) {
+            _uiState.value = state.copy(groups = state.groups.map {
+                if (it.groupID == groupID) {
+                    it.copy(ownerName = trimmed)
+                } else {
+                    it
+                }
+            })
+        }
+    }
 }

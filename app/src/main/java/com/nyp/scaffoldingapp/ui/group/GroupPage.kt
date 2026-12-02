@@ -211,13 +211,30 @@ fun GroupPage(
                 onUpdateGroup = { updatedGroup ->
                     viewModel.updateGroup(updatedGroup)
                 },
-                myGroupNickname = myGroupNicknames[selectedHomeGroup.groupID] ?:
-                if (selectedHomeGroup.isOwnedByMe) {
-                    selectedHomeGroup.ownerName
-                } else { "" },
+                myGroupNickname =
+                    myGroupNicknames[selectedHomeGroup.groupID]
+                        ?: studyRecords.firstOrNull {
+                            it.groupID == selectedHomeGroup.groupID &&
+                                    it.memberID == currentUserID
+                        }?.nickname
+                        ?: if (selectedHomeGroup.isOwnedByMe) {
+                            selectedHomeGroup.ownerName
+                        } else {
+                            ""
+                        },
                 onMyGroupNicknameChange = { newNickname ->
-                    myGroupNicknames = myGroupNicknames + (
-                            selectedHomeGroup.groupID to newNickname)
+                    val trimmed = newNickname.trim()
+
+                    if (trimmed.isNotBlank()) {
+                        myGroupNicknames = myGroupNicknames +
+                                (selectedHomeGroup.groupID to trimmed)
+
+                        viewModel.updateNickname(
+                            groupID = selectedHomeGroup.groupID,
+                            currentUserID = currentUserID,
+                            nickname = trimmed
+                        )
+                    }
                 },
                 notificationPreferences =
                     notificationPreferencesByGroup[selectedHomeGroup.groupID] ?: GroupNotificationPreferences(),
