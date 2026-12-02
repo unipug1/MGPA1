@@ -150,6 +150,7 @@ fun AppScaffold() {
                                 HomePage(
                                     modifier = Modifier,
                                     viewModel = homeViewModel,
+                                    groupViewModel = groupViewModel,
                                     onOpenFlashcards = { showFlashcards = true },
                                     onOpenStatistics = { showHomeStatistics = true },
                                     onOpenRankings = { showHomeRankings = true }

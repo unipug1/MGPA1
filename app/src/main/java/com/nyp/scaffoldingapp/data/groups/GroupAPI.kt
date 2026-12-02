@@ -280,12 +280,27 @@ object GroupAPI {
                 throw JSONException("Invalid study record date.")
             }
         }
+        val memberStatuses = mutableListOf<GroupMemberStatus>()
+        val statusesArray = response.getJSONArray("memberStatuses")
+
+        for (i in 0 until statusesArray.length()) {
+            val json = statusesArray.getJSONObject(i)
+
+            memberStatuses.add(
+                GroupMemberStatus(
+                    groupID = json.getString("groupID"),
+                    memberID = json.getString("memberID"),
+                    isStudying = json.getBoolean("isStudying")
+                )
+            )
+        }
 
         return GroupData(
             groups = groups,
             messages = messages,
             notifications = notifications,
-            studyRecords = studyRecords
+            studyRecords = studyRecords,
+            memberStatuses = memberStatuses
         )
     }
 

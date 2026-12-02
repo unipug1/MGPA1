@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
 import androidx.lifecycle.viewModelScope
 import com.nyp.scaffoldingapp.data.groups.GroupAPI
+import com.nyp.scaffoldingapp.data.groups.GroupMemberStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -42,6 +43,7 @@ class GroupViewModel : ViewModel() {
                 _notifications.value = data.notifications
                 _messages.value = data.messages
                 _studyRecords.value = data.studyRecords
+                _memberStatuses.value = data.memberStatuses
 
                 _uiState.value = GroupUIState.Success(
                     groups = data.groups.filter { it.isJoined },
@@ -164,6 +166,10 @@ class GroupViewModel : ViewModel() {
     private val _studyRecords = MutableStateFlow<List<GroupStudyRecord>>(emptyList())
 
     private val _groupChatEnabled = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+    private val _memberStatuses = MutableStateFlow<List<GroupMemberStatus>>(emptyList())
+
+    val memberStatuses = _memberStatuses.asStateFlow()
 
     val notifications = _notifications.asStateFlow() // read only
     val messages = _messages.asStateFlow() // read only
