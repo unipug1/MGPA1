@@ -1,6 +1,10 @@
 package com.nyp.scaffoldingapp.ui.flashcard
 
 import androidx.lifecycle.ViewModel
+import com.nyp.scaffoldingapp.data.flashcards.CardType
+import com.nyp.scaffoldingapp.data.flashcards.Flashcard
+import com.nyp.scaffoldingapp.data.flashcards.FlashcardDeck
+import com.nyp.scaffoldingapp.data.flashcards.FlashcardFolder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID

@@ -57,5 +57,13 @@ data class GroupData(
     val groups: List<Group>,
     val messages: List<ChatMessage>,
     val notifications: List<GroupNotification>,
-    val studyRecords: List<GroupStudyRecord>
+    val studyRecords: List<GroupStudyRecord>,
+    val memberStatuses: List<GroupMemberStatus>
+)
+
+data class GroupMemberStatus(
+    val groupID: String,
+    val memberID: String,
+    val isStudying: Boolean,
+    val sessionStartedAtMillis: Long? = null
 )

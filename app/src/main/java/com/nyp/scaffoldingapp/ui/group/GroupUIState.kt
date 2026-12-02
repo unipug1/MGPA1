@@ -14,7 +14,14 @@ sealed interface GroupUIState {
         val joinGroupError: String? = null,
         val sendingMessageGroupID: String? = null,
         val sendMessageError: String? = null,
-        val lastSentMessageID: String? = null
+        val lastSentMessageID: String? = null,
+        val kickingMemberID: String? = null,
+        val kickError: String? = null,
+        val kickFeedback: String? = null,
+
+        val nudgingMemberID: String? = null,
+        val nudgeError: String? = null,
+        val nudgeFeedback: String? = null
     ) : GroupUIState
 
     data class Error(val message: String) : GroupUIState

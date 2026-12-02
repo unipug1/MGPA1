@@ -3,6 +3,7 @@ package com.nyp.scaffoldingapp.ui.home
 import com.nyp.scaffoldingapp.data.home.SubjectApi
 import com.nyp.scaffoldingapp.data.home.BreakLog
 import com.nyp.scaffoldingapp.data.home.Subject
+import com.nyp.scaffoldingapp.data.home.StudySession
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,9 @@ class HomeViewModel : ViewModel() {
     private var focusStartedAtMillis = 0L
     private var breakStartedAtMillis: Long? = null
     private var focusStartedAtEpochMillis = 0L
+
+    private val _studySessions = MutableStateFlow<List<StudySession>>(emptyList())
+    val studySessions = _studySessions.asStateFlow()
 
     val uiState: StateFlow<HomeUIState> = _uiState.asStateFlow()
 
@@ -244,10 +248,26 @@ class HomeViewModel : ViewModel() {
 
     fun stopForBreak() {
         val state = _uiState.value as? HomeUIState.Success ?: return
-        val subjectId = state.activeSubject?.id ?: return
+        val activeSubject = state.activeSubject ?: return
+        val subjectId = activeSubject.id
 
         val now = SystemClock.elapsedRealtime()
         val focusSeconds = (now - focusStartedAtMillis) / 1_000L
+
+        val endedAtMillis = System.currentTimeMillis()
+
+        if (focusSeconds > 0L) {
+            val session = StudySession(
+                sessionID = UUID.randomUUID().toString(),
+                subjectID = subjectId,
+                subjectName = activeSubject.name,
+                startedAtMillis = focusStartedAtEpochMillis,
+                endedAtMillis = endedAtMillis,
+                durationSeconds = focusSeconds
+            )
+
+            _studySessions.value += session
+        }
 
         val currentDay = currentStudyDay()
 

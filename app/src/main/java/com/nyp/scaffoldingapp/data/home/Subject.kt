@@ -12,3 +12,12 @@ data class BreakLog(
     val durationSeconds: Long,
     val tag: String
 )
+
+data class StudySession(
+    val sessionID: String,
+    val subjectID: String,
+    val subjectName: String,
+    val startedAtMillis: Long,
+    val endedAtMillis: Long,
+    val durationSeconds: Long
+)

@@ -25,7 +25,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.DialogProperties
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.contentDescription
@@ -45,12 +44,24 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.clickable
+import com.nyp.scaffoldingapp.ui.group.GroupViewModel
+import com.nyp.scaffoldingapp.ui.group.GroupUIState
+import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
+import androidx.compose.runtime.LaunchedEffect
+import java.time.LocalDate
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomePage(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel,
-    onOpenFlashcards: (() -> Unit)? = null
+    groupViewModel: GroupViewModel,
+    onOpenFlashcards: (() -> Unit)? = null,
+    onOpenStatistics: (() -> Unit)? = null,
+    onOpenRankings: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -112,7 +123,8 @@ fun HomePage(
                             state = state,
                             subject = activeSubject,
                             onPause = viewModel::stopForBreak,
-                            onOpenFlashcards = onOpenFlashcards
+                            onOpenFlashcards = onOpenFlashcards,
+                            groupViewModel = groupViewModel
                         )
                     }
 
@@ -136,6 +148,8 @@ fun HomePage(
                         onStart = viewModel::startTimer,
                         onOpenEditor = { showEditor = true },
                         onOpenFlashcards = onOpenFlashcards,
+                        onOpenStatistics = onOpenStatistics,
+                        onOpenRankings = onOpenRankings,
                         onEdit = { editId = it.id },
                         onDelete = { deleteId = it.id },
                         onArchive = { viewModel.setSubjectArchived(it.id, true) }
@@ -174,7 +188,6 @@ fun HomePage(
                     )
                 }
 
-
                 state.pendingBreakSeconds?.let { seconds ->
                     BreakLogDialog(
                         seconds = seconds,
@@ -193,6 +206,8 @@ private fun TimerHome(
     onStart: (Subject) -> Unit,
     onOpenEditor: () -> Unit,
     onOpenFlashcards: (() -> Unit)?,
+    onOpenStatistics: (() -> Unit)?,
+    onOpenRankings: (() -> Unit)?,
     onEdit: (Subject) -> Unit,
     onDelete: (Subject) -> Unit,
     onArchive: (Subject) -> Unit
@@ -213,7 +228,6 @@ private fun TimerHome(
             Box(modifier = Modifier.fillMaxWidth()
                 .height(56.dp)
             ) {
-                DDayIcon(modifier = Modifier.align(Alignment.CenterStart))
                 Text(
                     dateText,
                     modifier = Modifier.align(Alignment.Center),
@@ -221,6 +235,8 @@ private fun TimerHome(
                 )
                 MoreFeaturesMenu(
                     onOpenFlashcards = onOpenFlashcards,
+                    onOpenStatistics = onOpenStatistics,
+                    onOpenRankings = onOpenRankings,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
@@ -304,21 +320,6 @@ private fun TimerHome(
             }
         }
     }
-}
-
-@Composable
-private fun DDayIcon(modifier: Modifier = Modifier) {
-    Text(
-        text = "D-?",
-        modifier = modifier
-            .background(
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                shape = CircleShape
-            )
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.labelMedium
-    )
 }
 
 @Composable
@@ -788,46 +789,73 @@ private fun StudyScreen(
     state: HomeUIState.Success,
     subject: Subject,
     onPause: () -> Unit,
-    onOpenFlashcards: (() -> Unit)?
+    onOpenFlashcards: (() -> Unit)?,
+    groupViewModel: GroupViewModel
 ) {
-    var showGroupView by rememberSaveable(subject.id) { mutableStateOf(true) }
+    var showGroupView by rememberSaveable(subject.id) {
+        mutableStateOf(true)
+    }
+    val displayGroupView = showGroupView
+
+    LaunchedEffect(groupViewModel) {
+        if (groupViewModel.uiState.value is GroupUIState.Loading) {
+            groupViewModel.fetchGroups()
+        }
+    }
+
+    DisposableEffect(groupViewModel) {
+        onDispose {
+            groupViewModel.cancelFetchGroups()
+        }
+    }
 
     val sessionTime = clockText(state.currentFocusTime)
-    val subjectTime = clockText(subject.timeSpentSeconds + state.currentFocusTime)
+    val subjectTime = clockText(
+        subject.timeSpentSeconds + state.currentFocusTime
+    )
     val todayTime = clockText(
         state.todayStudySeconds + state.currentSessionTodaySeconds
     )
 
-    BackHandler (onBack = onPause)
+    BackHandler(onBack = onPause)
 
-    Column(modifier = Modifier.fillMaxSize()
-    ) {
-        Row(modifier = Modifier.fillMaxWidth()
-            .height(56.dp)
-            .padding(start = 18.dp, end = 4.dp),
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .padding(start = 18.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (showGroupView) {
+            if (displayGroupView) {
                 Text(
-                    "${subject.name}  $subjectTime",
+                    text = "${subject.name}  $subjectTime",
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
             } else {
-                DDayIcon()
                 Spacer(modifier = Modifier.weight(1f))
             }
+            PlaceholderButton(
+                "⇄",
+                "Switch study view",
+                { showGroupView = !showGroupView }
+            )
 
-            PlaceholderButton("⇄", "Switch study view", { showGroupView = !showGroupView })
-            MoreFeaturesMenu(onOpenFlashcards)
+            MoreFeaturesMenu(
+                onOpenFlashcards = onOpenFlashcards,
+                onOpenStatistics = null,
+                onOpenRankings = null
+            )
         }
 
-        if (showGroupView) {
+        if (displayGroupView) {
             GroupStudyContent(
                 sessionTime = sessionTime,
                 running = state.isTimerRunning,
-                onToggleTimer = onPause
+                onToggleTimer = onPause,
+                groupViewModel = groupViewModel
             )
         } else {
             SoloStudyContent(
@@ -846,8 +874,21 @@ private fun StudyScreen(
 private fun GroupStudyContent(
     sessionTime: String,
     running: Boolean,
-    onToggleTimer: () -> Unit
+    onToggleTimer: () -> Unit,
+    groupViewModel: GroupViewModel
 ) {
+    val groupState by groupViewModel.uiState.collectAsState()
+    val studyRecords by groupViewModel.studyRecords.collectAsState()
+    val memberStatuses by groupViewModel.memberStatuses.collectAsState()
+
+    val groups = (groupState as? GroupUIState.Success)?.groups.orEmpty()
+
+    val pagerState = rememberPagerState(
+        pageCount = { groups.size }
+    )
+
+    val coroutineScope = rememberCoroutineScope()
+
     Column(modifier = Modifier.padding(horizontal = 10.dp)
     ) {
         Surface(shape = RoundedCornerShape(14.dp),
@@ -895,63 +936,198 @@ private fun GroupStudyContent(
             color = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ) {
-            Box(modifier = Modifier.fillMaxSize()
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(14.dp).padding(bottom = 48.dp)
-                ) {
-                    // connect with group data
-                    Text(
-                        "Study Squad",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(if (running) "1 member studying" else "0 members studying")
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+            when (val state = groupState) {
+                GroupUIState.Loading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        listOf("Aisha", "You", "Member 3", "Member 4").forEach { name ->
-                            Column(modifier = Modifier.weight(1f)
-                                .padding(2.dp).then(
-                                    if (name == "You") {
-                                        Modifier.border(
-                                            1.dp,
-                                            MaterialTheme.colorScheme.outlineVariant,
-                                            RoundedCornerShape(5.dp)
-                                        )
+                        CircularProgressIndicator()
+                    }
+                }
+                is GroupUIState.Error -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(state.message)
+                        TextButton(
+                            onClick = groupViewModel::fetchGroups
+                        ) {
+                            Text("Retry")
+                        }
+                    }
+                }
+                is GroupUIState.Success -> {
+                    if (groups.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "No groups joined."
+                            )
+                        }
+                    } else {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                            key = { page -> groups[page].groupID },
+                            verticalAlignment = Alignment.Top
+                        ) { page ->
+                            val selectedGroup = groups[page]
+                            val studyingCount = memberStatuses
+                                .filter {
+                                    it.groupID == selectedGroup.groupID
+                                }
+                                .distinctBy { it.memberID }
+                                .count { it.isStudying }
+
+                            val groupRecords = studyRecords.filter {
+                                it.groupID == selectedGroup.groupID
+                            }
+
+                            val members = groupRecords
+                                .groupBy { it.memberID }
+                                .values
+                                .mapNotNull { records ->
+                                    records.maxByOrNull { it.date }
+                                }
+                                .sortedBy { it.nickname.lowercase() }
+
+                            val today = LocalDate.now().toString()
+
+                            val todayTotals = groupRecords
+                                .filter { it.date == today }
+                                .groupBy { it.memberID }
+                                .mapValues { (_, records) ->
+                                    records.sumOf { it.studyTimeSeconds }
+                                }
+
+                            Column(modifier = Modifier.fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(14.dp).padding(bottom = 48.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = selectedGroup.groupName,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        groups.forEachIndexed { index, _ ->
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(width = 16.dp, height = 48.dp)
+                                                    .clickable {
+                                                        coroutineScope.launch {
+                                                            pagerState.animateScrollToPage(index)
+                                                        }
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(4.dp)
+                                                        .background(
+                                                            color = if (pagerState.currentPage == index) {
+                                                                MaterialTheme.colorScheme.onSurface
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onSurface
+                                                                    .copy(alpha = 0.4f)
+                                                            },
+                                                            shape = CircleShape
+                                                        )
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = if (studyingCount == 1) {
+                                        "1 member Studying"
                                     } else {
-                                        Modifier
+                                        "$studyingCount members Studying"
                                     }
                                 )
-                                .padding(vertical = 8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                DeskPlaceholder()
-                                Text(
-                                    text = name,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1
-                                )
-                                Text(
-                                    if (name == "You") sessionTime else "0:00:00",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                                Spacer(modifier = Modifier.height(18.dp))
+                                if (members.isEmpty()) {
+                                    Text("No member study records available.")
+                                } else {
+                                    members.chunked(4).forEach { memberRow ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceEvenly
+                                        ) {
+                                            memberRow.forEach { member ->
+                                                GroupStudyMemberItem(
+                                                    member = member,
+                                                    todaySeconds = todayTotals[member.memberID],
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+
+                                            repeat(4 - memberRow.size) {
+                                                Spacer(modifier = Modifier.weight(1f))
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                    }
+                                }
                             }
                         }
                     }
                 }
-
-                AllowedAppsPlaceholder(modifier = Modifier.align(Alignment.BottomEnd)
-                    .padding(bottom = 12.dp)
-                )
             }
         }
+    }
+}
+
+@Composable
+private fun GroupStudyMemberItem(
+    member: GroupStudyRecord,
+    todaySeconds: Long?,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(2.dp)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        DeskPlaceholder()
+
+        Text(
+            text = member.nickname,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        Text(
+            text = todaySeconds?.let { clockText(it) }
+                ?: "No record",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1
+        )
     }
 }
 
@@ -1008,7 +1184,6 @@ private fun SoloStudyContent(
         ) {
             DeskPlaceholder(modifier = Modifier.size(80.dp))
         }
-        AllowedAppsPlaceholder(modifier = Modifier.align(Alignment.End))
         Spacer(modifier = Modifier.height(10.dp))
         PauseButton(
             running = running,
@@ -1082,22 +1257,6 @@ private fun DeskPlaceholder(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun AllowedAppsPlaceholder(modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 4.dp,
-        shape = RoundedCornerShape(
-            topStart = 24.dp,
-            bottomStart = 24.dp
-        )
-    ) {
-        Text("Allowed Apps", Modifier.padding(horizontal = 18.dp, vertical = 9.dp))
-    }
-}
-
-@Composable
 private fun BreakLogDialog(
     seconds: Long,
     onTagSelected: (String) -> Unit,
@@ -1163,8 +1322,10 @@ private fun BreakLogDialog(
 
 @Composable
 private fun MoreFeaturesMenu(
+    modifier: Modifier = Modifier,
     onOpenFlashcards: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    onOpenStatistics: (() -> Unit)?,
+    onOpenRankings: (() -> Unit)?
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -1184,11 +1345,27 @@ private fun MoreFeaturesMenu(
             )
             DropdownMenuItem(
                 text = { Text("Statistics") },
+                enabled = onOpenStatistics != null,
+                onClick = {
+                    expanded = false
+                    onOpenStatistics?.invoke()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Rankings") },
+                enabled = onOpenRankings != null,
+                onClick = {
+                    expanded = false
+                    onOpenRankings?.invoke()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Settings") },
                 enabled = false,
                 onClick = {}
             )
             DropdownMenuItem(
-                text = { Text("Rankings") },
+                text = { Text("Music") },
                 enabled = false,
                 onClick = {}
             )
@@ -1345,5 +1522,5 @@ private fun contrastingColor(color: Color): Color {
 @Composable
 private fun MockPage1Preview() {
     val viewModel = HomeViewModel()
-    MaterialTheme { HomePage(Modifier, viewModel) }
+    MaterialTheme { HomePage(Modifier, viewModel, GroupViewModel()) }
 }

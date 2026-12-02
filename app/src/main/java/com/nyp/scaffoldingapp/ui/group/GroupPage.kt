@@ -75,11 +75,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.remember
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import com.nyp.scaffoldingapp.data.groups.ChatMessage
 import com.nyp.scaffoldingapp.data.groups.Group
 import com.nyp.scaffoldingapp.data.groups.GroupNotification
@@ -91,7 +89,11 @@ import androidx.compose.runtime.DisposableEffect
 @Composable
 fun GroupPage(
     modifier: Modifier = Modifier,
-    viewModel: GroupViewModel
+    viewModel: GroupViewModel,
+    onOpenStatistics: (String) -> Unit = {},
+    currentUserID: String,
+    myStudyDay: String,
+    myNewStudySeconds: Long
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -144,11 +146,43 @@ fun GroupPage(
 
     val notifications by viewModel.notifications.collectAsState()
     val messages by viewModel.messages.collectAsState()
-    val studyRecords by viewModel.studyRecords.collectAsState()
+    val apiStudyRecords by viewModel.studyRecords.collectAsState()
     val groupChatEnabledByGroup by viewModel.groupChatEnabled.collectAsState()
+    val memberStatuses by viewModel.memberStatuses.collectAsState()
 
     var myGroupNicknames by rememberSaveable {
         mutableStateOf<Map<String, String>>(emptyMap()) }
+    val newStudyRecords = if (
+        myStudyDay.isNotBlank() && myNewStudySeconds > 0L
+    ) {
+        groups.map { group ->
+            val myRecord = apiStudyRecords.firstOrNull {
+                it.groupID == group.groupID && it.memberID == currentUserID
+            }
+            GroupStudyRecord(
+                groupID = group.groupID,
+                memberID = currentUserID,
+                nickname = myGroupNicknames[group.groupID]
+                    ?: myRecord?.nickname
+                    ?: if (group.isOwnedByMe) {
+                        group.ownerName
+                    } else {
+                        "Me"
+                    },
+                yearOfStudy = myRecord?.yearOfStudy
+                    ?: group.yearOfStudy,
+                date = myStudyDay,
+                studyTimeSeconds = myNewStudySeconds,
+                dailyGoalSeconds = group.dailyGoalTime
+            )
+        }
+    }
+    else {
+        emptyList()
+    }
+
+    val studyRecords = apiStudyRecords + newStudyRecords
+
     var notificationPreferencesByGroup by rememberSaveable {
         mutableStateOf(emptyMap<String, GroupNotificationPreferences>()) }
 
@@ -185,8 +219,17 @@ fun GroupPage(
         .background(MaterialTheme.colorScheme.background)
     ) {
         if (selectedHomeGroup != null) {
+            val studyingCount = memberStatuses
+                .filter {
+                    it.groupID == selectedHomeGroup.groupID &&
+                            it.isStudying
+                }
+                .distinctBy { it.memberID }
+                .size
+
             GroupHomePage(
                 group = selectedHomeGroup,
+                studyingCount = studyingCount,
                 studyRecords = studyRecords,
                 onBack = {
                     selectedHomeGroupID = null
@@ -201,13 +244,30 @@ fun GroupPage(
                 onUpdateGroup = { updatedGroup ->
                     viewModel.updateGroup(updatedGroup)
                 },
-                myGroupNickname = myGroupNicknames[selectedHomeGroup.groupID] ?:
-                if (selectedHomeGroup.isOwnedByMe) {
-                    selectedHomeGroup.ownerName
-                } else { "" },
+                myGroupNickname =
+                    myGroupNicknames[selectedHomeGroup.groupID]
+                        ?: studyRecords.firstOrNull {
+                            it.groupID == selectedHomeGroup.groupID &&
+                                    it.memberID == currentUserID
+                        }?.nickname
+                        ?: if (selectedHomeGroup.isOwnedByMe) {
+                            selectedHomeGroup.ownerName
+                        } else {
+                            ""
+                        },
                 onMyGroupNicknameChange = { newNickname ->
-                    myGroupNicknames = myGroupNicknames + (
-                            selectedHomeGroup.groupID to newNickname)
+                    val trimmed = newNickname.trim()
+
+                    if (trimmed.isNotBlank()) {
+                        myGroupNicknames = myGroupNicknames +
+                                (selectedHomeGroup.groupID to trimmed)
+
+                        viewModel.updateNickname(
+                            groupID = selectedHomeGroup.groupID,
+                            currentUserID = currentUserID,
+                            nickname = trimmed
+                        )
+                    }
                 },
                 notificationPreferences =
                     notificationPreferencesByGroup[selectedHomeGroup.groupID] ?: GroupNotificationPreferences(),
@@ -222,7 +282,34 @@ fun GroupPage(
                 onLeaveGroup = { groupID ->
                     viewModel.leaveGroup(groupID)
                     selectedHomeGroupID = null
-                }
+                },
+                onOpenStatistics = onOpenStatistics,
+                currentUserID = currentUserID,
+                kickingMemberID = successState.kickingMemberID,
+                kickError = successState.kickError,
+                kickFeedback = successState.kickFeedback,
+                onKickMember = { memberID ->
+                    viewModel.kickMember(
+                        groupID = selectedHomeGroup.groupID,
+                        memberID = memberID,
+                        currentUserID = currentUserID
+                    )
+                },
+                onCancelKick = viewModel::cancelKickMember,
+                isNudging = successState.nudgingMemberID != null,
+                nudgeError = successState.nudgeError,
+                nudgeFeedback = successState.nudgeFeedback,
+
+                onNudgeMember = { memberID ->
+                    viewModel.nudgeMember(
+                        groupID = selectedHomeGroup.groupID,
+                        memberID = memberID,
+                        currentUserID = currentUserID
+                    )
+                },
+
+                onClearNudgeFeedback = viewModel::clearNudgeFeedback,
+                onCancelNudge = viewModel::cancelNudgeMember
             )
         }
         else if (selectedGroup != null) {
@@ -690,6 +777,9 @@ private fun DiscoverGroupsPage(
         }
     }
 
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+
     if (showCreateGroup) {
         DisposableEffect(Unit) {
             onDispose {
@@ -727,6 +817,32 @@ private fun DiscoverGroupsPage(
                         text = "Study group",
                         modifier = Modifier.align(Alignment.Center),
                         style = MaterialTheme.typography.titleLarge
+                    )
+                    IconButton(
+                        onClick = {
+                            showSearch = !showSearch
+                            if (!showSearch) {
+                                searchQuery = ""
+                            }
+                        },
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    ) {
+                        Text(
+                            if (showSearch) "X" else "⌕"
+                        )
+                    }
+                }
+
+                if (showSearch) {
+                    TextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        placeholder = {
+                            Text("Search groups")
+                        },
+                        singleLine = true
                     )
                 }
 
@@ -834,7 +950,13 @@ private fun DiscoverGroupsPage(
                     val matchesPrivacy = !filterByPublic ||
                             item.privacyStatus.equals("Public", ignoreCase = true)
 
-                    matchesYear && matchesAvailability && matchesPrivacy
+                    val matchesSearch = searchQuery.isBlank() ||
+                            item.groupName.contains (
+                                searchQuery.trim(),
+                                ignoreCase = true
+                            )
+
+                    matchesYear && matchesAvailability && matchesPrivacy && matchesSearch
                 }
 
                 LazyColumn(
@@ -1366,6 +1488,7 @@ private fun CreateGroupDropdownRow(
 @Composable
 private fun GroupHomePage(
     group: Group,
+    studyingCount: Int,
     studyRecords: List<GroupStudyRecord>,
     onBack: () -> Unit,
     groupChatEnabled: Boolean,
@@ -1376,12 +1499,41 @@ private fun GroupHomePage(
     notificationPreferences: GroupNotificationPreferences,
     onNotificationPreferencesChange: (GroupNotificationPreferences) -> Unit,
     onDisbandGroup: (String) -> Unit,
-    onLeaveGroup: (String) -> Unit
+    onLeaveGroup: (String) -> Unit,
+    onOpenStatistics: (String) -> Unit,
+    currentUserID: String,
+    kickingMemberID: String?,
+    kickError: String?,
+    kickFeedback: String?,
+    onKickMember: (String) -> Unit,
+    onCancelKick: () -> Unit,
+    isNudging: Boolean,
+    nudgeError: String?,
+    nudgeFeedback: String?,
+    onNudgeMember: (String) -> Unit,
+    onClearNudgeFeedback: () -> Unit,
+    onCancelNudge: () -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf("Home") }
     var showGroupSettings by rememberSaveable { mutableStateOf(false) }
     val isGroupLeader = group.isOwnedByMe
-    var showMemberDetails by rememberSaveable { mutableStateOf(false) }
+    var selectedMemberID by rememberSaveable(group.groupID) {
+        mutableStateOf<String?>(null)
+    }
+    val members = studyRecords.filter { it.groupID == group.groupID }.distinctBy { it.memberID }
+    val selectedMember = members.firstOrNull { it.memberID == selectedMemberID }
+
+    DisposableEffect(group.groupID) {
+        onDispose {
+            onCancelKick()
+        }
+    }
+    DisposableEffect(group.groupID) {
+        onDispose {
+            onCancelKick()
+            onCancelNudge()
+        }
+    }
 
     if (showGroupSettings) {
         GroupSettingsPage(
@@ -1397,6 +1549,13 @@ private fun GroupHomePage(
             onDisbandGroup = onDisbandGroup,
             onLeaveGroup = onLeaveGroup,
             onNotificationPreferencesChange = onNotificationPreferencesChange,
+            members = members,
+            currentUserID = currentUserID,
+            kickingMemberID = kickingMemberID,
+            kickError = kickError,
+            kickFeedback = kickFeedback,
+            onKickMember = onKickMember,
+            onCancelKick = onCancelKick,
         )
     }
     else {
@@ -1464,8 +1623,9 @@ private fun GroupHomePage(
                                     text = "Studying ",
                                     style = MaterialTheme.typography.titleMedium
                                 )
+
                                 Text(
-                                    text = "${group.memberCount} members",
+                                    text = "$studyingCount members",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1477,18 +1637,50 @@ private fun GroupHomePage(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items(group.memberCount) {
-                                    Surface(modifier = Modifier.fillMaxWidth()
-                                            .aspectRatio(1f),
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                items(count = members.size,
+                                    key = { index -> members[index].memberID}
+                                ) { index ->
+                                    val member = members[index]
+                                    val memberTodaySeconds = studyRecords.filter {
+                                        it.groupID == group.groupID &&
+                                                it.memberID == member.memberID &&
+                                                it.date == LocalDate.now().toString()
+                                    }.sumOf { it.studyTimeSeconds }
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                onClearNudgeFeedback()
+                                                selectedMemberID = member.memberID
+                                            },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Box(contentAlignment = Alignment.Center,
+                                        Surface(
                                             modifier = Modifier
-                                                .clickable { showMemberDetails = true }
+                                                .fillMaxWidth()
+                                                .aspectRatio(1f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant
                                         ) {
-                                            Text("Person")
+                                            Box(
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                // TODO: ADD ICON
+                                                Text("Icon")
+                                            }
                                         }
+                                        Text(
+                                            text = member.nickname,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = formatStudyTime(memberTodaySeconds),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            textAlign = TextAlign.Center
+                                        )
                                     }
                                 }
                             }
@@ -1498,11 +1690,6 @@ private fun GroupHomePage(
                         GroupRankingsPage(
                             group = group,
                             studyRecords = studyRecords
-                        )
-                    }
-                    "Invite" -> {
-                        GroupInvitePage(
-                            group = group
                         )
                     }
                 }
@@ -1515,9 +1702,28 @@ private fun GroupHomePage(
             )
         }
     }
-    if (showMemberDetails && !showGroupSettings) {
+    if (selectedMember != null) {
         GroupMemberDetailsSheet(
-            onDismiss = { showMemberDetails = false }
+            member = selectedMember,
+            canNudge = selectedMember.memberID != currentUserID,
+            isNudging = isNudging,
+            nudgeError = nudgeError,
+            nudgeFeedback = nudgeFeedback,
+
+            onNudge = {
+                onNudgeMember(selectedMember.memberID)
+            },
+
+            onDismiss = {
+                onCancelKick()
+                onCancelNudge()
+                selectedMemberID = null
+            },
+
+            onOpenStatistics = {
+                onCancelNudge()
+                onOpenStatistics(selectedMember.memberID)
+            }
         )
     }
 }
@@ -1528,9 +1734,7 @@ private fun GroupHomeNavigation(
     onTabSelected: (String) -> Unit
 ) {
     NavigationBar {
-        listOf(
-            "Home", "Rankings", "Invite"
-        ).forEach { tab ->
+        listOf("Home", "Rankings").forEach { tab ->
             NavigationBarItem(
                 selected = selectedTab == tab,
                 onClick = {
@@ -1813,78 +2017,6 @@ private fun GroupRankingRow(
 }
 
 @Composable
-private fun GroupInvitePage(
-    group: Group
-) {
-    Column(modifier = Modifier.fillMaxSize()
-        .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = "Invite friends",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Surface(modifier = Modifier.size(200.dp),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant
-        ) {
-            Box(contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "QR Code",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Text(
-            text = "Invitation link",
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Row(modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(onClick = {
-
-                },
-                modifier = Modifier.weight(1f),
-                enabled = false
-            ) {
-                Text(
-                    text = "Copy link",
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-            OutlinedButton(onClick = {
-                },
-                modifier = Modifier.weight(1f),
-                enabled = false
-            ) {
-                Text(
-                    text = "Share link",
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-        }
-        HorizontalDivider(modifier = Modifier.fillMaxWidth())
-        Text(
-            text = "Share this link with friends or groups you want to study with",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = "They'll automatically join the group when they open the link",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
 private fun GroupSettingsPage(
     group: Group,
     isGroupLeader: Boolean,
@@ -1897,7 +2029,14 @@ private fun GroupSettingsPage(
     onNotificationPreferencesChange: (GroupNotificationPreferences) -> Unit,
     onDisbandGroup: (String) -> Unit,
     onLeaveGroup: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    members: List<GroupStudyRecord>,
+    currentUserID: String,
+    kickingMemberID: String?,
+    kickError: String?,
+    kickFeedback: String?,
+    onKickMember: (String) -> Unit,
+    onCancelKick: () -> Unit,
 ) {
     var showChatSettings by rememberSaveable { mutableStateOf(false) }
     var showEditGroupName by rememberSaveable { mutableStateOf(false) }
@@ -1909,14 +2048,26 @@ private fun GroupSettingsPage(
     var showChangeCapacity by rememberSaveable { mutableStateOf(false) }
     var showGroupProfile by rememberSaveable { mutableStateOf(false) }
     var showNotificationSettings by rememberSaveable { mutableStateOf(false) }
-    var showNudgeDialog by rememberSaveable { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
     var showDisbandDialog by rememberSaveable { mutableStateOf(false) }
     var disbandAcknowledged by rememberSaveable { mutableStateOf(false) }
     var showLeaveGroupDialog by rememberSaveable { mutableStateOf(false) }
+    var showManageMembers by rememberSaveable(group.groupID) {
+        mutableStateOf(false)
+    }
 
-    if (showNotificationSettings) {
+    if (showManageMembers && isGroupLeader) {
+        ManageGroupMembersPage(
+            members = members,
+            currentUserID = currentUserID,
+            kickingMemberID = kickingMemberID,
+            kickError = kickError,
+            kickFeedback = kickFeedback,
+            onRemoveMember = onKickMember,
+            onCancelKick = onCancelKick,
+            onBack = { showManageMembers = false }
+        )
+    }
+    else if (showNotificationSettings) {
         GroupNotificationSettingsPage(
             preferences = notificationPreferences,
             onPreferencesChange = onNotificationPreferencesChange,
@@ -2169,12 +2320,7 @@ private fun GroupSettingsPage(
                                 Column{
                                     GroupSettingsRow(
                                         title = "Manage group members",
-                                        onClick = {}
-                                    )
-                                    HorizontalDivider()
-                                    GroupSettingsRow(
-                                        title = "Nudge everyone at once",
-                                        onClick = { showNudgeDialog = true }
+                                        onClick = { showManageMembers = true }
                                     )
                                     HorizontalDivider()
                                     GroupSettingsRow(
@@ -2256,46 +2402,9 @@ private fun GroupSettingsPage(
                     }
                 }
             }
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter)
-                    .padding(16.dp)
-            )
         }
     }
 
-    if (showNudgeDialog && isGroupLeader) {
-        AlertDialog(
-            onDismissRequest = { showNudgeDialog = false },
-            title = { Text("Nudge everyone") },
-            text = {
-                Text("Are you sure you want to nudge everyone in this group?")
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showNudgeDialog = false
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar(
-                                message = "Nudged everyone"
-                            )
-                        }
-                    }
-                ) {
-                    Text("Nudge")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showNudgeDialog = false
-                    }
-                ) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
     if (showDisbandDialog && isGroupLeader) {
         AlertDialog(
             onDismissRequest = {
@@ -2382,6 +2491,151 @@ private fun GroupSettingsPage(
 }
 
 @Composable
+private fun ManageGroupMembersPage(
+    members: List<GroupStudyRecord>,
+    currentUserID: String,
+    kickingMemberID: String?,
+    kickError: String?,
+    kickFeedback: String?,
+    onRemoveMember: (String) -> Unit,
+    onCancelKick: () -> Unit,
+    onBack: () -> Unit
+) {
+    var pendingMemberID by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    val pendingMember = members.firstOrNull {
+        it.memberID == pendingMemberID
+    }
+
+    val manageableMembers = members.filter {
+        it.memberID != currentUserID
+    }
+
+    val requestRunning = kickingMemberID != null
+
+    BackHandler(onBack = onBack)
+
+    DisposableEffect(Unit) {
+        onDispose {
+            onCancelKick()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Text("‹")
+            }
+
+            Text(
+                text = "Manage group members",
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+
+        if (requestRunning) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        kickError?.let {
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+
+        kickFeedback?.let {
+            Text(
+                text = it,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (manageableMembers.isEmpty()) {
+                item {
+                    Text("No member records available.")
+                }
+            }
+
+            items(
+                items = manageableMembers,
+                key = { it.memberID }
+            ) { member ->
+                ManageGroupMemberRow(
+                    member = member,
+                    isMe = member.memberID == currentUserID,
+                    enabled = !requestRunning &&
+                            pendingMemberID == null,
+                    onRequestRemove = {
+                        pendingMemberID = member.memberID
+                    }
+                )
+            }
+        }
+    }
+
+    if (pendingMember != null) {
+        AlertDialog(
+            onDismissRequest = {
+                pendingMemberID = null
+            },
+            title = {
+                Text("Remove group member?")
+            },
+            text = {
+                Column {
+                    Text(
+                        "Are you sure you want to remove " +
+                                "this group member?"
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(pendingMember.nickname)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !requestRunning,
+                    onClick = {
+                        onRemoveMember(pendingMember.memberID)
+                        pendingMemberID = null
+                    }
+                ) {
+                    Text("Remove")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        pendingMemberID = null
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+@Composable
 private fun GroupSettingsRow(
     title: String,
     value: String? = null,
@@ -2411,6 +2665,93 @@ private fun GroupSettingsRow(
         Text(
             text = ">"
         )
+    }
+}
+
+@Composable
+private fun ManageGroupMemberRow(
+    member: GroupStudyRecord,
+    isMe: Boolean,
+    enabled: Boolean,
+    onRequestRemove: () -> Unit
+) {
+    val swipeState = rememberSwipeToDismissBoxState()
+
+    LaunchedEffect(swipeState.currentValue) {
+        if (
+            swipeState.currentValue == SwipeToDismissBoxValue.EndToStart
+        ) {
+            if (enabled && !isMe) {
+                onRequestRemove()
+            }
+
+            swipeState.reset()
+        }
+    }
+
+    SwipeToDismissBox(
+        state = swipeState,
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = enabled && !isMe,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        MaterialTheme.colorScheme.errorContainer
+                    )
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Text(
+                    text = "Remove",
+                    color =
+                        MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+        }
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = member.nickname,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Text(
+                        text = if (isMe) {
+                            "${member.yearOfStudy} · You"
+                        } else {
+                            member.yearOfStudy
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                if (!isMe) {
+                    IconButton(
+                        enabled = enabled,
+                        onClick = onRequestRemove
+                    ) {
+                        Text(
+                            text = "−",
+                            color = MaterialTheme.colorScheme.error,
+                            style =
+                                MaterialTheme.typography.headlineSmall
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -2474,7 +2815,14 @@ private fun GroupChatSettingsPage(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GroupMemberDetailsSheet(
-    onDismiss: () -> Unit
+    member: GroupStudyRecord,
+    onDismiss: () -> Unit,
+    onOpenStatistics: () -> Unit,
+    canNudge: Boolean,
+    isNudging: Boolean,
+    nudgeError: String?,
+    nudgeFeedback: String?,
+    onNudge: () -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2498,112 +2846,47 @@ private fun GroupMemberDetailsSheet(
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = {}
+                OutlinedButton(
+                    onClick = onNudge,
+                    enabled = canNudge && !isNudging
                 ) {
                     Text(
-                        text = "Nudge",
-                        style = MaterialTheme.typography.labelMedium
+                        if (isNudging) "Sending..." else "Nudge"
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                OutlinedButton(onClick = {}
+                OutlinedButton(onClick = onOpenStatistics
                 ) {
                     Text(
                         text = "Statistics",
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
-                IconButton(onClick = {}) {
-                    Text("⋮")
-                }
+            }
+            if (nudgeError != null) {
+                Text(
+                    text = nudgeError,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            if (nudgeFeedback != null) {
+                Text(
+                    text = nudgeFeedback,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "sze:)",
+                    text = member.nickname,
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
-            Card(modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    Text(
-                        text = "0:09:48",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Column (modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "Start",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "PM 9.58",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-
-                        Column(modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "End",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "PM 11:29",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Column(modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "Max focus",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "0:07:38",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-
-                        Column(modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "Allowed Apps",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "0:00:00",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                    }
-                }
-            }
             Text(
-                text = "JC Year 2 · Nov 16, 2026 joined",
+                text = "member.yearOfStudy",
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -3227,5 +3510,13 @@ private fun formatGroupCreationDate(timestamp: Long): String {
 @Preview(showBackground = true)
 @Composable
 private fun MockGroupsPagePreview() {
-    MaterialTheme { GroupPage(Modifier, viewModel = GroupViewModel()) }
+    MaterialTheme {
+        GroupPage(
+            modifier = Modifier,
+            viewModel = GroupViewModel(),
+            currentUserID = "2",
+            myStudyDay = LocalDate.now().toString(),
+            myNewStudySeconds = 0L
+        )
+    }
 }

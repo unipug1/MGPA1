@@ -25,8 +25,13 @@ import com.nyp.scaffoldingapp.ui.home.HomePage
 import com.nyp.scaffoldingapp.ui.home.HomeViewModel
 import com.nyp.scaffoldingapp.ui.login.LoginPage
 import com.nyp.scaffoldingapp.ui.music.MusicPage
+import com.nyp.scaffoldingapp.ui.flashcard.FlashcardsPage
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.nyp.scaffoldingapp.ui.home.HomeUIState
+import com.nyp.scaffoldingapp.ui.ranking.RankingsPage
 import com.nyp.scaffoldingapp.ui.ranking.RankingsViewModel
 import com.nyp.scaffoldingapp.ui.settings.SettingsPage
+import com.nyp.scaffoldingapp.ui.statistic.StatisticsPage
 import com.nyp.scaffoldingapp.ui.statistic.StatisticsViewModel
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
 import com.nyp.scaffoldingapp.ui.todo.ToDoPage
@@ -36,10 +41,10 @@ import com.nyp.scaffoldingapp.ui.todo.ToDoPage
  * and the navigation bar updates itself.
  */
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
-    PAGE1("Page 1", R.drawable.ic_home),
-    PAGE2("Page 2", R.drawable.ic_email),
-    PAGE3("Page 3", R.drawable.ic_list),
-    PAGE4("Page 4", R.drawable.ic_star)
+    PAGE1("Home", R.drawable.ic_home),
+    PAGE2("To-Do", R.drawable.ic_email),
+    PAGE3("Calendar", R.drawable.ic_list),
+    PAGE4("Groups", R.drawable.ic_star)
 }
 
 class MainActivity : ComponentActivity() {
@@ -60,18 +65,29 @@ fun AppScaffold() {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
 
+    var showFlashcards by rememberSaveable { mutableStateOf(false) }
+    var showHomeStatistics by rememberSaveable { mutableStateOf(false) }
+    var showHomeRankings by rememberSaveable { mutableStateOf(false) }
+    var groupStatisticUserID by rememberSaveable { mutableStateOf<String?>(null) }
+    // preserve home saved UI state when flashcards temporarily replaces it
+    val homeStateHolder = rememberSaveableStateHolder()
+    val groupStateHolder = rememberSaveableStateHolder()
+
     // view models:
     // kaiser
     val subjViewModel: SubjectViewModel = viewModel()
     val eventViewModel: EventViewModel = viewModel()
     val musicViewModel : MusicViewModel = viewModel()
     val userViewModel : UserViewModel = viewModel()
-    // szeyee:
+    // sze yee:
     val homeViewModel : HomeViewModel = viewModel()
     val groupViewModel : GroupViewModel = viewModel()
     val flashcardsViewModel : FlashcardsViewModel = viewModel()
     val rankingsViewModel : RankingsViewModel = viewModel()
     val statisticsViewModel : StatisticsViewModel = viewModel()
+
+    val homeState by homeViewModel.uiState.collectAsState()
+    val homeSuccess = homeState as? HomeUIState.Success
 
     Scaffold(
         bottomBar = {
@@ -100,12 +116,93 @@ fun AppScaffold() {
         // the navigation bar.
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
-                Tab.PAGE1 -> HomePage(Modifier, homeViewModel)
-                Tab.PAGE2 -> SettingsPage(userViewModel, {selectedTab = Tab.PAGE1})
-                Tab.PAGE3 -> CalendarPage(eventViewModel, Modifier)
-                Tab.PAGE4 -> GroupPage(Modifier, groupViewModel)
+                Tab.PAGE1 -> {
+                    val destination = when {
+                        showFlashcards -> "flashcards"
+                        showHomeStatistics -> "homeStatistics"
+                        showHomeRankings -> "homeRankings"
+                        else -> "home"
+                    }
+                    homeStateHolder.SaveableStateProvider(destination) {
+                        when {
+                            showFlashcards -> {
+                                FlashcardsPage(
+                                    modifier = Modifier,
+                                    viewModel = flashcardsViewModel,
+                                    onBack = { showFlashcards = false }
+                                )
+                            }
+                            showHomeStatistics -> {
+                                StatisticsPage(
+                                    modifier = Modifier,
+                                    viewModel = statisticsViewModel,
+                                    onBack = { showHomeStatistics = false },
+                                    userID = "2"
+                                )
+                            }
+                            showHomeRankings -> {
+                                RankingsPage(
+                                    modifier = Modifier,
+                                    viewModel = rankingsViewModel,
+                                    currentUserID = "2",
+                                    onBack = {
+                                        showHomeRankings = false
+                                    }
 
-                // connect flashcards, rankings, stats, settings, music, sign up later
+                                )
+                            }
+                            else -> {
+                                HomePage(
+                                    modifier = Modifier,
+                                    viewModel = homeViewModel,
+                                    groupViewModel = groupViewModel,
+                                    onOpenFlashcards = { showFlashcards = true },
+                                    onOpenStatistics = { showHomeStatistics = true },
+                                    onOpenRankings = { showHomeRankings = true }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Tab.PAGE2 -> ToDoPage(subjViewModel, Modifier)
+                Tab.PAGE3 -> CalendarPage(eventViewModel, Modifier)
+
+                Tab.PAGE4 -> {
+                    val selectedUserID = groupStatisticUserID
+                    val destination = if (selectedUserID == null) {
+                        "groups"
+                    } else {
+                        "groupStatistics:$selectedUserID"
+                    }
+
+                    groupStateHolder.SaveableStateProvider(destination) {
+                        if (selectedUserID == null) {
+                            GroupPage(
+                                modifier = Modifier,
+                                viewModel = groupViewModel,
+                                onOpenStatistics = { memberID ->
+                                    groupStatisticUserID = memberID
+                                },
+                                currentUserID = "2",
+                                myStudyDay = homeSuccess?.studyDay ?: "",
+                                myNewStudySeconds = (homeSuccess?.todayStudySeconds ?: 0L) +
+                                        (homeSuccess?.currentSessionTodaySeconds ?: 0L)
+                            )
+                        } else {
+                            StatisticsPage(
+                                modifier = Modifier,
+                                viewModel = statisticsViewModel,
+                                userID = selectedUserID,
+                                onBack = {
+                                    groupStatisticUserID = null
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // connect settings, music, login
             }
         }
     }

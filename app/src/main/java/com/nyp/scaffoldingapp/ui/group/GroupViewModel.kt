@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
 import androidx.lifecycle.viewModelScope
 import com.nyp.scaffoldingapp.data.groups.GroupAPI
+import com.nyp.scaffoldingapp.data.groups.GroupMemberStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -29,6 +30,8 @@ class GroupViewModel : ViewModel() {
     private var createGroupJob: Job? = null
     private var joinGroupJob: Job? = null
     private var sendMessageJob: Job? = null
+    private var kickMemberJob: Job? = null
+    private var nudgeMemberJob: Job? = null
 
     fun fetchGroups() {
         fetchGroupsJob?.cancel()
@@ -42,6 +45,7 @@ class GroupViewModel : ViewModel() {
                 _notifications.value = data.notifications
                 _messages.value = data.messages
                 _studyRecords.value = data.studyRecords
+                _memberStatuses.value = data.memberStatuses
 
                 _uiState.value = GroupUIState.Success(
                     groups = data.groups.filter { it.isJoined },
@@ -55,7 +59,7 @@ class GroupViewModel : ViewModel() {
                 )
             } catch (e: IOException) {
                 _uiState.value = GroupUIState.Error(
-                    "Couldn't load groups. Check your Internet connection and try again."
+                    "Could not load groups. Check your Internet connection and try again."
                 )
             } catch (e: JSONException) {
                 _uiState.value = GroupUIState.Error(
@@ -102,9 +106,9 @@ class GroupViewModel : ViewModel() {
             } catch (e: SocketTimeoutException) {
                 "Joining the group took too long. Please try again."
             } catch (e: IOException) {
-                "Couldn't join the group. Check your Internet connection and try again."
+                "Could not join the group. Check your Internet connection and try again."
             } catch (e: JSONException) {
-                "Couldn't prepare the join request. Please try again."
+                "Could not prepare the join request. Please try again."
             }
 
             val latestState = _uiState.value as? GroupUIState.Success
@@ -157,6 +161,78 @@ class GroupViewModel : ViewModel() {
         )
     }
 
+    fun kickMember(groupID: String, memberID: String, currentUserID: String) {
+        val state = _uiState.value as? GroupUIState.Success ?: return
+
+        if (state.kickingMemberID != null) return
+
+        val group = state.groups.firstOrNull {
+            it.groupID == groupID
+        } ?: return
+
+        if (!group.isOwnedByMe) return
+        if (memberID == currentUserID) return
+
+        val memberExists = _studyRecords.value.any {
+            it.groupID == groupID && it.memberID == memberID
+        }
+        if (!memberExists) return
+
+        _uiState.value = state.copy(
+            kickingMemberID = memberID,
+            kickError = null,
+            kickFeedback = null
+        )
+
+        kickMemberJob = viewModelScope.launch {
+            try {
+                GroupAPI.kickMember(groupID, memberID)
+                currentCoroutineContext().ensureActive()
+
+                val latest = _uiState.value as? GroupUIState.Success
+
+                if (latest != null) {
+                    _uiState.value = latest.copy(
+                        kickingMemberID = null,
+                        kickFeedback = "Kick request approved"
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                currentCoroutineContext().ensureActive()
+
+                val message = if (e is SocketTimeoutException) {
+                    "The request took too long. Please try again."
+                } else {
+                    "Could not submit the request. Check your connection and try again."
+                }
+
+                val latest = _uiState.value as? GroupUIState.Success
+
+                if (latest != null) {
+                    _uiState.value = latest.copy(
+                        kickingMemberID = null,
+                        kickError = message
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelKickMember() {
+        kickMemberJob?.cancel()
+        kickMemberJob = null
+
+        val state = _uiState.value as? GroupUIState.Success ?: return
+
+        _uiState.value = state.copy(
+            kickingMemberID = null,
+            kickError = null,
+            kickFeedback = null
+        )
+    }
+
     private val _notifications = MutableStateFlow<List<GroupNotification>>(emptyList())
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
@@ -164,6 +240,10 @@ class GroupViewModel : ViewModel() {
     private val _studyRecords = MutableStateFlow<List<GroupStudyRecord>>(emptyList())
 
     private val _groupChatEnabled = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+    private val _memberStatuses = MutableStateFlow<List<GroupMemberStatus>>(emptyList())
+
+    val memberStatuses = _memberStatuses.asStateFlow()
 
     val notifications = _notifications.asStateFlow() // read only
     val messages = _messages.asStateFlow() // read only
@@ -180,6 +260,7 @@ class GroupViewModel : ViewModel() {
         if (messageText.isBlank()) return
         if (currentState.sendingMessageGroupID != null) return
         if (currentState.groups.none { it.groupID == groupID }) return
+        if (_groupChatEnabled.value[groupID] == false) return
 
         val newMessage = ChatMessage(
             messageID = UUID.randomUUID().toString(),
@@ -204,9 +285,9 @@ class GroupViewModel : ViewModel() {
             } catch (e: SocketTimeoutException) {
                 "Sending took too long. Please try again."
             } catch (e: IOException) {
-                "Couldn't send the message. Check your connection and try again."
+                "Could not send the message. Check your connection and try again."
             } catch (e: JSONException) {
-                "Couldn't prepare the message. Please try again."
+                "Could not prepare the message. Please try again."
             }
 
             currentCoroutineContext().ensureActive()
@@ -261,9 +342,9 @@ class GroupViewModel : ViewModel() {
             } catch (e: SocketTimeoutException) {
                 "Creating the group took too long. Please try again."
             } catch (e: IOException) {
-                "Couldn't create the group. Check your Internet connection and try again."
+                "Could not create the group. Check your Internet connection and try again."
             } catch (e: JSONException) {
-                "Couldn't prepare the group information. Please try again."
+                "Could not prepare the group information. Please try again."
             }
 
             val latestState = _uiState.value as? GroupUIState.Success
@@ -302,23 +383,33 @@ class GroupViewModel : ViewModel() {
             createGroupError = null
         )
     }
-
     fun updateGroup(updatedGroup: Group) {
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
+        val state = _uiState.value as? GroupUIState.Success ?: return
 
-        _uiState.value = currentState.copy(
-            groups = currentState.groups.map { group ->
-                if (group.groupID == updatedGroup.groupID) {
-                    updatedGroup
+        val original = state.groups.firstOrNull {
+            it.groupID == updatedGroup.groupID
+        } ?: return
+
+        if (!original.isOwnedByMe) return
+        if (updatedGroup.groupName.isBlank()) return
+        if (updatedGroup.capacity < original.memberCount) return
+        if (updatedGroup.dailyGoalTime < 0L) return
+
+        val validatedGroup = updatedGroup.copy(
+            groupName = updatedGroup.groupName.trim(),
+            description = updatedGroup.description.trim(),
+            memberCount = original.memberCount,
+            ownerName = original.ownerName,
+            isOwnedByMe = original.isOwnedByMe,
+            isJoined = original.isJoined
+        )
+
+        _uiState.value = state.copy(
+            groups = state.groups.map {
+                if (it.groupID == validatedGroup.groupID) {
+                    validatedGroup
                 } else {
-                    group
-                }
-            },
-            discoverGroups = currentState.discoverGroups.map { group ->
-                if (group.groupID == updatedGroup.groupID) {
-                    updatedGroup
-                } else {
-                    group
+                    it
                 }
             }
         )
@@ -341,6 +432,23 @@ class GroupViewModel : ViewModel() {
                 it.groupID == groupID
             }
         )
+        _messages.value = _messages.value.filterNot {
+            it.groupID == groupID
+        }
+
+        _notifications.value = _notifications.value.filterNot {
+            it.groupID == groupID
+        }
+
+        _studyRecords.value = _studyRecords.value.filterNot {
+            it.groupID == groupID
+        }
+
+        _memberStatuses.value = _memberStatuses.value.filterNot {
+            it.groupID == groupID
+        }
+
+        _groupChatEnabled.value -= groupID
     }
 
     fun leaveGroup(groupID: String) {
@@ -369,5 +477,109 @@ class GroupViewModel : ViewModel() {
 
     fun updateGroupChatEnabled(groupID: String, enabled: Boolean) {
         _groupChatEnabled.value += (groupID to enabled)
+    }
+
+    fun nudgeMember(groupID: String, memberID: String, currentUserID: String) {
+        val state = _uiState.value as? GroupUIState.Success ?: return
+
+        if (state.nudgingMemberID != null) return
+        if (memberID == currentUserID) return
+
+        val groupExists = state.groups.any {
+            it.groupID == groupID
+        }
+
+        val memberExists = _studyRecords.value.any {
+            it.groupID == groupID && it.memberID == memberID
+        }
+
+        if (!groupExists || !memberExists) return
+
+        _uiState.value = state.copy(
+            nudgingMemberID = memberID,
+            nudgeError = null,
+            nudgeFeedback = null
+        )
+
+        nudgeMemberJob = viewModelScope.launch {
+            val errorMessage = try {
+                GroupAPI.nudgeMember(groupID, memberID)
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SocketTimeoutException) {
+                "The nudge request took too long. Please try again."
+            } catch (e: IOException) {
+                "Could not submit the nudge. Check your connection."
+            } catch (e: JSONException) {
+                "Could not prepare the nudge request."
+            }
+
+            currentCoroutineContext().ensureActive()
+
+            val latest = _uiState.value as? GroupUIState.Success
+
+            if (latest != null) {
+                _uiState.value = latest.copy(
+                    nudgingMemberID = null,
+                    nudgeError = errorMessage,
+                    nudgeFeedback = if (errorMessage == null) {
+                        "Nudge request submitted."
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
+    }
+
+    fun clearNudgeFeedback() {
+        val state = _uiState.value as? GroupUIState.Success ?: return
+
+        _uiState.value = state.copy(
+            nudgeError = null,
+            nudgeFeedback = null
+        )
+    }
+
+    fun cancelNudgeMember() {
+        nudgeMemberJob?.cancel()
+        nudgeMemberJob = null
+
+        val state = _uiState.value as? GroupUIState.Success ?: return
+
+        _uiState.value = state.copy(
+            nudgingMemberID = null,
+            nudgeError = null,
+            nudgeFeedback = null
+        )
+    }
+
+    fun updateNickname(groupID: String, currentUserID: String, nickname: String) {
+        val state = _uiState.value as? GroupUIState.Success ?: return
+        val trimmed = nickname.trim()
+
+        if (trimmed.isBlank()) return
+
+        val group = state.groups.firstOrNull { it.groupID == groupID } ?: return
+
+        _studyRecords.value = _studyRecords.value.map { record ->
+            if (record.groupID == groupID && record.memberID == currentUserID) {
+                record.copy(nickname = trimmed)
+            } else {
+                record
+            }
+        }
+
+        // show owner name too
+        if (group.isOwnedByMe) {
+            _uiState.value = state.copy(groups = state.groups.map {
+                if (it.groupID == groupID) {
+                    it.copy(ownerName = trimmed)
+                } else {
+                    it
+                }
+            })
+        }
     }
 }
