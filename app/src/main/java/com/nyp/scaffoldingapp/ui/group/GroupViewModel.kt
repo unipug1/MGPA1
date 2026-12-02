@@ -30,6 +30,7 @@ class GroupViewModel : ViewModel() {
     private var createGroupJob: Job? = null
     private var joinGroupJob: Job? = null
     private var sendMessageJob: Job? = null
+    private var kickMemberJob: Job? = null
 
     fun fetchGroups() {
         fetchGroupsJob?.cancel()
@@ -156,6 +157,78 @@ class GroupViewModel : ViewModel() {
         _uiState.value = currentState.copy(
             joiningGroupID = null,
             joinGroupError = null
+        )
+    }
+
+    fun kickMember(groupID: String, memberID: String, currentUserID: String) {
+        val state = _uiState.value as? GroupUIState.Success ?: return
+
+        if (state.kickingMemberID != null) return
+
+        val group = state.groups.firstOrNull {
+            it.groupID == groupID
+        } ?: return
+
+        if (!group.isOwnedByMe) return
+        if (memberID == currentUserID) return
+
+        val memberExists = _studyRecords.value.any {
+            it.groupID == groupID && it.memberID == memberID
+        }
+        if (!memberExists) return
+
+        _uiState.value = state.copy(
+            kickingMemberID = memberID,
+            kickError = null,
+            kickFeedback = null
+        )
+
+        kickMemberJob = viewModelScope.launch {
+            try {
+                GroupAPI.kickMember(groupID, memberID)
+                currentCoroutineContext().ensureActive()
+
+                val latest = _uiState.value as? GroupUIState.Success
+
+                if (latest != null) {
+                    _uiState.value = latest.copy(
+                        kickingMemberID = null,
+                        kickFeedback = "Kick request approved"
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                currentCoroutineContext().ensureActive()
+
+                val message = if (e is SocketTimeoutException) {
+                    "The request took too long. Please try again."
+                } else {
+                    "Couldn't submit the request. " + "Check your connection and try again."
+                }
+
+                val latest = _uiState.value as? GroupUIState.Success
+
+                if (latest != null) {
+                    _uiState.value = latest.copy(
+                        kickingMemberID = null,
+                        kickError = message
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelKickMember() {
+        kickMemberJob?.cancel()
+        kickMemberJob = null
+
+        val state = _uiState.value as? GroupUIState.Success ?: return
+
+        _uiState.value = state.copy(
+            kickingMemberID = null,
+            kickError = null,
+            kickFeedback = null
         )
     }
 

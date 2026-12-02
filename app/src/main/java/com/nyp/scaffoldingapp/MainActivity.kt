@@ -178,7 +178,8 @@ fun AppScaffold() {
                                 viewModel = groupViewModel,
                                 onOpenStatistics = { memberID ->
                                     groupStatisticUserID = memberID
-                                }
+                                },
+                                currentUserID = "2"
                             )
                         } else {
                             StatisticsPage(
@@ -193,7 +194,7 @@ fun AppScaffold() {
                     }
                 }
 
-                // connect flashcards, rankings, stats, settings, music, login
+                // connect settings, music, login
             }
         }
     }

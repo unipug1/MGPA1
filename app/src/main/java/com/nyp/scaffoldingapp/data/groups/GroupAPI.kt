@@ -40,6 +40,42 @@ object GroupAPI {
         }
     }
 
+    private suspend fun postAction(requestBody: JSONObject): Unit = withContext(Dispatchers.IO) {
+        val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = TIMEOUT_MS
+            readTimeout = TIMEOUT_MS
+            doOutput = true // send body request
+            setRequestProperty(
+                "Content-Type",
+                "application/json; charset=UTF-8"
+            )
+        }
+
+        try {
+            currentCoroutineContext().ensureActive()
+
+            connection.outputStream.bufferedWriter(Charsets.UTF_8).use {
+                it.write(requestBody.toString())
+            }
+
+            val responseCode = connection.responseCode
+
+            if (responseCode == HttpURLConnection.HTTP_FORBIDDEN) {
+                throw IncorrectGroupPasswordException()
+            }
+
+            if (responseCode !in 200..299) {
+                throw IOException("HTTP error: $responseCode")
+            }
+
+            connection.inputStream.bufferedReader().use { it.readText() }
+            currentCoroutineContext().ensureActive()
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun createGroup(group: Group): Unit = withContext(Dispatchers.IO) {
         val requestBody = JSONObject().apply {
             put("action", "createGroup")
@@ -52,37 +88,7 @@ object GroupAPI {
             put("joinMethod", group.joinMethod)
             put("password", group.password)
         }
-
-        val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = TIMEOUT_MS
-            readTimeout = TIMEOUT_MS
-            doOutput = true
-            setRequestProperty(
-                "Content-Type",
-                "application/json; charset=UTF-8"
-            )
-        }
-
-        try {
-            currentCoroutineContext().ensureActive()
-
-            connection.outputStream.bufferedWriter(Charsets.UTF_8)
-                .use { writer ->
-                    writer.write(requestBody.toString())
-                }
-
-            val responseCode = connection.responseCode
-            if (responseCode !in 200..299) {
-                throw IOException("HTTP error: $responseCode")
-            }
-            connection.inputStream.bufferedReader().use { reader ->
-                reader.readText()
-            }
-            currentCoroutineContext().ensureActive()
-        } finally {
-            connection.disconnect()
-        }
+        postAction(requestBody)
     }
 
     suspend fun joinGroup(groupID: String, password: String): Unit = withContext(Dispatchers.IO) {
@@ -91,45 +97,25 @@ object GroupAPI {
             put("groupID", groupID)
             put("password", password)
         }
+        postAction(requestBody)
+    }
 
-        val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = TIMEOUT_MS
-                readTimeout = TIMEOUT_MS
-                doOutput = true
-                setRequestProperty(
-                    "Content-Type",
-                    "application/json; charset=UTF-8"
-                )
-            }
-
-        try {
-            currentCoroutineContext().ensureActive()
-
-            connection.outputStream
-                .bufferedWriter(Charsets.UTF_8)
-                .use { writer ->
-                    writer.write(requestBody.toString())
-                }
-
-            val responseCode = connection.responseCode
-
-            if (responseCode == HttpURLConnection.HTTP_FORBIDDEN) {
-                throw IncorrectGroupPasswordException()
-            }
-
-            if (responseCode !in 200..299) {
-                throw IOException("HTTP error: $responseCode")
-            }
-
-            connection.inputStream.bufferedReader().use { reader ->
-                reader.readText()
-            }
-
-            currentCoroutineContext().ensureActive()
-        } finally {
-            connection.disconnect()
+    suspend fun sendMessage(groupID: String, messageText: String): Unit = withContext(Dispatchers.IO) {
+        val requestBody = JSONObject().apply {
+            put("action", "sendMessage")
+            put("groupID", groupID)
+            put("message", messageText)
         }
+        postAction(requestBody)
+    }
+
+    suspend fun kickMember(groupID: String, memberID: String) {
+        val requestBody = JSONObject().apply {
+            put("action", "kickMember")
+            put("groupID", groupID)
+            put("memberID", memberID)
+        }
+        postAction(requestBody)
     }
 
     private fun parse(body: String): GroupData {
@@ -302,46 +288,5 @@ object GroupAPI {
             studyRecords = studyRecords,
             memberStatuses = memberStatuses
         )
-    }
-
-    suspend fun sendMessage(groupID: String, messageText: String): Unit = withContext(Dispatchers.IO) {
-        val requestBody = JSONObject().apply {
-            put("action", "sendMessage")
-            put("groupID", groupID)
-            put("message", messageText)
-        }
-
-        val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = TIMEOUT_MS
-            readTimeout = TIMEOUT_MS
-            doOutput = true
-            setRequestProperty(
-                "Content-Type",
-                "application/json; charset=UTF-8"
-            )
-        }
-
-        try {
-            currentCoroutineContext().ensureActive()
-
-            connection.outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
-                writer.write(requestBody.toString())
-            }
-
-            val responseCode = connection.responseCode
-
-            if (responseCode !in 200..299) {
-                throw IOException("HTTP error: $responseCode")
-            }
-
-            connection.inputStream.bufferedReader().use { reader ->
-                reader.readText()
-            }
-
-            currentCoroutineContext().ensureActive()
-        } finally {
-            connection.disconnect()
-        }
     }
 }

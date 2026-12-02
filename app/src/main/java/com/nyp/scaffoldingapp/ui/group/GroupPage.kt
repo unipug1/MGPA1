@@ -77,6 +77,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
@@ -92,7 +95,8 @@ import androidx.compose.runtime.DisposableEffect
 fun GroupPage(
     modifier: Modifier = Modifier,
     viewModel: GroupViewModel,
-    onOpenStatistics: (String) -> Unit = {}
+    onOpenStatistics: (String) -> Unit = {},
+    currentUserID: String
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -224,7 +228,19 @@ fun GroupPage(
                     viewModel.leaveGroup(groupID)
                     selectedHomeGroupID = null
                 },
-                onOpenStatistics = onOpenStatistics
+                onOpenStatistics = onOpenStatistics,
+                currentUserID = currentUserID,
+                kickingMemberID = successState.kickingMemberID,
+                kickError = successState.kickError,
+                kickFeedback = successState.kickFeedback,
+                onKickMember = { memberID ->
+                    viewModel.kickMember(
+                        groupID = selectedHomeGroup.groupID,
+                        memberID = memberID,
+                        currentUserID = currentUserID
+                    )
+                },
+                onCancelKick = viewModel::cancelKickMember
             )
         }
         else if (selectedGroup != null) {
@@ -1414,7 +1430,13 @@ private fun GroupHomePage(
     onNotificationPreferencesChange: (GroupNotificationPreferences) -> Unit,
     onDisbandGroup: (String) -> Unit,
     onLeaveGroup: (String) -> Unit,
-    onOpenStatistics: (String) -> Unit
+    onOpenStatistics: (String) -> Unit,
+    currentUserID: String,
+    kickingMemberID: String?,
+    kickError: String?,
+    kickFeedback: String?,
+    onKickMember: (String) -> Unit,
+    onCancelKick: () -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf("Home") }
     var showGroupSettings by rememberSaveable { mutableStateOf(false) }
@@ -1428,6 +1450,12 @@ private fun GroupHomePage(
         it.groupID == group.groupID && it.memberID == selectedMemberID &&
                 it.date == LocalDate.now().toString()
     }.sumOf { it.studyTimeSeconds }
+
+    DisposableEffect(group.groupID) {
+        onDispose {
+            onCancelKick()
+        }
+    }
 
     if (showGroupSettings) {
         GroupSettingsPage(
@@ -1443,6 +1471,13 @@ private fun GroupHomePage(
             onDisbandGroup = onDisbandGroup,
             onLeaveGroup = onLeaveGroup,
             onNotificationPreferencesChange = onNotificationPreferencesChange,
+            members = members,
+            currentUserID = currentUserID,
+            kickingMemberID = kickingMemberID,
+            kickError = kickError,
+            kickFeedback = kickFeedback,
+            onKickMember = onKickMember,
+            onCancelKick = onCancelKick,
         )
     }
     else {
@@ -1565,6 +1600,7 @@ private fun GroupHomePage(
             member = selectedMember,
             todayStudySeconds = selectedMemberTodaySeconds,
             onDismiss = {
+                onCancelKick()
                 selectedMemberID = null
             },
             onOpenStatistics = {
@@ -1875,7 +1911,14 @@ private fun GroupSettingsPage(
     onNotificationPreferencesChange: (GroupNotificationPreferences) -> Unit,
     onDisbandGroup: (String) -> Unit,
     onLeaveGroup: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    members: List<GroupStudyRecord>,
+    currentUserID: String,
+    kickingMemberID: String?,
+    kickError: String?,
+    kickFeedback: String?,
+    onKickMember: (String) -> Unit,
+    onCancelKick: () -> Unit,
 ) {
     var showChatSettings by rememberSaveable { mutableStateOf(false) }
     var showEditGroupName by rememberSaveable { mutableStateOf(false) }
@@ -1893,8 +1936,23 @@ private fun GroupSettingsPage(
     var showDisbandDialog by rememberSaveable { mutableStateOf(false) }
     var disbandAcknowledged by rememberSaveable { mutableStateOf(false) }
     var showLeaveGroupDialog by rememberSaveable { mutableStateOf(false) }
+    var showManageMembers by rememberSaveable(group.groupID) {
+        mutableStateOf(false)
+    }
 
-    if (showNotificationSettings) {
+    if (showManageMembers && isGroupLeader) {
+        ManageGroupMembersPage(
+            members = members,
+            currentUserID = currentUserID,
+            kickingMemberID = kickingMemberID,
+            kickError = kickError,
+            kickFeedback = kickFeedback,
+            onRemoveMember = onKickMember,
+            onCancelKick = onCancelKick,
+            onBack = { showManageMembers = false }
+        )
+    }
+    else if (showNotificationSettings) {
         GroupNotificationSettingsPage(
             preferences = notificationPreferences,
             onPreferencesChange = onNotificationPreferencesChange,
@@ -2147,7 +2205,7 @@ private fun GroupSettingsPage(
                                 Column{
                                     GroupSettingsRow(
                                         title = "Manage group members",
-                                        onClick = {}
+                                        onClick = { showManageMembers = true }
                                     )
                                     HorizontalDivider()
                                     GroupSettingsRow(
@@ -2360,6 +2418,151 @@ private fun GroupSettingsPage(
 }
 
 @Composable
+private fun ManageGroupMembersPage(
+    members: List<GroupStudyRecord>,
+    currentUserID: String,
+    kickingMemberID: String?,
+    kickError: String?,
+    kickFeedback: String?,
+    onRemoveMember: (String) -> Unit,
+    onCancelKick: () -> Unit,
+    onBack: () -> Unit
+) {
+    var pendingMemberID by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    val pendingMember = members.firstOrNull {
+        it.memberID == pendingMemberID
+    }
+
+    val manageableMembers = members.filter {
+        it.memberID != currentUserID
+    }
+
+    val requestRunning = kickingMemberID != null
+
+    BackHandler(onBack = onBack)
+
+    DisposableEffect(Unit) {
+        onDispose {
+            onCancelKick()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Text("‹")
+            }
+
+            Text(
+                text = "Manage group members",
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+
+        if (requestRunning) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        kickError?.let {
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+
+        kickFeedback?.let {
+            Text(
+                text = it,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (manageableMembers.isEmpty()) {
+                item {
+                    Text("No member records available.")
+                }
+            }
+
+            items(
+                items = manageableMembers,
+                key = { it.memberID }
+            ) { member ->
+                ManageGroupMemberRow(
+                    member = member,
+                    isMe = member.memberID == currentUserID,
+                    enabled = !requestRunning &&
+                            pendingMemberID == null,
+                    onRequestRemove = {
+                        pendingMemberID = member.memberID
+                    }
+                )
+            }
+        }
+    }
+
+    if (pendingMember != null) {
+        AlertDialog(
+            onDismissRequest = {
+                pendingMemberID = null
+            },
+            title = {
+                Text("Remove group member?")
+            },
+            text = {
+                Column {
+                    Text(
+                        "Are you sure you want to remove " +
+                                "this group member?"
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(pendingMember.nickname)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !requestRunning,
+                    onClick = {
+                        onRemoveMember(pendingMember.memberID)
+                        pendingMemberID = null
+                    }
+                ) {
+                    Text("Remove")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        pendingMemberID = null
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+@Composable
 private fun GroupSettingsRow(
     title: String,
     value: String? = null,
@@ -2389,6 +2592,93 @@ private fun GroupSettingsRow(
         Text(
             text = ">"
         )
+    }
+}
+
+@Composable
+private fun ManageGroupMemberRow(
+    member: GroupStudyRecord,
+    isMe: Boolean,
+    enabled: Boolean,
+    onRequestRemove: () -> Unit
+) {
+    val swipeState = rememberSwipeToDismissBoxState()
+
+    LaunchedEffect(swipeState.currentValue) {
+        if (
+            swipeState.currentValue == SwipeToDismissBoxValue.EndToStart
+        ) {
+            if (enabled && !isMe) {
+                onRequestRemove()
+            }
+
+            swipeState.reset()
+        }
+    }
+
+    SwipeToDismissBox(
+        state = swipeState,
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = enabled && !isMe,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        MaterialTheme.colorScheme.errorContainer
+                    )
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Text(
+                    text = "Remove",
+                    color =
+                        MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+        }
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = member.nickname,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Text(
+                        text = if (isMe) {
+                            "${member.yearOfStudy} · You"
+                        } else {
+                            member.yearOfStudy
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                if (!isMe) {
+                    IconButton(
+                        enabled = enabled,
+                        onClick = onRequestRemove
+                    ) {
+                        Text(
+                            text = "−",
+                            color = MaterialTheme.colorScheme.error,
+                            style =
+                                MaterialTheme.typography.headlineSmall
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -3208,5 +3498,11 @@ private fun formatGroupCreationDate(timestamp: Long): String {
 @Preview(showBackground = true)
 @Composable
 private fun MockGroupsPagePreview() {
-    MaterialTheme { GroupPage(Modifier, viewModel = GroupViewModel()) }
+    MaterialTheme {
+        GroupPage(
+            modifier = Modifier,
+            viewModel = GroupViewModel(),
+            currentUserID = "2"
+        )
+    }
 }
