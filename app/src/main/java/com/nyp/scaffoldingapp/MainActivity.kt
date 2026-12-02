@@ -27,6 +27,7 @@ import com.nyp.scaffoldingapp.ui.login.LoginPage
 import com.nyp.scaffoldingapp.ui.music.MusicPage
 import com.nyp.scaffoldingapp.ui.flashcard.FlashcardsPage
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.nyp.scaffoldingapp.ui.home.HomeUIState
 import com.nyp.scaffoldingapp.ui.ranking.RankingsPage
 import com.nyp.scaffoldingapp.ui.ranking.RankingsViewModel
 import com.nyp.scaffoldingapp.ui.statistic.StatisticsPage
@@ -83,6 +84,9 @@ fun AppScaffold() {
     val flashcardsViewModel : FlashcardsViewModel = viewModel()
     val rankingsViewModel : RankingsViewModel = viewModel()
     val statisticsViewModel : StatisticsViewModel = viewModel()
+
+    val homeState by homeViewModel.uiState.collectAsState()
+    val homeSuccess = homeState as? HomeUIState.Success
 
     Scaffold(
         bottomBar = {
@@ -179,7 +183,10 @@ fun AppScaffold() {
                                 onOpenStatistics = { memberID ->
                                     groupStatisticUserID = memberID
                                 },
-                                currentUserID = "2"
+                                currentUserID = "2",
+                                myStudyDay = homeSuccess?.studyDay ?: "",
+                                myNewStudySeconds = (homeSuccess?.todayStudySeconds ?: 0L) +
+                                        (homeSuccess?.currentSessionTodaySeconds ?: 0L)
                             )
                         } else {
                             StatisticsPage(

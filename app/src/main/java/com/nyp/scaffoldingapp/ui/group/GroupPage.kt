@@ -85,17 +85,15 @@ import com.nyp.scaffoldingapp.data.groups.GroupNotificationPreferences
 import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
 import java.util.UUID
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableLongStateOf
-import com.nyp.scaffoldingapp.data.groups.GroupMemberStatus
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun GroupPage(
     modifier: Modifier = Modifier,
     viewModel: GroupViewModel,
     onOpenStatistics: (String) -> Unit = {},
-    currentUserID: String
+    currentUserID: String,
+    myStudyDay: String,
+    myNewStudySeconds: Long
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -148,12 +146,43 @@ fun GroupPage(
 
     val notifications by viewModel.notifications.collectAsState()
     val messages by viewModel.messages.collectAsState()
-    val studyRecords by viewModel.studyRecords.collectAsState()
+    val apiStudyRecords by viewModel.studyRecords.collectAsState()
     val groupChatEnabledByGroup by viewModel.groupChatEnabled.collectAsState()
     val memberStatuses by viewModel.memberStatuses.collectAsState()
 
     var myGroupNicknames by rememberSaveable {
         mutableStateOf<Map<String, String>>(emptyMap()) }
+    val newStudyRecords = if (
+        myStudyDay.isNotBlank() && myNewStudySeconds > 0L
+    ) {
+        groups.map { group ->
+            val myRecord = apiStudyRecords.firstOrNull {
+                it.groupID == group.groupID && it.memberID == currentUserID
+            }
+            GroupStudyRecord(
+                groupID = group.groupID,
+                memberID = currentUserID,
+                nickname = myGroupNicknames[group.groupID]
+                    ?: myRecord?.nickname
+                    ?: if (group.isOwnedByMe) {
+                        group.ownerName
+                    } else {
+                        "Me"
+                    },
+                yearOfStudy = myRecord?.yearOfStudy
+                    ?: group.yearOfStudy,
+                date = myStudyDay,
+                studyTimeSeconds = myNewStudySeconds,
+                dailyGoalSeconds = group.dailyGoalTime
+            )
+        }
+    }
+    else {
+        emptyList()
+    }
+
+    val studyRecords = apiStudyRecords + newStudyRecords
+
     var notificationPreferencesByGroup by rememberSaveable {
         mutableStateOf(emptyMap<String, GroupNotificationPreferences>()) }
 
@@ -202,7 +231,6 @@ fun GroupPage(
                 group = selectedHomeGroup,
                 studyingCount = studyingCount,
                 studyRecords = studyRecords,
-                memberStatuses = memberStatuses,
                 onBack = {
                     selectedHomeGroupID = null
                 },
@@ -1462,7 +1490,6 @@ private fun GroupHomePage(
     group: Group,
     studyingCount: Int,
     studyRecords: List<GroupStudyRecord>,
-    memberStatuses: List<GroupMemberStatus>,
     onBack: () -> Unit,
     groupChatEnabled: Boolean,
     onGroupChatEnabledChange: (Boolean) -> Unit,
@@ -1495,21 +1522,6 @@ private fun GroupHomePage(
     }
     val members = studyRecords.filter { it.groupID == group.groupID }.distinctBy { it.memberID }
     val selectedMember = members.firstOrNull { it.memberID == selectedMemberID }
-    val selectedMemberTodaySeconds = studyRecords.filter {
-        it.groupID == group.groupID && it.memberID == selectedMemberID &&
-                it.date == LocalDate.now().toString()
-    }.sumOf { it.studyTimeSeconds }
-
-    var nowMillis by rememberSaveable {
-        mutableLongStateOf(System.currentTimeMillis())
-    }
-
-    LaunchedEffect(group.groupID) {
-        while (true) {
-            nowMillis = System.currentTimeMillis()
-            delay(1_000L.milliseconds)
-        }
-    }
 
     DisposableEffect(group.groupID) {
         onDispose {
@@ -1629,19 +1641,11 @@ private fun GroupHomePage(
                                     key = { index -> members[index].memberID}
                                 ) { index ->
                                     val member = members[index]
-                                    val status = memberStatuses.firstOrNull {
+                                    val memberTodaySeconds = studyRecords.filter {
                                         it.groupID == group.groupID &&
-                                                it.memberID == member.memberID
-                                    }
-                                    val startedAt = status?.sessionStartedAtMillis
-                                    val liveSessionSeconds = if (
-                                        status?.isStudying == true &&
-                                        startedAt != null
-                                    ) {
-                                        ((nowMillis - startedAt) / 1_000L).coerceAtLeast(0L)
-                                    } else {
-                                        0L
-                                    }
+                                                it.memberID == member.memberID &&
+                                                it.date == LocalDate.now().toString()
+                                    }.sumOf { it.studyTimeSeconds }
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1673,7 +1677,7 @@ private fun GroupHomePage(
                                             textAlign = TextAlign.Center
                                         )
                                         Text(
-                                            text = formatStudyTime(liveSessionSeconds),
+                                            text = formatStudyTime(memberTodaySeconds),
                                             style = MaterialTheme.typography.bodySmall,
                                             textAlign = TextAlign.Center
                                         )
@@ -1701,8 +1705,6 @@ private fun GroupHomePage(
     if (selectedMember != null) {
         GroupMemberDetailsSheet(
             member = selectedMember,
-            todayStudySeconds = selectedMemberTodaySeconds,
-
             canNudge = selectedMember.memberID != currentUserID,
             isNudging = isNudging,
             nudgeError = nudgeError,
@@ -2814,7 +2816,6 @@ private fun GroupChatSettingsPage(
 @Composable
 private fun GroupMemberDetailsSheet(
     member: GroupStudyRecord,
-    todayStudySeconds: Long,
     onDismiss: () -> Unit,
     onOpenStatistics: () -> Unit,
     canNudge: Boolean,
@@ -2861,9 +2862,6 @@ private fun GroupMemberDetailsSheet(
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
-                IconButton(onClick = {}) {
-                    Text("⋮")
-                }
             }
             if (nudgeError != null) {
                 Text(
@@ -2887,84 +2885,8 @@ private fun GroupMemberDetailsSheet(
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
-            Card(modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    Text(
-                        text = formatStudyTime(todayStudySeconds),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Column (modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "Start",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "PM 9.58",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-
-                        Column(modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "End",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "PM 11:29",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Column(modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "Max focus",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "0:07:38",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-
-                        Column(modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "Allowed Apps",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "0:00:00",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                    }
-                }
-            }
             Text(
-                text = "JC Year 2 · Nov 16, 2026 joined",
+                text = "member.yearOfStudy",
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -3592,7 +3514,9 @@ private fun MockGroupsPagePreview() {
         GroupPage(
             modifier = Modifier,
             viewModel = GroupViewModel(),
-            currentUserID = "2"
+            currentUserID = "2",
+            myStudyDay = LocalDate.now().toString(),
+            myNewStudySeconds = 0L
         )
     }
 }
