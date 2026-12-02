@@ -75,14 +75,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.remember
 import com.nyp.scaffoldingapp.data.groups.ChatMessage
 import com.nyp.scaffoldingapp.data.groups.Group
 import com.nyp.scaffoldingapp.data.groups.GroupNotification
@@ -151,6 +146,7 @@ fun GroupPage(
     val messages by viewModel.messages.collectAsState()
     val studyRecords by viewModel.studyRecords.collectAsState()
     val groupChatEnabledByGroup by viewModel.groupChatEnabled.collectAsState()
+    val memberStatuses by viewModel.memberStatuses.collectAsState()
 
     var myGroupNicknames by rememberSaveable {
         mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -190,8 +186,17 @@ fun GroupPage(
         .background(MaterialTheme.colorScheme.background)
     ) {
         if (selectedHomeGroup != null) {
+            val studyingCount = memberStatuses
+                .filter {
+                    it.groupID == selectedHomeGroup.groupID &&
+                            it.isStudying
+                }
+                .distinctBy { it.memberID }
+                .size
+
             GroupHomePage(
                 group = selectedHomeGroup,
+                studyingCount = studyingCount,
                 studyRecords = studyRecords,
                 onBack = {
                     selectedHomeGroupID = null
@@ -240,7 +245,21 @@ fun GroupPage(
                         currentUserID = currentUserID
                     )
                 },
-                onCancelKick = viewModel::cancelKickMember
+                onCancelKick = viewModel::cancelKickMember,
+                isNudging = successState.nudgingMemberID != null,
+                nudgeError = successState.nudgeError,
+                nudgeFeedback = successState.nudgeFeedback,
+
+                onNudgeMember = { memberID ->
+                    viewModel.nudgeMember(
+                        groupID = selectedHomeGroup.groupID,
+                        memberID = memberID,
+                        currentUserID = currentUserID
+                    )
+                },
+
+                onClearNudgeFeedback = viewModel::clearNudgeFeedback,
+                onCancelNudge = viewModel::cancelNudgeMember
             )
         }
         else if (selectedGroup != null) {
@@ -1419,6 +1438,7 @@ private fun CreateGroupDropdownRow(
 @Composable
 private fun GroupHomePage(
     group: Group,
+    studyingCount: Int,
     studyRecords: List<GroupStudyRecord>,
     onBack: () -> Unit,
     groupChatEnabled: Boolean,
@@ -1436,7 +1456,13 @@ private fun GroupHomePage(
     kickError: String?,
     kickFeedback: String?,
     onKickMember: (String) -> Unit,
-    onCancelKick: () -> Unit
+    onCancelKick: () -> Unit,
+    isNudging: Boolean,
+    nudgeError: String?,
+    nudgeFeedback: String?,
+    onNudgeMember: (String) -> Unit,
+    onClearNudgeFeedback: () -> Unit,
+    onCancelNudge: () -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf("Home") }
     var showGroupSettings by rememberSaveable { mutableStateOf(false) }
@@ -1454,6 +1480,12 @@ private fun GroupHomePage(
     DisposableEffect(group.groupID) {
         onDispose {
             onCancelKick()
+        }
+    }
+    DisposableEffect(group.groupID) {
+        onDispose {
+            onCancelKick()
+            onCancelNudge()
         }
     }
 
@@ -1545,8 +1577,9 @@ private fun GroupHomePage(
                                     text = "Studying ",
                                     style = MaterialTheme.typography.titleMedium
                                 )
+
                                 Text(
-                                    text = "${group.memberCount} members",
+                                    text = "$studyingCount members",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1569,6 +1602,7 @@ private fun GroupHomePage(
                                     ) {
                                         Box(contentAlignment = Alignment.Center,
                                             modifier = Modifier.clickable {
+                                                onClearNudgeFeedback()
                                                 selectedMemberID = member.memberID
                                             }
                                         ) {
@@ -1599,11 +1633,24 @@ private fun GroupHomePage(
         GroupMemberDetailsSheet(
             member = selectedMember,
             todayStudySeconds = selectedMemberTodaySeconds,
+
+            canNudge = selectedMember.memberID != currentUserID,
+            isNudging = isNudging,
+            nudgeError = nudgeError,
+            nudgeFeedback = nudgeFeedback,
+
+            onNudge = {
+                onNudgeMember(selectedMember.memberID)
+            },
+
             onDismiss = {
                 onCancelKick()
+                onCancelNudge()
                 selectedMemberID = null
             },
+
             onOpenStatistics = {
+                onCancelNudge()
                 onOpenStatistics(selectedMember.memberID)
             }
         )
@@ -1930,9 +1977,6 @@ private fun GroupSettingsPage(
     var showChangeCapacity by rememberSaveable { mutableStateOf(false) }
     var showGroupProfile by rememberSaveable { mutableStateOf(false) }
     var showNotificationSettings by rememberSaveable { mutableStateOf(false) }
-    var showNudgeDialog by rememberSaveable { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
     var showDisbandDialog by rememberSaveable { mutableStateOf(false) }
     var disbandAcknowledged by rememberSaveable { mutableStateOf(false) }
     var showLeaveGroupDialog by rememberSaveable { mutableStateOf(false) }
@@ -2209,11 +2253,6 @@ private fun GroupSettingsPage(
                                     )
                                     HorizontalDivider()
                                     GroupSettingsRow(
-                                        title = "Nudge everyone at once",
-                                        onClick = { showNudgeDialog = true }
-                                    )
-                                    HorizontalDivider()
-                                    GroupSettingsRow(
                                         title = "Group chat",
                                         value = if (groupChatEnabled) "On" else "Off",
                                         onClick = { showChatSettings = true }
@@ -2292,46 +2331,9 @@ private fun GroupSettingsPage(
                     }
                 }
             }
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter)
-                    .padding(16.dp)
-            )
         }
     }
 
-    if (showNudgeDialog && isGroupLeader) {
-        AlertDialog(
-            onDismissRequest = { showNudgeDialog = false },
-            title = { Text("Nudge everyone") },
-            text = {
-                Text("Are you sure you want to nudge everyone in this group?")
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showNudgeDialog = false
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar(
-                                message = "Nudged everyone"
-                            )
-                        }
-                    }
-                ) {
-                    Text("Nudge")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showNudgeDialog = false
-                    }
-                ) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
     if (showDisbandDialog && isGroupLeader) {
         AlertDialog(
             onDismissRequest = {
@@ -2745,7 +2747,12 @@ private fun GroupMemberDetailsSheet(
     member: GroupStudyRecord,
     todayStudySeconds: Long,
     onDismiss: () -> Unit,
-    onOpenStatistics: () -> Unit
+    onOpenStatistics: () -> Unit,
+    canNudge: Boolean,
+    isNudging: Boolean,
+    nudgeError: String?,
+    nudgeFeedback: String?,
+    onNudge: () -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2769,11 +2776,12 @@ private fun GroupMemberDetailsSheet(
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = {}
+                OutlinedButton(
+                    onClick = onNudge,
+                    enabled = canNudge && !isNudging
                 ) {
                     Text(
-                        text = "Nudge",
-                        style = MaterialTheme.typography.labelMedium
+                        if (isNudging) "Sending..." else "Nudge"
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
@@ -2787,6 +2795,19 @@ private fun GroupMemberDetailsSheet(
                 IconButton(onClick = {}) {
                     Text("⋮")
                 }
+            }
+            if (nudgeError != null) {
+                Text(
+                    text = nudgeError,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            if (nudgeFeedback != null) {
+                Text(
+                    text = nudgeFeedback,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)

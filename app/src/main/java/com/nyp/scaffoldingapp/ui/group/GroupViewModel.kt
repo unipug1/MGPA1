@@ -31,6 +31,7 @@ class GroupViewModel : ViewModel() {
     private var joinGroupJob: Job? = null
     private var sendMessageJob: Job? = null
     private var kickMemberJob: Job? = null
+    private var nudgeMemberJob: Job? = null
 
     fun fetchGroups() {
         fetchGroupsJob?.cancel()
@@ -58,7 +59,7 @@ class GroupViewModel : ViewModel() {
                 )
             } catch (e: IOException) {
                 _uiState.value = GroupUIState.Error(
-                    "Couldn't load groups. Check your Internet connection and try again."
+                    "Could not load groups. Check your Internet connection and try again."
                 )
             } catch (e: JSONException) {
                 _uiState.value = GroupUIState.Error(
@@ -105,9 +106,9 @@ class GroupViewModel : ViewModel() {
             } catch (e: SocketTimeoutException) {
                 "Joining the group took too long. Please try again."
             } catch (e: IOException) {
-                "Couldn't join the group. Check your Internet connection and try again."
+                "Could not join the group. Check your Internet connection and try again."
             } catch (e: JSONException) {
-                "Couldn't prepare the join request. Please try again."
+                "Could not prepare the join request. Please try again."
             }
 
             val latestState = _uiState.value as? GroupUIState.Success
@@ -204,7 +205,7 @@ class GroupViewModel : ViewModel() {
                 val message = if (e is SocketTimeoutException) {
                     "The request took too long. Please try again."
                 } else {
-                    "Couldn't submit the request. " + "Check your connection and try again."
+                    "Could not submit the request. Check your connection and try again."
                 }
 
                 val latest = _uiState.value as? GroupUIState.Success
@@ -259,6 +260,7 @@ class GroupViewModel : ViewModel() {
         if (messageText.isBlank()) return
         if (currentState.sendingMessageGroupID != null) return
         if (currentState.groups.none { it.groupID == groupID }) return
+        if (_groupChatEnabled.value[groupID] == false) return
 
         val newMessage = ChatMessage(
             messageID = UUID.randomUUID().toString(),
@@ -283,9 +285,9 @@ class GroupViewModel : ViewModel() {
             } catch (e: SocketTimeoutException) {
                 "Sending took too long. Please try again."
             } catch (e: IOException) {
-                "Couldn't send the message. Check your connection and try again."
+                "Could not send the message. Check your connection and try again."
             } catch (e: JSONException) {
-                "Couldn't prepare the message. Please try again."
+                "Could not prepare the message. Please try again."
             }
 
             currentCoroutineContext().ensureActive()
@@ -340,9 +342,9 @@ class GroupViewModel : ViewModel() {
             } catch (e: SocketTimeoutException) {
                 "Creating the group took too long. Please try again."
             } catch (e: IOException) {
-                "Couldn't create the group. Check your Internet connection and try again."
+                "Could not create the group. Check your Internet connection and try again."
             } catch (e: JSONException) {
-                "Couldn't prepare the group information. Please try again."
+                "Could not prepare the group information. Please try again."
             }
 
             val latestState = _uiState.value as? GroupUIState.Success
@@ -448,5 +450,81 @@ class GroupViewModel : ViewModel() {
 
     fun updateGroupChatEnabled(groupID: String, enabled: Boolean) {
         _groupChatEnabled.value += (groupID to enabled)
+    }
+
+    fun nudgeMember(groupID: String, memberID: String, currentUserID: String) {
+        val state = _uiState.value as? GroupUIState.Success ?: return
+
+        if (state.nudgingMemberID != null) return
+        if (memberID == currentUserID) return
+
+        val groupExists = state.groups.any {
+            it.groupID == groupID
+        }
+
+        val memberExists = _studyRecords.value.any {
+            it.groupID == groupID && it.memberID == memberID
+        }
+
+        if (!groupExists || !memberExists) return
+
+        _uiState.value = state.copy(
+            nudgingMemberID = memberID,
+            nudgeError = null,
+            nudgeFeedback = null
+        )
+
+        nudgeMemberJob = viewModelScope.launch {
+            val errorMessage = try {
+                GroupAPI.nudgeMember(groupID, memberID)
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SocketTimeoutException) {
+                "The nudge request took too long. Please try again."
+            } catch (e: IOException) {
+                "Could not submit the nudge. Check your connection."
+            } catch (e: JSONException) {
+                "Could not prepare the nudge request."
+            }
+
+            currentCoroutineContext().ensureActive()
+
+            val latest = _uiState.value as? GroupUIState.Success
+
+            if (latest != null) {
+                _uiState.value = latest.copy(
+                    nudgingMemberID = null,
+                    nudgeError = errorMessage,
+                    nudgeFeedback = if (errorMessage == null) {
+                        "Nudge request submitted."
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
+    }
+
+    fun clearNudgeFeedback() {
+        val state = _uiState.value as? GroupUIState.Success ?: return
+
+        _uiState.value = state.copy(
+            nudgeError = null,
+            nudgeFeedback = null
+        )
+    }
+
+    fun cancelNudgeMember() {
+        nudgeMemberJob?.cancel()
+        nudgeMemberJob = null
+
+        val state = _uiState.value as? GroupUIState.Success ?: return
+
+        _uiState.value = state.copy(
+            nudgingMemberID = null,
+            nudgeError = null,
+            nudgeFeedback = null
+        )
     }
 }

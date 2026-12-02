@@ -118,6 +118,16 @@ object GroupAPI {
         postAction(requestBody)
     }
 
+    suspend fun nudgeMember(groupID: String, memberID: String) {
+        val requestBody = JSONObject().apply {
+            put("action", "nudgeMember")
+            put("groupID", groupID)
+            put("memberID", memberID)
+        }
+
+        postAction(requestBody)
+    }
+
     private fun parse(body: String): GroupData {
         val response = JSONObject(body)
         val jsonArray = response.getJSONArray("groups")
