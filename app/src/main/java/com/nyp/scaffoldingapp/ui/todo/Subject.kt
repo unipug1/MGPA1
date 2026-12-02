@@ -65,8 +65,9 @@ class Routine(
             return true
 
         endDate?.let{if (dateTime.isAfter(it)) return false}
+        if (dateTime.isBefore(startDate)) return false
         if (routineType == RoutineType.WEEKLY) {
-            if (dateTime.dayOfWeek !in days && days.size != 0)
+            if (dateTime.dayOfWeek !in days && days.isNotEmpty())
                 return false
             val monOfRoutineWk = startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
             val monOfDate = dateTime.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))

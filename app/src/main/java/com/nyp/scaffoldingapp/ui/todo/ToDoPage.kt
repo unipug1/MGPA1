@@ -70,6 +70,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.window.PopupProperties
 import java.time.temporal.TemporalAdjusters
 import kotlin.time.DurationUnit
@@ -308,7 +309,9 @@ fun DisplayTask(task : Task,
     var menuTask : Task? by remember { mutableStateOf(null) }
     Row(modifier){
 
-        Text(task.name, color = color, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(task.name, color = color, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            textDecoration = if (task.completionProgress == CompletionProgress.DONE) TextDecoration.LineThrough else TextDecoration.None
+        )
         Spacer(Modifier.weight(1f))
         if (task.duration != null){
             val dur : Duration = task.duration!!
@@ -858,7 +861,7 @@ fun RoutineDialog(
                             ) {
                                 Scaffold(
                                     topBar = {
-                                        val repeatIntervalStr = "Repeat interval - Every $frequency ${RoutineType.WEEKLY.toString()}"
+                                        val repeatIntervalStr = "Repeat interval - Every $frequency ${routine.routineType.toString()}"
                                         Row(horizontalArrangement = Arrangement.Center) {
                                             Text(repeatIntervalStr)
                                         }

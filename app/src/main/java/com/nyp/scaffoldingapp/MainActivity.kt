@@ -26,6 +26,7 @@ import com.nyp.scaffoldingapp.ui.home.HomeViewModel
 import com.nyp.scaffoldingapp.ui.login.LoginPage
 import com.nyp.scaffoldingapp.ui.music.MusicPage
 import com.nyp.scaffoldingapp.ui.ranking.RankingsViewModel
+import com.nyp.scaffoldingapp.ui.settings.SettingsPage
 import com.nyp.scaffoldingapp.ui.statistic.StatisticsViewModel
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
 import com.nyp.scaffoldingapp.ui.todo.ToDoPage
@@ -100,7 +101,7 @@ fun AppScaffold() {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
                 Tab.PAGE1 -> HomePage(Modifier, homeViewModel)
-                Tab.PAGE2 -> ToDoPage(subjViewModel, Modifier)
+                Tab.PAGE2 -> SettingsPage(userViewModel, {selectedTab = Tab.PAGE1})
                 Tab.PAGE3 -> CalendarPage(eventViewModel, Modifier)
                 Tab.PAGE4 -> GroupPage(Modifier, groupViewModel)
 

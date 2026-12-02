@@ -13,6 +13,8 @@ import kotlinx.coroutines.launch
 
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.update
+import org.json.JSONObject
 import java.util.UUID
 
 enum class UserCategory(val categoryName: String){
@@ -35,14 +37,17 @@ data class User(
     var name : String,
     var email : String,
     var password : String,
+    var description : String,
+    var pfpUrl : String = "https://media.istockphoto.com/id/1196083861/vector/simple-man-head-icon-set.jpg?s=612x612&w=0&k=20&c=a8fwdX6UKUVCOedN_p0pPszu8B4f6sjarDmUGHngvdM=",
     var userCategory: UserCategory = UserCategory.OTHERS,
+
     var id : String = UUID.randomUUID().toString()
 )
 
 
 
 class UserViewModel : ViewModel() {
-    private val _user = MutableStateFlow<User?>(null)
+    private val _user = MutableStateFlow<User?>(User("test", "dd", "abc", "blah"))
     val user: StateFlow<User?> = _user.asStateFlow()
 
     private val _error = MutableStateFlow<String?>(null)
@@ -51,10 +56,11 @@ class UserViewModel : ViewModel() {
     private val _success = MutableStateFlow<String?>(null)
     val success: StateFlow<String?> = _success.asStateFlow()
 
+
     fun signIn(email: String, password: String) {
         viewModelScope.launch {
             try {
-                _user.value = UserApi.FetchLogIn(email, password)
+                _user.value = UserApi.fetchUser(email, password)
                 _error.value = null
             } catch (e: Exception) {
                 _error.value = "Sign in failed: ${e.message}"
@@ -63,22 +69,10 @@ class UserViewModel : ViewModel() {
         }
     }
 
-    fun SignUp(email: String, pw : String){
-        viewModelScope.launch {
-            try {
-                val signUpSucc = UserApi.FetchSignUp(email, pw)
-                if (signUpSucc) {
-                    _success.value = "Sign up successful"
-                    _error.value = null
-                }
-                
-            } catch (e: Exception) {
-                _error.value = "Sign in failed: ${e.message}"
-                _success.value = null
-            }
-        }
+    suspend fun signUp(email: String, pw: String) {
+        val body = JSONObject().put("email", email).put("password", pw)
+        //request("POST", "accounts", body)   // throws on failure
     }
-
     fun GetSuccessFlow() : Flow<String?>{
         return _success
     }
@@ -93,6 +87,13 @@ class UserViewModel : ViewModel() {
 
     fun SetUser(user : User?){
         _user.value = user
+//        _user.update {
+//            user?.let { it = null}
+//            it?.copy(
+//                name = user.name,
+//
+//            )
+//        }
     }
 
     fun GetError() : String?{

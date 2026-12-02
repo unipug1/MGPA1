@@ -153,7 +153,7 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
             )
             Button(onClick = {
                 scope.launch {
-                    viewModel.SignUp(email.value, password.value)
+                    viewModel.signUp(email.value, password.value)
                 }
             }) {
                 Text("Sign Up")

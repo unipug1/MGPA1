@@ -8,30 +8,11 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
 
-data class SignInRequest(val email: String, val password: String)
-data class SignUpResponse(val success: Boolean)
-
-data class LogInResponse(val name: String, val id : String)
-interface AuthAPI{
-    @POST("accounts/")
-    suspend fun SignUp(@Body request: SignInRequest) : SignUpResponse
-    @GET("users/")
-    suspend fun LogIn(@Body request: SignInRequest) : LogInResponse
-
-}
-
-object ApiClient {
-    val authApi: AuthAPI = Retrofit.Builder()
-        .baseUrl("https://1kc618.mockapi.dog/")   // must end with /
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
-        .create(AuthAPI::class.java)
-
-}
 
 object UserApi {
     private const val ENDPOINT = "https://1kc618.mockapi.dog/"
@@ -51,24 +32,42 @@ object UserApi {
         }
     }
 
-    suspend fun FetchSignUp(email : String, pw : String) : Boolean{
-        try{
-            val newSign = ApiClient.authApi.SignUp(SignInRequest(email, pw))
-            return newSign.success
+    suspend fun createUser(email: String, password : String): Boolean{
+        val passObj = JSONObject()
+        passObj.apply {
+            put("email", email)
+            put("password", password)
         }
-        catch (e : Exception){
-            return false
-        }
+
+        val json = JSONObject(request("POST", "accounts", passObj))
+        return json.getBoolean("success")
     }
 
-    suspend fun FetchLogIn(email: String, pw : String) : User?{
-        try{
-            val newSign = ApiClient.authApi.LogIn(SignInRequest(email, pw))
 
-            return User(newSign.name, email, pw, id = newSign.id)
+    suspend fun request(method: String, path : String, body: JSONObject) : String
+    = withContext(Dispatchers.IO){
+        val connection = (URL(ENDPOINT + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = TIMEOUT_MS
+            readTimeout =  TIMEOUT_MS
+            setRequestProperty("Accept", "application/json")
+            if (body != null) {
+                doOutput = true   // required to send a body
+                setRequestProperty("Content-Type", "application/json")
+            }
         }
-        catch (e : Exception){
-            return null
+        try {
+            if (body != null){
+                connection.getOutputStream().use {it.write(body.toString().toByteArray(Charsets.UTF_8))}
+            }
+            val code = connection.responseCode
+            val stream = if(code in 200..299) connection.getInputStream() else connection.getInputStream()
+            val text = stream?.bufferedReader()?.use { it.readText() }?:""
+
+            if (code !in 200..299) throw IOException("HTTP $code: $text")
+            text
+        } finally {
+            connection.disconnect()
         }
     }
 
@@ -80,6 +79,8 @@ object UserApi {
             json.getString("name"),
             email,
             password,
+            "",
+            json.getString("icon"),
             id = json.getString("id")
         )
     }
