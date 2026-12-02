@@ -383,23 +383,33 @@ class GroupViewModel : ViewModel() {
             createGroupError = null
         )
     }
-
     fun updateGroup(updatedGroup: Group) {
-        val currentState = _uiState.value as? GroupUIState.Success ?: return
+        val state = _uiState.value as? GroupUIState.Success ?: return
 
-        _uiState.value = currentState.copy(
-            groups = currentState.groups.map { group ->
-                if (group.groupID == updatedGroup.groupID) {
-                    updatedGroup
+        val original = state.groups.firstOrNull {
+            it.groupID == updatedGroup.groupID
+        } ?: return
+
+        if (!original.isOwnedByMe) return
+        if (updatedGroup.groupName.isBlank()) return
+        if (updatedGroup.capacity < original.memberCount) return
+        if (updatedGroup.dailyGoalTime < 0L) return
+
+        val validatedGroup = updatedGroup.copy(
+            groupName = updatedGroup.groupName.trim(),
+            description = updatedGroup.description.trim(),
+            memberCount = original.memberCount,
+            ownerName = original.ownerName,
+            isOwnedByMe = original.isOwnedByMe,
+            isJoined = original.isJoined
+        )
+
+        _uiState.value = state.copy(
+            groups = state.groups.map {
+                if (it.groupID == validatedGroup.groupID) {
+                    validatedGroup
                 } else {
-                    group
-                }
-            },
-            discoverGroups = currentState.discoverGroups.map { group ->
-                if (group.groupID == updatedGroup.groupID) {
-                    updatedGroup
-                } else {
-                    group
+                    it
                 }
             }
         )
@@ -422,6 +432,23 @@ class GroupViewModel : ViewModel() {
                 it.groupID == groupID
             }
         )
+        _messages.value = _messages.value.filterNot {
+            it.groupID == groupID
+        }
+
+        _notifications.value = _notifications.value.filterNot {
+            it.groupID == groupID
+        }
+
+        _studyRecords.value = _studyRecords.value.filterNot {
+            it.groupID == groupID
+        }
+
+        _memberStatuses.value = _memberStatuses.value.filterNot {
+            it.groupID == groupID
+        }
+
+        _groupChatEnabled.value -= groupID
     }
 
     fun leaveGroup(groupID: String) {
