@@ -3,11 +3,6 @@ package com.nyp.scaffoldingapp.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -15,11 +10,12 @@ import java.net.URL
 
 
 object UserApi {
-    private const val ENDPOINT = "https://1kc618.mockapi.dog/"
+    private const val ENDPOINT = "https://1kc618.mockapi.dog"
+    private const val ENDPOINT2 = "https://1kc618.mockapi.dog/users/"
 
     private const val TIMEOUT_MS = 10_000
     suspend fun fetchUser(email : String, password : String): User = withContext(Dispatchers.IO) {
-        val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+        val connection = (URL(ENDPOINT2).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS

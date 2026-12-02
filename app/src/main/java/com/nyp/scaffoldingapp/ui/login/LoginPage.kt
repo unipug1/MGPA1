@@ -103,8 +103,8 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
     LaunchedEffect(user) {
         if (user != null) {
             onSignIn()
-            onDismiss()
-            Log.d("Signin", viewModel.GetUser()!!.name)
+            // onDismiss()
+            // Log.d("Signin", viewModel.GetUser()!!.name)
         }
     }
 }

@@ -202,6 +202,7 @@ fun DefaultPage(user : User, onDismiss: () -> Unit, onSelect: (SettingOpen)->Uni
                 )
             }
             //logout acc
+            // TODO: ADD LOGOUT BUTTON - CALL VIEWMODEL.LOGOUT
         }
     }
 }

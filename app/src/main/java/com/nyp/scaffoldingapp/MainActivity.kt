@@ -53,7 +53,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             ScaffoldingTheme {
-                AppScaffold()
+                val userViewModel: UserViewModel = viewModel()
+                val user by userViewModel.user.collectAsState()
+
+                val currentUser = user
+
+                if (currentUser == null) {
+                    LoginPage(
+                        viewModel = userViewModel,
+                        onSignIn = {}
+                    )
+                } else {
+                    AppScaffold(
+                        userViewModel = userViewModel,
+                        currentUserID = currentUser.id
+                    )
+                }
+
+                //AppScaffold()
             }
         }
     }
@@ -61,7 +78,10 @@ class MainActivity : ComponentActivity() {
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun AppScaffold() {
+fun AppScaffold(
+    userViewModel: UserViewModel,
+    currentUserID: String
+) {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
 
@@ -80,7 +100,7 @@ fun AppScaffold() {
     val subjViewModel: SubjectViewModel = viewModel()
     val eventViewModel: EventViewModel = viewModel()
     val musicViewModel : MusicViewModel = viewModel()
-    val userViewModel : UserViewModel = viewModel()
+    // val userViewModel : UserViewModel = viewModel()
     // sze yee:
     val homeViewModel : HomeViewModel = viewModel()
     val groupViewModel : GroupViewModel = viewModel()
@@ -141,18 +161,17 @@ fun AppScaffold() {
                                     modifier = Modifier,
                                     viewModel = statisticsViewModel,
                                     onBack = { showHomeStatistics = false },
-                                    userID = "2"
+                                    userID = currentUserID
                                 )
                             }
                             showHomeRankings -> {
                                 RankingsPage(
                                     modifier = Modifier,
                                     viewModel = rankingsViewModel,
-                                    currentUserID = "2",
+                                    currentUserID = currentUserID,
                                     onBack = {
                                         showHomeRankings = false
                                     }
-
                                 )
                             }
                             showMusic -> {
@@ -203,7 +222,7 @@ fun AppScaffold() {
                                 onOpenStatistics = { memberID ->
                                     groupStatisticUserID = memberID
                                 },
-                                currentUserID = "2",
+                                currentUserID = currentUserID,
                                 myStudyDay = homeSuccess?.studyDay ?: "",
                                 myNewStudySeconds = (homeSuccess?.todayStudySeconds ?: 0L) +
                                         (homeSuccess?.currentSessionTodaySeconds ?: 0L)
