@@ -47,7 +47,7 @@ data class User(
 
 
 class UserViewModel : ViewModel() {
-    private val _user = MutableStateFlow<User?>(User("test", "dd", "abc", "blah"))
+    private val _user = MutableStateFlow<User?>(null)
     val user: StateFlow<User?> = _user.asStateFlow()
 
     private val _error = MutableStateFlow<String?>(null)
@@ -67,6 +67,12 @@ class UserViewModel : ViewModel() {
                 _user.value = null
             }
         }
+    }
+
+    fun signOut(){
+        _user.value = null
+        _success.value = null
+        _error.value = null
     }
 
     suspend fun signUp(email: String, pw: String) {
