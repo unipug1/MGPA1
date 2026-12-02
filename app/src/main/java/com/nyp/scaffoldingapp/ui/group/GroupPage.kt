@@ -2886,7 +2886,7 @@ private fun GroupMemberDetailsSheet(
                 )
             }
             Text(
-                text = "member.yearOfStudy",
+                text = member.yearOfStudy,
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
