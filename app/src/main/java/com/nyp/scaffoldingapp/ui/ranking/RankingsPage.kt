@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,6 +27,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import com.nyp.scaffoldingapp.ui.components.RankingRow
 
 @Composable
 fun RankingsPage(
@@ -343,74 +343,6 @@ fun RankingsPage(
             }
         }
 
-    }
-}
-
-@Composable
-private fun RankingRow(
-    rank: Int,
-    nickname: String,
-    yearOfStudy: String,
-    studyTimeSeconds: Long,
-    dailyGoalSeconds: Long
-) {
-    val progress = if (dailyGoalSeconds > 0L) {
-        (studyTimeSeconds.toFloat() / dailyGoalSeconds).coerceIn(0f, 1f)
-    } else { 0F }
-
-    Row(modifier = Modifier.fillMaxWidth()
-        .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // rank badge
-        Surface(modifier = Modifier.size(56.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer
-        ) {
-            Box(contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "$rank",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
-        // member details
-        Column(modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = yearOfStudy,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = nickname,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    text = String.format(
-                        Locale.US,
-                        "%d:%02d:%02d",
-                        studyTimeSeconds / 3600,
-                        (studyTimeSeconds % 3600) / 60,
-                        studyTimeSeconds % 60
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
     }
 }
 

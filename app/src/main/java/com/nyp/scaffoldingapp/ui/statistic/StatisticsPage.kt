@@ -30,6 +30,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import com.nyp.scaffoldingapp.utils.formatStudyTime
+import com.nyp.scaffoldingapp.utils.formatHoursMinutes
+import com.nyp.scaffoldingapp.utils.getPeriodStart
+import com.nyp.scaffoldingapp.utils.getPeriodEnd
 
 @Composable
 fun StatisticsPage(
@@ -114,20 +118,8 @@ fun StatisticsPage(
     val studyTimeByDate = successState.studyTimeByDate
 
     val currentDate = LocalDate.parse(selectedDate)
-
-    val periodStart = when (selectedPeriod) {
-        "Week" -> currentDate.with(
-            TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)
-        )
-        "Month" -> currentDate.withDayOfMonth(1)
-        else -> currentDate
-    }
-
-    val periodEnd = when (selectedPeriod) {
-        "Week" -> periodStart.plusDays(6)
-        "Month" -> periodStart.plusMonths(1).minusDays(1)
-        else -> currentDate
-    }
+    val periodStart = getPeriodStart(currentDate, selectedPeriod)
+    val periodEnd = getPeriodEnd(currentDate, selectedPeriod)
 
     val dateFormatter = DateTimeFormatter.ofPattern(
         "EEE, MMM d",
@@ -164,24 +156,13 @@ fun StatisticsPage(
                 !studyDate.isAfter(periodEnd)
     }
     val totalStudySeconds = filteredStudyTimes.values.sum()
-    val totalStudyTimeFullText = String.format(
-        Locale.US,
-        "%d:%02d:%02d",
-        totalStudySeconds / 3600,
-        (totalStudySeconds % 3600) / 60,
-        totalStudySeconds % 60
-    )
+    val totalStudyTimeFullText = formatStudyTime(totalStudySeconds)
     val numberOfDays = ChronoUnit.DAYS.between(
         periodStart,
         periodEnd
     ) + 1
     val averageStudySeconds = totalStudySeconds / numberOfDays
-    val averageStudyTimeText = String.format(
-        Locale.US,
-        "%d:%02d",
-        averageStudySeconds / 3600,
-        (averageStudySeconds % 3600) / 60
-    )
+    val averageStudyTimeText = formatHoursMinutes(averageStudySeconds)
 
     Column(modifier = modifier.fillMaxSize()
         .background(MaterialTheme.colorScheme.background)
@@ -347,12 +328,7 @@ fun StatisticsPage(
                                 )
                                 if (studySeconds > 0L) {
                                     Text(
-                                        text = String.format(
-                                            Locale.US,
-                                            "%d:%02d",
-                                            studySeconds / 3600,
-                                            (studySeconds % 3600) / 60
-                                        ),
+                                        text = formatHoursMinutes(studySeconds),
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 }

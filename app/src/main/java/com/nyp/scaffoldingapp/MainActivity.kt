@@ -36,8 +36,7 @@ import com.nyp.scaffoldingapp.ui.statistic.StatisticsViewModel
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
 import com.nyp.scaffoldingapp.ui.todo.ToDoPage
 import androidx.activity.compose.BackHandler
-import com.nyp.scaffoldingapp.data.users.LoginUIState
-import com.nyp.scaffoldingapp.data.users.User
+import com.nyp.scaffoldingapp.ui.login.LoginUIState
 
 /**
  * The four bottom tabs. An enum keeps the list in one place — add a tab here
