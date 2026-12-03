@@ -1,17 +1,11 @@
 package com.nyp.scaffoldingapp.ui.calendar
 
 
-import com.nyp.scaffoldingapp.data.UserApi
 import com.nyp.scaffoldingapp.ui.todo.Routine
 import com.nyp.scaffoldingapp.ui.todo.RoutineType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL

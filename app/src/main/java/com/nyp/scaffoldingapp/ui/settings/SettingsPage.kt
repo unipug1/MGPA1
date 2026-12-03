@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,20 +33,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.mediaQuery
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nyp.scaffoldingapp.data.UserCategory
-import com.nyp.scaffoldingapp.data.UserViewModel
-import com.nyp.scaffoldingapp.data.User
+import com.nyp.scaffoldingapp.data.users.UserCategory
+import com.nyp.scaffoldingapp.data.users.UserViewModel
+import com.nyp.scaffoldingapp.data.users.User
 import coil3.compose.AsyncImage
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.remember
 
 enum class SettingOpen{
     DEFAULT,
@@ -59,7 +58,7 @@ enum class SettingOpen{
 
 @Composable
 fun CategoryPage(viewModel: UserViewModel, onDismiss : ()->Unit, onSelect : (UserCategory)->Unit){
-    val user = viewModel.user.collectAsStateWithLifecycle()
+    val user = remember { mutableStateOf(viewModel.GetUser() )}
 
     val selectedCategory = rememberSaveable() { mutableStateOf(user.value!!.userCategory) }
     Scaffold(

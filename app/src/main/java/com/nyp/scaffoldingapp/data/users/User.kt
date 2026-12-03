@@ -1,9 +1,11 @@
-package com.nyp.scaffoldingapp.data
+package com.nyp.scaffoldingapp.data.users
 
 
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nyp.scaffoldingapp.ui.calendar.CalendarUIState
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +16,6 @@ import kotlinx.coroutines.launch
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.update
-import org.json.JSONObject
 import java.util.UUID
 
 enum class UserCategory(val categoryName: String){
@@ -47,64 +48,62 @@ data class User(
 
 
 class UserViewModel : ViewModel() {
-    private val _user = MutableStateFlow<User?>(null)
-    val user: StateFlow<User?> = _user.asStateFlow()
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error.asStateFlow()
 
-    private val _success = MutableStateFlow<String?>(null)
-    val success: StateFlow<String?> = _success.asStateFlow()
-
+    private val _uiState = MutableStateFlow<LoginUIState>(LoginUIState.Loading)
+    val uiState = _uiState.asStateFlow()
 
     fun signIn(email: String, password: String) {
+        _uiState.value = LoginUIState.Loading
         viewModelScope.launch {
             try {
-                _user.value = UserApi.fetchUser(email, password)
-                _error.value = null
+                _uiState.value = LoginUIState.Success(UserApi.fetchUser(email, password), "Sign in success")
             } catch (e: Exception) {
-                _error.value = "Sign in failed"
-                _user.value = null
+                _uiState.value = LoginUIState.Error({signIn(email, password)}, "Sign in failed")
             }
         }
     }
 
     fun signOut(){
-        _user.value = null
-        _success.value = null
-        _error.value = null
+        _uiState.value = LoginUIState.Success(null)
     }
 
-    suspend fun signUp(email: String, pw: String) {
-        try {
-            if (UserApi.createUser(email, pw))
-                _success.update {
-                    "Created account"
+    fun signUp(email: String, pw: String) {
+        _uiState.value = LoginUIState.Loading
+
+        viewModelScope.launch {
+            try {
+                if (UserApi.createUser(email, pw)) {
+                    _uiState.value = LoginUIState.Success(
+                        message = "Sign up success"
+                    )
+                } else {
+                    _uiState.value = LoginUIState.Error(
+                        { signUp(email, pw) },
+                        "Unable to create account"
+                    )
                 }
-        }
-        catch(e: Exception){
-            _error.update {
-                "Error creating account"
+            } catch (e: Exception) {
+                _uiState.value = LoginUIState.Error(
+                    { signUp(email, pw) },
+                    "Sign up failed"
+                )
             }
         }
     }
-    fun GetSuccessFlow() : Flow<String?>{
-        return _success
+    fun GetSuccessMessage() : String{
+        val state = _uiState.value as? LoginUIState.Success ?: return ""
+        return state.message
     }
 
     fun GetUser() : User?{
-        return _user.value
-    }
-
-    fun GetUserFlow() : Flow<User?>{
-        return _user
+        val state = _uiState.value as? LoginUIState.Success ?: return null
+        return state.user
     }
 
     fun GetError() : String?{
-        return _error.value
+        val state = _uiState.value as? LoginUIState.Error ?: return null
+        return state.message
     }
 
-    fun GetErrorFlow() : Flow<String?>{
-        return _error
-    }
 }

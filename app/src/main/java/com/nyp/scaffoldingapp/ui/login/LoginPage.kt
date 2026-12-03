@@ -1,7 +1,6 @@
 package com.nyp.scaffoldingapp.ui.login
 
 import android.app.Activity
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,8 +36,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nyp.scaffoldingapp.R
+import com.nyp.scaffoldingapp.data.users.LoginUIState
 
-import com.nyp.scaffoldingapp.data.UserViewModel
+import com.nyp.scaffoldingapp.data.users.UserViewModel
+import com.nyp.scaffoldingapp.ui.calendar.CalendarUIState
 import kotlinx.coroutines.launch
 
 
@@ -52,12 +54,7 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
     var email = rememberSaveable() { mutableStateOf("") }
     var password = rememberSaveable() { mutableStateOf("") }
 
-    val user by viewModel.GetUserFlow().collectAsStateWithLifecycle(initialValue = null)
-
-    val error by viewModel.GetErrorFlow().collectAsStateWithLifecycle(initialValue = null)
-
-    val success by viewModel.GetSuccessFlow().collectAsStateWithLifecycle(initialValue = null)
-
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val scope = rememberCoroutineScope()
 
@@ -85,6 +82,9 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
         modifier = Modifier.padding(top = 50.dp, start =20.dp)
     ) { paddingValues ->
         Column(Modifier.padding(paddingValues).padding(start = 10.dp)){
+            if (uiState is LoginUIState.Loading) {
+                CircularProgressIndicator()
+            }
             OutlinedTextField(
                 value = email.value,
                 label = {
@@ -110,15 +110,15 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
             }){
                 Text("Sign In")
             }
-            if (error != null) Text(error!!, color = Color.Red)
-            if (success != null) Text(success!!, color = Color.Green)
+            (uiState as? LoginUIState.Error)?.let{Text(it.message, color = Color.Red)}
+            (uiState as? LoginUIState.Success)?.let{Text(it.message, color = Color.Green)}
         }
     }
-    LaunchedEffect(user) {
-        if (user != null) {
+    LaunchedEffect(uiState) {
+        val state = uiState as? LoginUIState.Success
+
+        if (state?.user != null) {
             onSignIn()
-            // onDismiss()
-            // Log.d("Signin", viewModel.GetUser()!!.name)
         }
     }
 }
@@ -127,10 +127,9 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
 fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
     var email = rememberSaveable() { mutableStateOf("") }
     var password = rememberSaveable() { mutableStateOf("") }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val success by viewModel.GetSuccessFlow().collectAsStateWithLifecycle(initialValue = null)
 
-    val error by viewModel.GetErrorFlow().collectAsStateWithLifecycle(initialValue = null)
 
     val scope = rememberCoroutineScope()
 
@@ -158,6 +157,9 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
         modifier = Modifier.padding(top = 30.dp, start =20.dp)
     ) { paddingValues ->
         Column(Modifier.padding(paddingValues)) {
+            if (uiState is LoginUIState.Loading) {
+                CircularProgressIndicator()
+            }
             OutlinedTextField(
                 value = email.value,
                 label = {
@@ -182,11 +184,9 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
             }) {
                 Text("Sign Up")
             }
-            if (error != null) Text(error!!, color = Color.Red)
-            if (success != null) {
-                Text(success!!, color = Color.Green)
+            (uiState as? LoginUIState.Error)?.let{Text(it.message, color = Color.Red)}
+            (uiState as? LoginUIState.Success)?.let{Text(it.message, color = Color.Green)}
 
-            }
         }
     }
 }
@@ -217,6 +217,7 @@ fun LoginPage(viewModel : UserViewModel, onSignIn: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
         ) {
+
                 Spacer(Modifier.weight(1f))
                 Image(
                     painter = painterResource(R.drawable.pencilicon),

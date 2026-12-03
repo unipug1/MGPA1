@@ -16,7 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.scaffoldingapp.ui.calendar.EventViewModel
 import com.nyp.scaffoldingapp.ui.music.MusicViewModel
 import com.nyp.scaffoldingapp.ui.todo.SubjectViewModel
-import com.nyp.scaffoldingapp.data.UserViewModel
+import com.nyp.scaffoldingapp.data.users.UserViewModel
 import com.nyp.scaffoldingapp.ui.calendar.CalendarPage
 import com.nyp.scaffoldingapp.ui.flashcard.FlashcardsViewModel
 import com.nyp.scaffoldingapp.ui.group.GroupPage
@@ -36,6 +36,8 @@ import com.nyp.scaffoldingapp.ui.statistic.StatisticsViewModel
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
 import com.nyp.scaffoldingapp.ui.todo.ToDoPage
 import androidx.activity.compose.BackHandler
+import com.nyp.scaffoldingapp.data.users.LoginUIState
+import com.nyp.scaffoldingapp.data.users.User
 
 /**
  * The four bottom tabs. An enum keeps the list in one place — add a tab here
@@ -56,19 +58,19 @@ class MainActivity : ComponentActivity() {
         setContent {
             ScaffoldingTheme {
                 val userViewModel: UserViewModel = viewModel()
-                val user by userViewModel.user.collectAsState()
+                val uiState by userViewModel.uiState.collectAsState()
 
-                val currentUser = user
+                val currentUser = (uiState as? LoginUIState.Success)?.user
 
-                if (currentUser == null) {
-                    LoginPage(
-                        viewModel = userViewModel,
-                        onSignIn = {}
-                    )
-                } else {
+                if (currentUser != null) {
                     AppScaffold(
                         userViewModel = userViewModel,
                         currentUserID = currentUser.id
+                    )
+                } else {
+                    LoginPage(
+                        viewModel = userViewModel,
+                        onSignIn = {}
                     )
                 }
             }
