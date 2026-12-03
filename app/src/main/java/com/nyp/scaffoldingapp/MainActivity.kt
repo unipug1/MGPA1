@@ -112,6 +112,7 @@ fun AppScaffold(
     val homeState by homeViewModel.uiState.collectAsState()
     val homeSuccess = homeState as? HomeUIState.Success
 
+    subjViewModel.connectHomeViewModel(homeViewModel)
     Scaffold(
         bottomBar = {
             NavigationBar {

@@ -71,7 +71,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.PopupProperties
+import androidx.core.graphics.toColorInt
+import com.nyp.scaffoldingapp.data.home.Subject
+import com.nyp.scaffoldingapp.ui.home.HomeUIState
+import com.nyp.scaffoldingapp.ui.home.HomeViewModel
 import java.time.temporal.TemporalAdjusters
 import kotlin.time.DurationUnit
 
@@ -80,12 +85,10 @@ import kotlin.time.DurationUnit
 
 
 @Composable
-fun TasksDisplay(subjects: ToDoSubjects,
+fun TasksDisplay(subjects: List<Subject>,
                  date : LocalDate,
                  modifier: Modifier,
                  viewModel : SubjectViewModel,
-                 onEditSubject: (Subject)->Unit,
-                 onDeleteSubject: (Subject)->Unit,
                  onAddTask: (Subject)->Unit,
                  onEditTask: (Task)-> Unit,
                  onDeleteTask: (Task)->Unit,
@@ -95,15 +98,12 @@ fun TasksDisplay(subjects: ToDoSubjects,
     var progressDropdownTask by remember { mutableStateOf<Task?>(null)}
     LazyColumn(modifier) {
 
-        subjects.subjects.forEach { subject ->
+        subjects.forEach { subject ->
             item(key = subject.id) {
                 DisplaySubject(
-                    subject, onEditSubject = onEditSubject,
-                    onDeleteSubject = onDeleteSubject,
+                    subject,
                     onSelect = { selectedSubjectDropdown = it },
-                    onAddTask = onAddTask,
-                    selectedSubjectDropdown,
-                    { selectedSubjectDropdown = null })
+                    onAddTask = onAddTask)
             }
 
             items(subject.tasks, key = {it.id}) { task ->
@@ -239,12 +239,8 @@ fun TasksDisplay(subjects: ToDoSubjects,
 @Composable
 fun DisplaySubject(
     subject: Subject,
-    onEditSubject: (Subject)->Unit,
-    onDeleteSubject: (Subject)->Unit,
     onSelect: (Subject)->Unit,
     onAddTask: (Subject)->Unit,
-    dropDownSubj: Subject?,
-    dropdownDismiss: ()->Unit
 ){
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier
         .height(35.dp)
@@ -255,45 +251,28 @@ fun DisplaySubject(
             .clip(RoundedCornerShape(3.dp))
             .width(10.dp)
             .height(15.dp)
-            .background(subject.color)){}
+            .background(Color(subject.colorHex.toColorInt()))){}
         Spacer(Modifier.width(10.dp))
-        Text(subject.name, color = subject.color, style = MaterialTheme.typography.headlineMedium, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(subject.name, color = Color(subject.colorHex.toColorInt()), style = MaterialTheme.typography.headlineMedium, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(30.dp))
         Button(onClick = {onAddTask(subject)}, modifier = Modifier
             .size(20.dp),shape = RoundedCornerShape(3.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),border = BorderStroke(color = Color.White, width = 2.dp), contentPadding = PaddingValues(0.dp)){Text("+")}
         Spacer(Modifier.width(2.dp))
-        Row() {
-            Button(
-                onClick = {onSelect(subject)},
-                elevation = null,
-                modifier = Modifier
-                    .width(15.dp)
-                    .height(20.dp),
-                contentPadding = PaddingValues(0.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = Color.White
-                )
-            ) { Text(":") }
-            Spacer(Modifier.width(2.dp))
-            DropdownMenu(
-                expanded = dropDownSubj == subject,
-                onDismissRequest = dropdownDismiss
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Edit") },
-                    onClick = { onEditSubject(subject) }
-                )
-                DropdownMenuItem(
-                    text = { Text("Delete") },
-                    onClick = { onDeleteSubject(subject) }
-                )
-                DropdownMenuItem(
-                    text = { Text("Close") },
-                    onClick = { dropdownDismiss() }
-                )
-            }
-        }
+//        Row() {
+//            Button(
+//                onClick = {onSelect(subject)},
+//                elevation = null,
+//                modifier = Modifier
+//                    .width(15.dp)
+//                    .height(20.dp),
+//                contentPadding = PaddingValues(0.dp),
+//                colors = ButtonDefaults.buttonColors(
+//                    containerColor = Color.Transparent,
+//                    contentColor = Color.White
+//                )
+//            ) { Text(":") }
+//            Spacer(Modifier.width(2.dp))
+//        }
 
     }
 }
@@ -1025,9 +1004,13 @@ fun EditTask(subject: Subject,
 
     var selectedRoutine by remember { mutableStateOf<Routine>(Routine())}
 
-    val subjList by viewModel.subjects.collectAsStateWithLifecycle()
 
+    val homeState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val subjList = (homeState as? HomeUIState.Success)
+        ?.subjects
+        ?.filterNot { it.isArchived }
+        ?: emptyList()
     val routine by remember{ mutableStateOf(Routine())}
 
     var durationSelectedIndex by rememberSaveable { mutableStateOf(0)}
@@ -1041,9 +1024,9 @@ fun EditTask(subject: Subject,
             onDismissRequest = { showSubjDropDown = false },
             Modifier.background(color = Color.Gray)
         ) {
-            for (i in 1..subjList.subjects.size) {
+            for (i in 1..subjList.size) {
                 DropdownMenuItem(
-                    onClick = { selectedSubj = subjList.subjects[i - 1] },
+                    onClick = { selectedSubj = subjList[i - 1] },
                     text = {
                         Row() {
                             Box(
@@ -1051,12 +1034,12 @@ fun EditTask(subject: Subject,
                                     .clip(RoundedCornerShape(3.dp))
                                     .width(10.dp)
                                     .height(15.dp)
-                                    .background(subject.color)
+                                    .background(Color(subject.colorHex.toColorInt()))
                             ) {}
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 subject.name,
-                                color = subject.color,
+                                color = Color(subject.colorHex.toColorInt()),
                                 style = MaterialTheme.typography.headlineSmall,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
@@ -1079,7 +1062,7 @@ fun EditTask(subject: Subject,
                         .clip(RoundedCornerShape(3.dp))
                         .width(10.dp)
                         .height(15.dp)
-                        .background(subject.color)
+                        .background(Color(subject.colorHex.toColorInt()))
                 ) {}
                 Spacer(Modifier.width(10.dp))
                 Text(
@@ -1242,44 +1225,44 @@ fun EditTask(subject: Subject,
 
 }
 
-
-@Composable
-fun DeleteSubjDialog(subject: Subject,
-                     onDismiss: ()->Unit,
-                     viewModel: SubjectViewModel){
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth(0.95f)
-                .fillMaxHeight(0.6f),
-            shape = RoundedCornerShape(20.dp)
-        ) {
-            Column() {
-                Spacer(Modifier.weight(1f))
-                Text("Do you want to delete ${subject.name}?", style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(15.dp))
-                Row(modifier = Modifier.fillMaxWidth()){
-                    Spacer(Modifier.weight(1f))
-                    Button(onClick = {
-                        viewModel.DeleteSubject(subject)
-                        onDismiss()
-                    }, colors = ButtonDefaults.buttonColors(containerColor = Color.Red, contentColor = Color.White)){
-                        Text("Delete", style = MaterialTheme.typography.headlineSmall)
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray, contentColor = Color.Black)){
-                        Text("Cancel", style = MaterialTheme.typography.headlineSmall)
-                    }
-                    Spacer(Modifier.weight(1f))
-                }
-                Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
+//
+//@Composable
+//fun DeleteSubjDialog(subject: Subject,
+//                     onDismiss: ()->Unit,
+//                     viewModel: SubjectViewModel){
+//    Dialog(
+//        onDismissRequest = onDismiss,
+//        properties = DialogProperties(usePlatformDefaultWidth = false)
+//    ) {
+//        Card(
+//            modifier = Modifier
+//                .fillMaxWidth(0.95f)
+//                .fillMaxHeight(0.6f),
+//            shape = RoundedCornerShape(20.dp)
+//        ) {
+//            Column() {
+//                Spacer(Modifier.weight(1f))
+//                Text("Do you want to delete ${subject.name}?", style = MaterialTheme.typography.headlineMedium)
+//                Spacer(Modifier.height(15.dp))
+//                Row(modifier = Modifier.fillMaxWidth()){
+//                    Spacer(Modifier.weight(1f))
+//                    Button(onClick = {
+//                        viewModel.DeleteSubject(subject)
+//                        onDismiss()
+//                    }, colors = ButtonDefaults.buttonColors(containerColor = Color.Red, contentColor = Color.White)){
+//                        Text("Delete", style = MaterialTheme.typography.headlineSmall)
+//                    }
+//                    Spacer(Modifier.weight(1f))
+//                    Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray, contentColor = Color.Black)){
+//                        Text("Cancel", style = MaterialTheme.typography.headlineSmall)
+//                    }
+//                    Spacer(Modifier.weight(1f))
+//                }
+//                Spacer(Modifier.weight(1f))
+//            }
+//        }
+//    }
+//}
 
 @Composable
 fun SelectColor(colors : List<Color>,
@@ -1356,86 +1339,6 @@ fun EditTaskDialog(
     }
 }
 
-
-@Composable
-fun SubjectDialog(
-    subject: Subject? = null,
-    onDismiss: () -> Unit,
-    subjectViewModel: SubjectViewModel
-    ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.95f),
-            shape = RoundedCornerShape(20.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                var name by remember { mutableStateOf(if (subject != null) subject.name else "Subject Name") }
-
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Subject Name") },
-                    singleLine = true
-                )
-
-                Spacer(Modifier.height(15.dp))
-                Text("Select Color")
-                Spacer(Modifier.height(15.dp))
-                var subjColor: Color? by remember { mutableStateOf(if (subject != null) subject.color else Color.Black) }
-                subjColor = SelectColor(
-                    listOf(
-                        Color.White,
-                        Color.Green,
-                        Color.Red,
-                        Color.Blue,
-                        Color.Yellow
-                    )
-                )
-
-                val selectedColor: Color? = subjColor
-                val buttonColor: Color
-                if (selectedColor != null)
-                    buttonColor = selectedColor
-                else if (subject != null)
-                    buttonColor = subject.color
-                else buttonColor = Color.White
-                Spacer(Modifier.height(15.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.weight(1f))
-                    Button(
-                        colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
-                        onClick = {
-
-                            if (subject != null)
-                                subjectViewModel.EditSubject(subject, selectedColor, name)
-                            else {
-                                subjectViewModel.AddSubject(
-                                    name,
-                                    selectedColor?:Color.White
-                                )
-                            }
-                            onDismiss()
-
-                        }) { Text("Confirm", color = Color.Black) }
-                    Spacer(Modifier.weight(1f))
-                    Button(onClick = onDismiss) { Text("Cancel") }
-                    Spacer(Modifier.weight(1f))
-                }
-
-            }
-        }
-    }
-}
-
 @Composable
 fun AddTaskRow(onFinished: (Task)->Unit, task : Task?){
 
@@ -1477,7 +1380,14 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
     var deleteTaskScreen by remember { mutableStateOf<Task?>(null) }
     var deleteSubjScreen by remember {mutableStateOf<Subject?>(null) }
 
-    val state by viewModel.subjects.collectAsStateWithLifecycle()
+    val homeState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val state = (homeState as? HomeUIState.Success)
+        ?.subjects
+        ?.filterNot { it.isArchived }
+        ?: emptyList()
+
+
 
     var dateTime by remember { mutableStateOf(LocalDateTime.now()) }
 
@@ -1493,10 +1403,47 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
     val taskCounts = remember(state, displayedStartWk) {
         (0..6).map { offset ->
             val day = displayedStartWk.plusDays(offset.toLong())
-            state.subjects.sumOf { subject ->
+            state.sumOf { subject ->
                 subject.tasks.count { it.routine.routineType != RoutineType.NONE && it.routine.OnDay(day) }
             }
         }
+    }
+    when (val currentState = homeState) {
+        is HomeUIState.Loading -> {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                CircularProgressIndicator()
+
+                TextButton(onClick = {
+                    viewModel.retrySubjects()
+                }) {
+                    Text("Retry")
+                }
+            }
+            return
+        }
+
+        is HomeUIState.Error -> {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(currentState.message)
+
+                Button(onClick = {
+                    viewModel.retrySubjects()
+                }) {
+                    Text("Retry")
+                }
+            }
+            return
+        }
+
+        is HomeUIState.Success -> Unit
     }
 
     //basically a coroutine
@@ -1599,35 +1546,7 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Spacer(Modifier.height(5.dp))
-//
-//                    val dateFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy")
-//                    val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
-//                    Text(
-//                        dateTime.format(dateFormatter),
-//                        style = MaterialTheme.typography.headlineLarge
-//                    )
-//                    Spacer(Modifier.height(5.dp))
-//                    Text(
-//                        dateTime.format(timeFormatter),
-//                        style = MaterialTheme.typography.headlineMedium
-//                    )
-                }
-                Spacer(Modifier.height(5.dp))
-                Row() {
-                    Spacer(Modifier.width(15.dp))
-                    Button(
-                        onClick = { addSubjScreen = true },
-                        modifier = Modifier
-                            .size(30.dp),
-                        shape = RoundedCornerShape(3.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = Color.Black
-                        ),
-                        border = BorderStroke(color = Color.Black, width = 2.dp),
-                        contentPadding = PaddingValues(0.dp)
-                    ) { Text(text = "+", fontSize = 24.sp) }
-                    Spacer(Modifier.weight(1f))
+
                 }
                 Spacer(Modifier.height(5.dp))
 
@@ -1641,8 +1560,6 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
                         addTaskScreen = subj
                         newTask = GetNewTask()
                     },
-                    onEditSubject = { subj: Subject -> editSubjectScreen = subj },
-                    onDeleteSubject = { subj: Subject -> deleteSubjScreen = subj },
                     onDeleteTask = { task: Task -> deleteTaskScreen = task },
                     taskInterjection = { subj: Subject ->
                         Row(Modifier.fillMaxWidth()) {
@@ -1656,19 +1573,6 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
 
                         }
                     })
-            }
-            if (addSubjScreen) {
-                SubjectDialog(
-                    onDismiss = { addSubjScreen = false },
-                    subjectViewModel = viewModel
-                )
-            }
-            editSubjectScreen?.let {
-                SubjectDialog(
-                    onDismiss = { editSubjectScreen = null },
-                    subjectViewModel = viewModel,
-                    subject = it
-                )
             }
             addTaskScreen?.let { subj ->
                 EditTask(
@@ -1704,13 +1608,6 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
                     viewModel
                 )
             }
-            deleteSubjScreen?.let {
-                DeleteSubjDialog(
-                    it,
-                    onDismiss = { deleteSubjScreen = null },
-                    viewModel
-                )
-            }
         }
     }
 
@@ -1721,11 +1618,12 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
 
 
 
-//@Preview(showBackground = true)
-//@Composable
-//private fun ToDoPagePreview(){
-//  //  val viewModel = ToDoPage(Modifier)
-////    MaterialTheme{
-////        ToDoPage(Modifier.background(Color.White))
-////    }
-//}
+@Preview(showBackground = true)
+@Composable
+private fun ToDoPagePreview(){
+    val viewModel = SubjectViewModel()
+    viewModel.connectHomeViewModel(HomeViewModel())
+    MaterialTheme{
+        ToDoPage(viewModel, Modifier.background(Color.White))
+    }
+}

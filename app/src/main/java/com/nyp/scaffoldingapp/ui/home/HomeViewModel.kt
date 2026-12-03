@@ -141,6 +141,14 @@ class HomeViewModel : ViewModel() {
         )
     }
 
+    fun updateSubjects(update: (List<Subject>) -> List<Subject>) {
+        val state = _uiState.value as? HomeUIState.Success ?: return
+
+        _uiState.value = state.copy(
+            subjects = update(state.subjects)
+        )
+    }
+
     fun deleteSubject(id: String) {
         val state = _uiState.value as? HomeUIState.Success ?: return
 

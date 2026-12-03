@@ -1,10 +1,13 @@
 package com.nyp.scaffoldingapp.data.home
 
+import com.nyp.scaffoldingapp.ui.todo.Task
+
 data class Subject(
     val id: String,
     val name: String,
     val timeSpentSeconds: Long,
     val colorHex: String,
+    val tasks : List<Task> = mutableListOf<Task>(),
     val isArchived: Boolean = false
 )
 

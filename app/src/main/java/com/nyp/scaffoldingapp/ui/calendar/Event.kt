@@ -22,8 +22,6 @@ import java.util.UUID
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nyp.scaffoldingapp.ui.todo.Routine
-import com.nyp.scaffoldingapp.ui.todo.Subject
-import com.nyp.scaffoldingapp.ui.todo.ToDoSubjects
 import kotlinx.coroutines.launch
 
 data class Type(
