@@ -89,10 +89,27 @@ fun CalendarEventDisplay(
     onSelect : (LocalDate)->Unit
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val state = uiState as? CalendarUIState.Success
-    val events = state?.let{it.event.events}?:listOf()
+    when (val currentState = uiState) {
+        is CalendarUIState.Loading -> {
+            CircularProgressIndicator()
+            return
+        }
 
+        is CalendarUIState.Error -> {
+            Column {
+                Text(currentState.message)
 
+                Button(onClick = {
+                    currentState.retryFunction()
+                }) {
+                    Text("Retry")
+                }
+            }
+            return
+        }
+
+        is CalendarUIState.Success -> Unit
+    }
 
 
     var numWeeks = month.lengthOfMonth() / 7
@@ -100,6 +117,9 @@ fun CalendarEventDisplay(
 
     val offset = month.atDay(1).dayOfWeek
     val totalDays = month.lengthOfMonth()
+    val events = (uiState as? CalendarUIState.Success)
+        ?.event?.events ?: emptyList()
+
     val dayEvents = remember(month, events){
         val returnEvents = HashMap<LocalDate, MutableList<Event>>()
         returnEvents.clear()
@@ -300,6 +320,11 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
 
             if (displayRoutineSelector)
                 RoutineDialog({routine = it}, {displayRoutineSelector = false}, {routine = Routine()}, routine)
+            val nameError = if (name.isBlank()) {
+                "Event title is required"
+            } else {
+                null
+            }
             Scaffold(
                 topBar = {
                     val confirmColor = if (name != "") Color.Unspecified else Color.Gray
@@ -336,16 +361,19 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
                                         )
                                     )
                                 }
-                            }) {
+                            },
+                            enabled = nameError == null) {
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 tint = confirmColor,
-                                contentDescription = "Confirm"
+                                contentDescription = "Confirm",
+
                             )
                         }
                     }
                 }
             ) { paddingValues ->
+
                 Column(
                     Modifier.fillMaxWidth()
                         .padding(start = 15.dp, end = 15.dp)
@@ -356,7 +384,10 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
                         value = name,
                         onValueChange = { name = it },
                         label = { Text("Title") },
-                        singleLine = true
+                        singleLine = true,
+                        isError = nameError != null,
+                        supportingText = { nameError?.let { Text(it) }
+                        }
                     )
                     Spacer(Modifier.height(20.dp))
                     HorizontalDivider(Modifier.fillMaxWidth(0.95f))

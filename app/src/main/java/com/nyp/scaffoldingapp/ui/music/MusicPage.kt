@@ -292,6 +292,16 @@ fun CreatePlaylistScreen(viewModel: MusicViewModel, onCreate : (Playlist)->Unit,
     BackHandler(enabled = addSongSearch) {
         addSongSearch = false
     }
+
+    val nameError = if (name.isBlank()) {
+        "Playlist name is required"
+    } else {
+        null
+    }
+
+    val canCreate = nameError == null &&
+            songs.isNotEmpty()
+
     if (!addSongSearch) {
         Scaffold(
             topBar = {
@@ -308,15 +318,24 @@ fun CreatePlaylistScreen(viewModel: MusicViewModel, onCreate : (Playlist)->Unit,
                     Spacer(Modifier.weight(1f))
                     Text("New Playlist", color = Color.Black)
                     Spacer(Modifier.weight(1f))
+
                     IconButton(
+                        enabled = canCreate,
                         onClick = {
-                            if (songs.size > 0 && name != "") onCreate(Playlist(SongList(songs.toMutableList()), name, imgID))
-                            onDismiss()}
+                            onCreate(
+                                Playlist(
+                                    SongList(songs.toMutableList()),
+                                    name.trim(),
+                                    imgID
+                                )
+                            )
+                            onDismiss()
+                        }
                     ) {
                         Icon(
                             imageVector = Icons.Default.CheckCircleOutline,
-                            contentDescription = "Back",
-                            tint = if (songs.size > 0 && name != "") Color.Green else Color.Gray
+                            contentDescription = "Create playlist",
+                            tint = if (canCreate) Color.Green else Color.Gray
                         )
                     }
                 }
@@ -327,7 +346,10 @@ fun CreatePlaylistScreen(viewModel: MusicViewModel, onCreate : (Playlist)->Unit,
             Column(Modifier
                 .padding(paddingValues)
                 .padding(horizontal = 30.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it })
+                OutlinedTextField(value = name, onValueChange = { name = it },
+                        isError = nameError != null,
+                    supportingText = {
+                        nameError?.let { Text(it) }})
                 LazyColumn(userScrollEnabled = true) {
                     item() {
                         Row(Modifier.fillMaxWidth()) {
@@ -341,10 +363,18 @@ fun CreatePlaylistScreen(viewModel: MusicViewModel, onCreate : (Playlist)->Unit,
                                     contentColor = Color.Black
                                 ),
                                 border = BorderStroke(color = Color.Black, width = 2.dp),
-                                contentPadding = PaddingValues(0.dp)
+                                contentPadding = PaddingValues(0.dp),
+
                             ) { Text(text = "+", fontSize = 24.sp) }
                         }
+
                     }
+                    item(){
+                        if (songs.isEmpty()) {
+                        Text("No songs found")
+                    }
+                    }
+
                     items(songs) { song ->
                         Row(Modifier.fillMaxWidth()) {
                             Image(
@@ -376,10 +406,12 @@ fun CreatePlaylistScreen(viewModel: MusicViewModel, onCreate : (Playlist)->Unit,
                 }
             }
         }
+
     }
     else {
         SelectSong({songs.add(it)}, {addSongSearch = false}, modifier)
     }
+
 }
 
 @Composable

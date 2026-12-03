@@ -83,6 +83,7 @@ class UserViewModel : ViewModel() {
                         "Unable to create account"
                     )
                 }
+
             } catch (e: Exception) {
                 _uiState.value = LoginUIState.Error(
                     { signUp(email, pw) },

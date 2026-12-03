@@ -1345,19 +1345,37 @@ fun AddTaskRow(onFinished: (Task)->Unit, task : Task?){
 
     val newTask = task?:Task("Task Name", routine = Routine())
     var newName by rememberSaveable { mutableStateOf(newTask.name) }
+    val nameError = if (newName.isBlank()) {
+        "Task name is required"
+    } else {
+        null
+    }
     Row(Modifier.fillMaxWidth()){
         OutlinedTextField(
             value = newName,
             readOnly = false,
             label = { Text("Task Name") },
             singleLine = true,
-            onValueChange = {newName = it}
+            onValueChange = {newName = it},
+            isError = nameError != null,
+            supportingText = {
+                nameError?.let { Text(it) }
+            }
         )
-        IconButton(onClick = { onFinished(newTask)}){
+
+        IconButton(onClick = { onFinished(newTask)
+            onFinished(
+                newTask.Edit(
+                    name = Edit.Change(newName.trim())
+                )
+            )
+        },
+                enabled = nameError == null){
             Icon(
                 imageVector = Icons.Outlined.Circle,
                 contentDescription = "Back",
-                tint = Color.Black
+                tint = Color.Black,
+
             )
         }
     }

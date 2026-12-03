@@ -58,6 +58,24 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
 
     val scope = rememberCoroutineScope()
 
+    val emailError = when {
+        email.value.isBlank() ->
+            "Email is required"
+
+        !android.util.Patterns.EMAIL_ADDRESS
+            .matcher(email.value).matches() ->
+            "Enter a valid email address"
+
+        else -> null
+    }
+
+    val passwordError = when {
+        password.value.isBlank() ->
+            "Password is required"
+
+        else -> null
+    }
+
     Scaffold(
         topBar = {
             Box(Modifier.fillMaxWidth()) {
@@ -129,7 +147,23 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
     var password = rememberSaveable() { mutableStateOf("") }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val emailError = when {
+        email.value.isBlank() ->
+            "Email is required"
 
+        !android.util.Patterns.EMAIL_ADDRESS
+            .matcher(email.value).matches() ->
+            "Enter a valid email address"
+
+        else -> null
+    }
+
+    val passwordError = when {
+        password.value.isBlank() ->
+            "Password is required"
+
+        else -> null
+    }
 
     val scope = rememberCoroutineScope()
 

@@ -105,6 +105,17 @@ fun NamePage(user : User,onDismiss: () -> Unit, onSelect : (name: String, descri
 
     var name = rememberSaveable() { mutableStateOf(user.name) }
     var description = rememberSaveable() { mutableStateOf(user.description) }
+
+    val nameError = when {
+        name.value.isBlank() ->
+            "Nickname is required"
+
+        name.value.length > nameSizeLimit ->
+            "Nickname cannot exceed 60 characters"
+
+        else -> null
+    }
+
     Scaffold(modifier = Modifier.padding(15.dp),
         topBar = {
             Row(Modifier.fillMaxWidth()) {
@@ -120,10 +131,16 @@ fun NamePage(user : User,onDismiss: () -> Unit, onSelect : (name: String, descri
                 Spacer(Modifier.weight(1f))
                 Text("Change nickname")
                 Spacer(Modifier.weight(1f))
-                Button(onClick ={
-                    onDismiss()
-                    onSelect(name.value, description.value)
-                }){
+                Button(
+                    enabled = nameError == null,
+                    onClick = {
+                        onSelect(
+                            name.value.trim(),
+                            description.value
+                        )
+                        onDismiss()
+                    }
+                ) {
                     Text("Done")
                 }
             }
@@ -133,9 +150,13 @@ fun NamePage(user : User,onDismiss: () -> Unit, onSelect : (name: String, descri
             Text("NickName")
             OutlinedTextField(
                 value = name.value,
-                onValueChange = {name.value = it},
+                onValueChange = { name.value = it },
                 label = { Text("Name") },
-                modifier = Modifier.fillMaxWidth(0.95f)
+                modifier = Modifier.fillMaxWidth(0.95f),
+                isError = nameError != null,
+                supportingText = {
+                    nameError?.let { Text(it) }
+                }
             )
             Spacer(Modifier.height(10.dp))
             Text("${name.value.length} / ${nameSizeLimit}")
@@ -204,7 +225,7 @@ fun DefaultPage(user : User, onDismiss: () -> Unit, onSelect: (SettingOpen)->Uni
 
                         Column(){
                             Text(user.name, style = MaterialTheme.typography.titleMedium)
-                            Text(if (user.description != "") user.description else "No status messages")
+                            Text(if (user.description.isNotBlank()) user.description else "No status messages")
                         }
 
                     }
@@ -303,7 +324,12 @@ fun LogOutPage(onDismiss: () -> Unit, onLogOut: () -> Unit){
 @Composable
 fun SettingsPage(viewModel: UserViewModel, onDismiss: () -> Unit, onLogOut: ()->Unit) {
     var page = rememberSaveable() { mutableStateOf(SettingOpen.DEFAULT)}
-    val user = viewModel.GetUser()!!
+    val user = viewModel.GetUser()
+
+    if (user == null) {
+        Text("User profile unavailable")
+        return
+    }
     BackHandler {
         when (page.value) {
             SettingOpen.DEFAULT -> onDismiss()

@@ -60,7 +60,7 @@ object EventAPI {
         routineJson.apply {
             put("routine", event.routine.routineType)
             put("startDate", event.routine.startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-            put("endDate", event.routine.startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            put("endDate", event.routine.endDate?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli())
         }
         eventJson.apply{
             put("name", event.name)
