@@ -429,10 +429,10 @@ private fun EditSubjectsScreen(
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = "+",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
@@ -659,9 +659,9 @@ private fun SubjectEditorDialog(
                                 contentColor = MaterialTheme.colorScheme.onSurface
                             )
                         ) {
-                            Text(
-                                "×",
-                                style = MaterialTheme.typography.titleLarge
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close"
                             )
                         }
 
@@ -681,9 +681,9 @@ private fun SubjectEditorDialog(
                             enabled = canSave,
                             modifier = Modifier.align(Alignment.CenterEnd)
                         ) {
-                            Text(
-                                "✓",
-                                style = MaterialTheme.typography.titleLarge
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Save subject"
                             )
                         }
                     }
@@ -1250,10 +1250,18 @@ private fun PauseButton(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = if (running) "Ⅱ" else "▶",
-                color = MaterialTheme.colorScheme.onPrimary,
-                style = MaterialTheme.typography.titleLarge
+            Icon(
+                imageVector = if (running) {
+                    Icons.Default.Pause
+                } else {
+                    Icons.Default.PlayArrow
+                },
+                contentDescription = if (running) {
+                    "Pause timer"
+                } else {
+                    "Resume timer"
+                },
+                tint = MaterialTheme.colorScheme.onPrimary
             )
         }
     }
@@ -1261,11 +1269,15 @@ private fun PauseButton(
 
 @Composable
 private fun DeskPlaceholder(modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Text(
-            "▧",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.headlineMedium
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Person,
+            contentDescription = "Study icon",
+            modifier = modifier,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -1446,10 +1458,10 @@ private fun SubjectColorDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     if (selected) {
-                                        Text(
-                                            "✓",
-                                            color = contrastingColor(subjectColor(hex)),
-                                            style = MaterialTheme.typography.titleLarge
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = "Selected color",
+                                            tint = contrastingColor(subjectColor(hex))
                                         )
                                     }
                                 }
