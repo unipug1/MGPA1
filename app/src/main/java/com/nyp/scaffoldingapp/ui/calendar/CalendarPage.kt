@@ -56,6 +56,11 @@ import com.nyp.scaffoldingapp.ui.todo.RoutineType
 import com.nyp.scaffoldingapp.ui.todo.StringObjPair
 import com.nyp.scaffoldingapp.ui.todo.WheelPicker
 import kotlin.math.absoluteValue
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 
 @Composable
 fun CalendarDateCell(date: LocalDate, events :List<Event>, onClick : (LocalDate)->Unit){
@@ -602,6 +607,8 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
 
     val monthOffset = 36
 
+    var monthDirection by remember { mutableIntStateOf(1) }
+
     val monthList = remember(displayedMonth){
         val months = mutableListOf<StringObjPair<YearMonth>>()
         var currMonth = displayedMonth.minusMonths(monthOffset.toLong())
@@ -633,7 +640,8 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
                 }
                 Spacer(Modifier.weight(1f))
                 IconButton(
-                    onClick = { displayedMonth = displayedMonth.minusMonths(1) }
+                    onClick = { displayedMonth = displayedMonth.minusMonths(1)
+                        monthDirection = 1}
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -642,11 +650,12 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
                     )
                 }
                 IconButton(
-                    onClick = { displayedMonth = displayedMonth.plusMonths(1) }
+                    onClick = { displayedMonth = displayedMonth.plusMonths(1)
+                        monthDirection = -1}
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = "Back",
+                        contentDescription = "Front",
                         tint = Color.Black
                     )
                 }
@@ -680,9 +689,34 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
                 }
             }
 
-            CalendarEventDisplay(displayedMonth, viewModel) { selectedDate = it
-                pickedDate = TimeFormat(selectedDate.atTime(0,0), "yyyy-MM-dd")
-                selectViewPopup = true
+            AnimatedContent(
+                targetState = displayedMonth,
+                transitionSpec = {
+                    if (monthDirection == 1) {
+                        slideInHorizontally(
+                            animationSpec = tween(300),
+                            initialOffsetX = { it }
+                        ) togetherWith slideOutHorizontally(
+                            animationSpec = tween(300),
+                            targetOffsetX = { -it }
+                        )
+                    } else {
+                        slideInHorizontally(
+                            animationSpec = tween(300),
+                            initialOffsetX = { -it }
+                        ) togetherWith slideOutHorizontally(
+                            animationSpec = tween(300),
+                            targetOffsetX = { it }
+                        )
+                    }
+                },
+                label = "CalendarMonthTransition"
+            ) { month ->
+                CalendarEventDisplay(month, viewModel) {
+                    selectedDate = it
+                    pickedDate = TimeFormat(selectedDate.atTime(0,0), "yyyy-MM-dd")
+                    selectViewPopup = true
+                }
             }
 //        DatePicker(
 //            state = datePickerState,

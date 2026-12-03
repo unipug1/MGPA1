@@ -43,6 +43,11 @@ import com.nyp.scaffoldingapp.data.UserCategory
 import com.nyp.scaffoldingapp.data.UserViewModel
 import com.nyp.scaffoldingapp.data.User
 import coil3.compose.AsyncImage
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 
 enum class SettingOpen{
     DEFAULT,
@@ -310,24 +315,49 @@ fun SettingsPage(viewModel: UserViewModel, onDismiss: () -> Unit, onLogOut: ()->
             }
         }
     }
-    when (page.value){
-        SettingOpen.DEFAULT->{
-            DefaultPage(user, {onDismiss()}) { page.value = it}
-        }
+    AnimatedContent(
+        targetState = page.value,
+        transitionSpec = {
+            slideInHorizontally(
+                animationSpec = tween(300),
+                initialOffsetX = { fullWidth -> fullWidth }
+            ) togetherWith slideOutHorizontally(
+                animationSpec = tween(300),
+                targetOffsetX = { fullWidth -> -fullWidth }
+            )
+        },
+        label = "SettingsPageTransition"
+    ) { targetPage ->
 
-        SettingOpen.CATEGORY->{
-            CategoryPage(viewModel, {page.value = SettingOpen.DEFAULT}) { user.userCategory = it }
-        }
+        when (targetPage) {
+            SettingOpen.DEFAULT -> {
+                DefaultPage(user, { onDismiss() }) {
+                    page.value = it
+                }
+            }
 
-        SettingOpen.NAME->{
-            NamePage(user, {page.value = SettingOpen.DEFAULT}, {
-                name, description -> user.name = name
-                user.description = description
-            })
-        }
+            SettingOpen.CATEGORY -> {
+                CategoryPage(viewModel, {
+                    page.value = SettingOpen.DEFAULT
+                }) {
+                    user.userCategory = it
+                }
+            }
 
-        SettingOpen.LOGOUT->{
-            LogOutPage({page.value = SettingOpen.DEFAULT}, onLogOut)
+            SettingOpen.NAME -> {
+                NamePage(user, {
+                    page.value = SettingOpen.DEFAULT
+                }) { name, description ->
+                    user.name = name
+                    user.description = description
+                }
+            }
+
+            SettingOpen.LOGOUT -> {
+                LogOutPage({
+                    page.value = SettingOpen.DEFAULT
+                }, onLogOut)
+            }
         }
     }
 }
