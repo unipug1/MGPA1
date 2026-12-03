@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 
 @Composable
 fun RankingsPage(
@@ -145,7 +147,10 @@ fun RankingsPage(
                 onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = "Total rankings",
@@ -164,9 +169,10 @@ fun RankingsPage(
                         text = selectedCategory,
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    Text(
-                        text = "▼",
-                        style = MaterialTheme.typography.bodyMedium
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 DropdownMenu(
@@ -238,7 +244,10 @@ fun RankingsPage(
                     selectedDate = previousDate.toString()
                 }
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Previous period"
+                )
             }
             Text(
                 text = dateText,
@@ -256,7 +265,10 @@ fun RankingsPage(
                     selectedDate = nextDate.toString()
                 }
             ) {
-                Text(">")
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = "Next period"
+                )
             }
         }
         if (selectedPeriod == "Day") {

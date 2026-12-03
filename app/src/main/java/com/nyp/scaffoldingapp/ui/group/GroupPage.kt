@@ -59,6 +59,9 @@ import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
 import java.util.UUID
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.*
 
 @Composable
 fun GroupPage(
@@ -123,9 +126,8 @@ fun GroupPage(
     val apiStudyRecords by viewModel.studyRecords.collectAsState()
     val groupChatEnabledByGroup by viewModel.groupChatEnabled.collectAsState()
     val memberStatuses by viewModel.memberStatuses.collectAsState()
+    val groupNicknames by viewModel.groupNicknames.collectAsState()
 
-    var myGroupNicknames by rememberSaveable {
-        mutableStateOf<Map<String, String>>(emptyMap()) }
     val newStudyRecords = if (
         myStudyDay.isNotBlank() && myNewStudySeconds > 0L
     ) {
@@ -136,7 +138,7 @@ fun GroupPage(
             GroupStudyRecord(
                 groupID = group.groupID,
                 memberID = currentUserID,
-                nickname = myGroupNicknames[group.groupID]
+                nickname = groupNicknames[group.groupID]
                     ?: myRecord?.nickname
                     ?: if (group.isOwnedByMe) {
                         group.ownerName
@@ -218,8 +220,7 @@ fun GroupPage(
                 onUpdateGroup = { updatedGroup ->
                     viewModel.updateGroup(updatedGroup)
                 },
-                myGroupNickname =
-                    myGroupNicknames[selectedHomeGroup.groupID]
+                myGroupNickname = groupNicknames[selectedHomeGroup.groupID]
                         ?: studyRecords.firstOrNull {
                             it.groupID == selectedHomeGroup.groupID &&
                                     it.memberID == currentUserID
@@ -230,18 +231,11 @@ fun GroupPage(
                             ""
                         },
                 onMyGroupNicknameChange = { newNickname ->
-                    val trimmed = newNickname.trim()
-
-                    if (trimmed.isNotBlank()) {
-                        myGroupNicknames = myGroupNicknames +
-                                (selectedHomeGroup.groupID to trimmed)
-
-                        viewModel.updateNickname(
-                            groupID = selectedHomeGroup.groupID,
-                            currentUserID = currentUserID,
-                            nickname = trimmed
-                        )
-                    }
+                    viewModel.updateNickname(
+                        groupID = selectedHomeGroup.groupID,
+                        currentUserID = currentUserID,
+                        nickname = newNickname
+                    )
                 },
                 notificationPreferences =
                     notificationPreferencesByGroup[selectedHomeGroup.groupID] ?: GroupNotificationPreferences(),
@@ -311,7 +305,9 @@ fun GroupPage(
                 myGroups = groups,
                 onBack = { showDiscoverGroups = false },
                 onCreateGroup = { newGroup ->
-                    viewModel.createGroup(newGroup)
+                    viewModel.createGroup(
+                        newGroup.copy(ownerID = currentUserID)
+                    )
                 },
                 onJoinGroup = { group, password ->
                     viewModel.requestJoinGroup(group, password)
@@ -341,18 +337,29 @@ fun GroupPage(
                 IconButton(
                     onClick = { showNotifications = true }
                 ) {
-                    Box(
-                        modifier = Modifier.size(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("🔔")
-                    }
+                    Icon(
+                        imageVector = Icons.Default.NotificationsNone,
+                        contentDescription = "Notifications"
+                    )
                 }
             }
             LazyColumn(modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
             ) {
+                if (groups.isEmpty()) {
+                    item {
+                        Text(
+                            text = "You have not joined any groups yet. " +
+                                    "Tap + to discover or create a group.",
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
                 items(groups, key = {it.groupID}) { item ->
                     GroupRow(
                         group = item,
@@ -379,7 +386,10 @@ fun GroupPage(
                     modifier = Modifier.align(Alignment.BottomEnd)
                         .padding(16.dp)
                 ) {
-                    Text("+")
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Discover groups"
+                    )
                 }
             }
         }
@@ -480,20 +490,17 @@ private fun GroupRow(
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Box(modifier = Modifier
-            .size(56.dp)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .clickable {
-                if (groupChatEnabled) {
-                    onChatClicked(group.groupID)
-                }
-            },
-            contentAlignment = Alignment.Center
+        FilledTonalIconButton(
+            onClick = { onChatClicked(group.groupID) },
+            enabled = groupChatEnabled,
+            modifier = Modifier.size(56.dp),
+            shape = RoundedCornerShape(12.dp)
         ) {
-            Text("Chat")
+            Icon(
+                imageVector = Icons.Default.ChatBubbleOutline,
+                contentDescription = "Open chat for ${group.groupName}",
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }
@@ -532,6 +539,13 @@ private fun GroupChatPage(
     val sortedMessages = groupMessages.sortedBy { it.timestamp }
     var messageInput by rememberSaveable(group.groupID) {
         mutableStateOf("")
+    }
+    val messageError = if (
+        messageInput.isNotEmpty() && messageInput.isBlank()
+    ) {
+        "Message cannot contain only spaces."
+    } else {
+        null
     }
     var handledSentMessageID by rememberSaveable(group.groupID) {
         mutableStateOf(lastSentMessageID)
@@ -572,7 +586,10 @@ private fun GroupChatPage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
 
             Text(
@@ -627,22 +644,30 @@ private fun GroupChatPage(
                 },
                 shape = RoundedCornerShape(24.dp),
                 enabled = !isSending,
-                isError = sendError != null,
+                isError = messageError != null || sendError != null,
                 supportingText = {
-                    if (sendError != null) {
-                        Text(
-                            text = sendError,
-                            color = MaterialTheme.colorScheme.error
-                        )
+                    if (messageError != null) {
+                        Text(messageError)
+                    } else if (sendError != null) {
+                        Text(sendError)
                     }
                 }
             )
-
             Button(
-                onClick = { onSendMessage(messageInput) },
+                onClick = { onSendMessage(messageInput.trim()) },
                 enabled = messageInput.isNotBlank() && !isSending
             ) {
-                Text(if (isSending) "..." else "↑")
+                if (isSending) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Send message"
+                    )
+                }
             }
         }
     }
@@ -797,7 +822,10 @@ private fun DiscoverGroupsPage(
                         onClick = onBack,
                         modifier = Modifier.align(Alignment.CenterStart)
                     ) {
-                        Text("<")
+                        Icon(
+                            imageVector = Icons.Default.ChevronLeft,
+                            contentDescription = "Back"
+                        )
                     }
                     Text(
                         text = "Study group",
@@ -813,8 +841,17 @@ private fun DiscoverGroupsPage(
                         },
                         modifier = Modifier.align(Alignment.CenterEnd)
                     ) {
-                        Text(
-                            if (showSearch) "X" else "⌕"
+                        Icon(
+                            imageVector = if (showSearch) {
+                                Icons.Default.Close
+                            } else {
+                                Icons.Default.Search
+                            },
+                            contentDescription = if (showSearch) {
+                                "Close search"
+                            } else {
+                                "Search groups"
+                            }
                         )
                     }
                 }
@@ -833,7 +870,7 @@ private fun DiscoverGroupsPage(
                 }
 
                 val tabs = listOf("New", "Study time")
-                TabRow(
+                SecondaryTabRow(
                     selectedTabIndex = selectedTab
                 ) {
                     tabs.forEachIndexed { index, title ->
@@ -975,11 +1012,13 @@ private fun DiscoverGroupsPage(
 
             FloatingActionButton(
                 onClick = { showCreateGroup = true },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
+                modifier = Modifier.align(Alignment.BottomEnd)
                     .padding(16.dp)
             ) {
-                Text("+")
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Create group"
+                )
             }
         }
 
@@ -1055,7 +1094,9 @@ private fun DiscoverGroupCard(
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = group.description,
+                text = group.description.ifBlank {
+                    "No group description."
+                },
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
@@ -1104,6 +1145,27 @@ private fun CreateGroupPage(
     val dailyGoals = (1..10).toList()
     val capacity = (2..30).toList()
 
+    var groupNameEdited by rememberSaveable { mutableStateOf(false) }
+    val groupNameError = if (groupNameEdited && groupName.isBlank()) {
+        "Enter a group name."
+    } else {
+        null
+    }
+
+    var passwordEdited by rememberSaveable { mutableStateOf(false) }
+    val passwordError = if (passwordEdited && password.isBlank()) {
+        "Enter a group password."
+    } else {
+        null
+    }
+
+    var nicknameEdited by rememberSaveable { mutableStateOf(false) }
+    val nicknameError = if (nicknameEdited && groupNickname.isBlank()) {
+        "Enter a group nickname."
+    } else {
+        null
+    }
+
     Column(modifier = Modifier.fillMaxSize()
     ) {
         Box(modifier = Modifier
@@ -1119,7 +1181,10 @@ private fun CreateGroupPage(
             },
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = if (currentStep > 1) {
@@ -1147,12 +1212,21 @@ private fun CreateGroupPage(
                         Column {
                             TextField(
                                 value = groupName,
-                                onValueChange = { groupName = it },
+                                onValueChange = {
+                                    groupName = it
+                                    groupNameEdited = true
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = {
                                     Text("Enter group name")
                                 },
-                                singleLine = true
+                                singleLine = true,
+                                isError = groupNameError != null,
+                                supportingText = {
+                                    if (groupNameError != null) {
+                                        Text(groupNameError)
+                                    }
+                                }
                             )
                         }
                     }
@@ -1307,14 +1381,23 @@ private fun CreateGroupPage(
 
                                     TextField(
                                         value = password,
-                                        onValueChange = { password = it },
+                                        onValueChange = {
+                                            password = it
+                                            passwordEdited = true
+                                        },
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(16.dp),
                                         placeholder = {
                                             Text("Enter group password")
                                         },
-                                        singleLine = true
+                                        singleLine = true,
+                                        isError = passwordError != null,
+                                        supportingText = {
+                                            if (passwordError != null) {
+                                                Text(passwordError)
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -1351,13 +1434,21 @@ private fun CreateGroupPage(
                     ) {
                         TextField(
                             value = groupNickname,
-                            onValueChange = { groupNickname = it },
+                            onValueChange = {
+                                groupNickname = it
+                                nicknameEdited = true
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = {
-                                // take from username
                                 Text("Enter group nickname")
                             },
-                            singleLine = true
+                            singleLine = true,
+                            isError = nicknameError != null,
+                            supportingText = {
+                                if (nicknameError != null) {
+                                    Text(nicknameError)
+                                }
+                            }
                         )
                     }
 
@@ -1373,7 +1464,12 @@ private fun CreateGroupPage(
                     ) {
                         Box(contentAlignment = Alignment.Center
                         ) {
-                            Text("Person")
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -1457,9 +1553,11 @@ private fun CreateGroupDropdownRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = " >",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 DropdownMenu(expanded = expanded,
@@ -1560,7 +1658,10 @@ private fun GroupHomePage(
                 IconButton(onClick = onBack,
                     modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    Text("<")
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back"
+                    )
                 }
                 Text(
                     text = group.groupName,
@@ -1572,7 +1673,10 @@ private fun GroupHomePage(
                 },
                     modifier = Modifier.align(Alignment.CenterEnd)
                 ) {
-                    Text("⚙")
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "Group settings"
+                    )
                 }
             }
             Column(modifier = Modifier.fillMaxWidth()
@@ -1624,6 +1728,16 @@ private fun GroupHomePage(
                                 )
                             }
 
+                            if (members.isEmpty()) {
+                                Text(
+                                    text = "No member study records available.",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+
                             LazyVerticalGrid(columns = GridCells.Fixed(4),
                                 modifier = Modifier.fillMaxWidth()
                                     .heightIn(max = 300.dp),
@@ -1660,8 +1774,12 @@ private fun GroupHomePage(
                                                 modifier = Modifier.fillMaxSize(),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                // TODO: ADD ICON
-                                                Text("Icon")
+                                                Icon(
+                                                    imageVector = Icons.Default.Person,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(40.dp),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
                                             }
                                         }
                                         Text(
@@ -1734,7 +1852,13 @@ private fun GroupHomeNavigation(
                     onTabSelected(tab)
                 },
                 icon = {
-
+                    Icon(
+                        imageVector = when (tab) {
+                            "Home" -> Icons.Default.Home
+                            else -> Icons.Default.Leaderboard
+                        },
+                        contentDescription = null
+                    )
                 },
                 label = {
                     Text(
@@ -1809,9 +1933,12 @@ private fun GroupRankingsPage(
                         "Weekly" -> date.minusWeeks(1)
                         "Monthly" -> date.minusMonths(1)
                         else -> date.minusDays(1)
-                    }.toString()
-                }) {
-                    Text("<")
+                    }.toString() }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back"
+                    )
                 }
                 Text(
                     text = when (selectedPeriod) {
@@ -1843,12 +1970,15 @@ private fun GroupRankingsPage(
                         else -> date.plusDays(1)
                     }.toString()
                 }) {
-                    Text(">")
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = "Next period"
+                    )
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Box {
                     Row(modifier = Modifier
-                        .width(100.dp)
+                        .widthIn(min = 100.dp)
                         .background(
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             shape = RoundedCornerShape(8.dp)
@@ -1863,10 +1993,11 @@ private fun GroupRankingsPage(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            text = "v",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     DropdownMenu(expanded = expanded,
@@ -2074,6 +2205,7 @@ private fun GroupSettingsPage(
         ManageGroupMembersPage(
             members = members,
             currentUserID = currentUserID,
+            ownerID = group.ownerID,
             kickingMemberID = kickingMemberID,
             kickError = kickError,
             kickFeedback = kickFeedback,
@@ -2117,6 +2249,7 @@ private fun GroupSettingsPage(
     else if (showEditGroupDescription) {
         EditGroupTextPage(
             title = "Group description",
+            allowEmpty = true,
             initialValue = group.description,
             onBack = { showEditGroupDescription = false },
             onConfirm = { newDescription ->
@@ -2197,7 +2330,9 @@ private fun GroupSettingsPage(
             title = "Change capacity",
             label = "Capacity",
             initialValue = "${group.capacity} people",
-            options = (2..30).map { "$it people" },
+            options = (2..30)
+                .filter { it >= group.memberCount }
+                .map { "$it people" },
             onBack = { showChangeCapacity = false },
             onConfirm = { selectedCapacity ->
                 val capacity = selectedCapacity.substringBefore(" ").toInt()
@@ -2229,7 +2364,10 @@ private fun GroupSettingsPage(
                     IconButton(onClick = onBack,
                         modifier = Modifier.align(Alignment.CenterStart)
                     ) {
-                        Text("<")
+                        Icon(
+                            imageVector = Icons.Default.ChevronLeft,
+                            contentDescription = "Back"
+                        )
                     }
                     Text(
                         text = "Group settings",
@@ -2509,6 +2647,7 @@ private fun GroupSettingsPage(
 private fun ManageGroupMembersPage(
     members: List<GroupStudyRecord>,
     currentUserID: String,
+    ownerID: String,
     kickingMemberID: String?,
     kickError: String?,
     kickFeedback: String?,
@@ -2525,7 +2664,7 @@ private fun ManageGroupMembersPage(
     }
 
     val manageableMembers = members.filter {
-        it.memberID != currentUserID
+        it.memberID != currentUserID && it.memberID != ownerID
     }
 
     val requestRunning = kickingMemberID != null
@@ -2677,8 +2816,10 @@ private fun GroupSettingsRow(
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(
-            text = ">"
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -2757,11 +2898,16 @@ private fun ManageGroupMemberRow(
                         enabled = enabled,
                         onClick = onRequestRemove
                     ) {
-                        Text(
-                            text = "−",
-                            color = MaterialTheme.colorScheme.error,
-                            style =
-                                MaterialTheme.typography.headlineSmall
+                        Icon(
+                            imageVector = Icons.Default.RemoveCircleOutline,
+                            contentDescription = "Remove ${member.nickname}",
+                            tint = if (enabled) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(
+                                    alpha = 0.38f
+                                )
+                            }
                         )
                     }
                 }
@@ -2786,7 +2932,10 @@ private fun GroupChatSettingsPage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = "Group chat settings",
@@ -2851,13 +3000,14 @@ private fun GroupMemberDetailsSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // placeholder for study icon
                 Box(modifier = Modifier.size(80.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "Icon",
-                        style = MaterialTheme.typography.headlineLarge
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
@@ -3008,6 +3158,16 @@ private fun PrivateGroupPasswordDialog(
     onConfirm: (String) -> Unit
 ) {
     var enteredPassword by rememberSaveable(group.groupID) { mutableStateOf("") }
+    var passwordEdited by rememberSaveable(group.groupID) {
+        mutableStateOf(false)
+    }
+    val passwordError = if (
+        passwordEdited && enteredPassword.isBlank()
+    ) {
+        "Enter the group password."
+    } else {
+        null
+    }
 
     AlertDialog(onDismissRequest = onDismiss,
         title = { Text("Private group") },
@@ -3015,11 +3175,20 @@ private fun PrivateGroupPasswordDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextField(
                     value = enteredPassword,
-                    onValueChange = { enteredPassword = it },
+                    onValueChange = {
+                        enteredPassword = it
+                        passwordEdited = true
+                    },
                     enabled = !isJoining,
                     placeholder = { Text("Enter password") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    isError = passwordError != null,
+                    supportingText = {
+                        if (passwordError != null) {
+                            Text(passwordError)
+                        }
+                    }
                 )
 
                 if (errorMessage != null) {
@@ -3052,11 +3221,23 @@ private fun EditGroupTextPage(
     initialValue: String,
     onBack: () -> Unit,
     onConfirm: (String) -> Unit,
-    isPassword: Boolean = false
+    isPassword: Boolean = false,
+    allowEmpty: Boolean = false
 ) {
     var text by rememberSaveable(initialValue) { mutableStateOf(initialValue) }
+    var textEdited by rememberSaveable(initialValue) { mutableStateOf(false) }
+    val textError = if (textEdited && !allowEmpty && text.isBlank()) {
+        if (isPassword) {
+            "Enter a group password."
+        } else {
+            "Enter a group name."
+        }
+    } else {
+        null
+    }
+
     val hasChanged = text.trim() != initialValue.trim()
-    val canConfirm = hasChanged && text.isNotBlank()
+    val canConfirm = hasChanged && (allowEmpty || text.isNotBlank())
 
     Column(modifier = Modifier.fillMaxSize()
         .background(MaterialTheme.colorScheme.background)
@@ -3067,7 +3248,10 @@ private fun EditGroupTextPage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
 
             Text(
@@ -3094,9 +3278,18 @@ private fun EditGroupTextPage(
         ) {
             TextField(
                 value = text,
-                onValueChange = { text = it },
+                onValueChange = {
+                    text = it
+                    textEdited = true
+                },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = !isPassword
+                singleLine = !allowEmpty,
+                isError = textError != null,
+                supportingText = {
+                    if (textError != null) {
+                        Text(textError)
+                    }
+                }
             )
         }
     }
@@ -3117,9 +3310,21 @@ private fun ChangeJoinMethodPage(
             }
         )
     }
-
     var password by rememberSaveable(group.groupID) {
         mutableStateOf(group.password) }
+    var passwordEdited by rememberSaveable(group.groupID) {
+        mutableStateOf(false)
+    }
+    val passwordError = if (
+        selectedJoinMethod == "Join with password" &&
+        passwordEdited &&
+        password.isBlank()
+    ) {
+        "Enter a group password."
+    } else {
+        null
+    }
+
     val originalJoinMethod = if (group.password.isNotBlank()) {
         "Join with password"
     } else {
@@ -3128,7 +3333,6 @@ private fun ChangeJoinMethodPage(
 
     val hasChanged = selectedJoinMethod != originalJoinMethod ||
             (selectedJoinMethod == "Join with password" && password != group.password)
-
     val canConfirm = hasChanged &&
             (selectedJoinMethod == "Join now" || password.isNotBlank())
 
@@ -3142,7 +3346,10 @@ private fun ChangeJoinMethodPage(
                 onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
 
             Text(
@@ -3222,7 +3429,10 @@ private fun ChangeJoinMethodPage(
                         HorizontalDivider()
                         TextField(
                             value = password,
-                            onValueChange = { password = it },
+                            onValueChange = {
+                                password = it
+                                passwordEdited = true
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(16.dp),
@@ -3230,6 +3440,12 @@ private fun ChangeJoinMethodPage(
                                 Text("Enter group password")
                             },
                             singleLine = true,
+                            isError = passwordError != null,
+                            supportingText = {
+                                if (passwordError != null) {
+                                    Text(passwordError)
+                                }
+                            }
                         )
                     }
                 }
@@ -3285,7 +3501,10 @@ private fun GroupDropdownSettingsPage(
                 onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
 
             Text(
@@ -3333,6 +3552,17 @@ private fun GroupProfilePage(
 ) {
     var nickname by rememberSaveable(initialNickname) {
         mutableStateOf(initialNickname) }
+    var nicknameEdited by rememberSaveable(initialNickname) {
+        mutableStateOf(false)
+    }
+
+    val nicknameError = if (
+        nicknameEdited && nickname.isBlank()
+    ) {
+        "Enter a group nickname."
+    } else {
+        null
+    }
     val hasChanged = nickname.trim() != initialNickname.trim()
 
     Column(modifier = Modifier.fillMaxSize()
@@ -3344,7 +3574,10 @@ private fun GroupProfilePage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
 
             Text(
@@ -3370,10 +3603,19 @@ private fun GroupProfilePage(
             ) {
                 TextField(
                     value = nickname,
-                    onValueChange = { nickname = it },
+                    onValueChange = {
+                        nickname = it
+                        nicknameEdited = true
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text("Enter group nickname") },
-                    singleLine = true
+                    singleLine = true,
+                    isError = nicknameError != null,
+                    supportingText = {
+                        if (nicknameError != null) {
+                            Text(nicknameError)
+                        }
+                    }
                 )
             }
             Text(
@@ -3386,7 +3628,12 @@ private fun GroupProfilePage(
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("Person")
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -3422,7 +3669,10 @@ private fun GroupNotificationSettingsPage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = "Group notification settings",

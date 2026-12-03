@@ -42,9 +42,9 @@ import com.nyp.scaffoldingapp.ui.todo.ToDoPage
  */
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     PAGE1("Home", R.drawable.ic_home),
-    PAGE2("To-Do", R.drawable.ic_email),
-    PAGE3("Calendar", R.drawable.ic_list),
-    PAGE4("Groups", R.drawable.ic_star)
+    PAGE2("To-Do", R.drawable.ic_todo),
+    PAGE3("Calendar", R.drawable.ic_calendar),
+    PAGE4("Groups", R.drawable.ic_group)
 }
 
 

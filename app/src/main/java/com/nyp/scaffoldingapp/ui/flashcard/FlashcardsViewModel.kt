@@ -33,6 +33,7 @@ class FlashcardsViewModel : ViewModel() {
     }
 
     fun updateDeck(deckId: String, title: String, author: String) {
+        if (title.isBlank() || author.isBlank()) return
         _decks.value = _decks.value.map { deck ->
             if (deck.id == deckId) {
                 deck.copy(
@@ -46,7 +47,7 @@ class FlashcardsViewModel : ViewModel() {
     }
 
     fun deleteDeck(deckId: String) {
-        // Get the IDs of flashcards belonging to this deck
+        // get IDs of flashcards belonging to this deck
         val flashcardIds = _flashcards.value
             .filter { flashcard ->
                 flashcard.deckId == deckId
@@ -56,17 +57,17 @@ class FlashcardsViewModel : ViewModel() {
             }
             .toSet()
 
-        // Delete the deck
+        // delete the deck
         _decks.value = _decks.value.filter { deck ->
             deck.id != deckId
         }
 
-        // Delete its flashcards
+        // delete its flashcards
         _flashcards.value = _flashcards.value.filter { flashcard ->
             flashcard.deckId != deckId
         }
 
-        // Remove memorisation progress for deleted flashcards
+        // remove memorisation progress for deleted flashcards
         _memorisedCardIds.value -= flashcardIds
     }
 
@@ -82,6 +83,7 @@ class FlashcardsViewModel : ViewModel() {
     }
 
     fun updateFolder(folderId: String, name: String, author: String) {
+        if (name.isBlank() || author.isBlank()) return
         _folders.value = _folders.value.map { folder ->
             if (folder.id == folderId) {
                 folder.copy(
@@ -131,12 +133,12 @@ class FlashcardsViewModel : ViewModel() {
     }
 
     fun deleteFolder(folderId: String) {
-        // Remove the folder
+        // remove the folder
         _folders.value = _folders.value.filter { folder ->
             folder.id != folderId
         }
 
-        // Move its decks back to the main library
+        // move its decks back to the main library
         _decks.value = _decks.value.map { deck ->
             if (deck.folderId == folderId) {
                 deck.copy(folderId = null)

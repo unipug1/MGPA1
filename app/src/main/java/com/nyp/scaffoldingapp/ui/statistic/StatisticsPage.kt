@@ -28,6 +28,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 
 @Composable
 fun StatisticsPage(
@@ -192,7 +194,10 @@ fun StatisticsPage(
                 onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = "Statistics",
@@ -210,7 +215,12 @@ fun StatisticsPage(
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("Profile")
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(40.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             Column {
@@ -245,7 +255,10 @@ fun StatisticsPage(
                     selectedMonth = currentMonth.minusMonths(1).toString()
                 }
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Previous month"
+                )
             }
             Text(
                 text = currentMonth.format(monthFormatter),
@@ -257,7 +270,10 @@ fun StatisticsPage(
                     selectedMonth = currentMonth.plusMonths(1).toString()
                 }
             ) {
-                Text(">")
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = "Next month"
+                )
             }
         }
         Text(

@@ -41,6 +41,10 @@ import kotlin.math.abs
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.*
 
 @Composable
 fun FlashcardsPage(
@@ -190,7 +194,10 @@ fun FlashcardsPage(
                     },
                     modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    Text("<")
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back to flashcards"
+                    )
                 }
                 Text(
                     text = selectedFolder.name,
@@ -250,13 +257,13 @@ fun FlashcardsPage(
             Box(modifier = Modifier.fillMaxWidth()
                 .height(64.dp)
             ) {
-                TextButton(
+                IconButton(
                     onClick = onBack,
                     modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    Text(
-                        text = "<",
-                        style = MaterialTheme.typography.titleLarge
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back"
                     )
                 }
                 Text(
@@ -276,8 +283,16 @@ fun FlashcardsPage(
                     FilledTonalButton(
                         onClick = { newOptionsExpanded = true }
                     ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
                         Text(
-                            text = "+ New",
+                            text = "New",
                             style = MaterialTheme.typography.bodyLarge
                         )
                     }
@@ -339,9 +354,13 @@ fun FlashcardsPage(
                                 Text(folder.author)
                             }
                             Box {
-                                IconButton(onClick = { folderOptionsExpanded = true }
+                                IconButton(
+                                    onClick = { folderOptionsExpanded = true }
                                 ) {
-                                    Text("⋮")
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = "Folder options"
+                                    )
                                 }
                                 DropdownMenu(
                                     expanded = folderOptionsExpanded,
@@ -360,7 +379,6 @@ fun FlashcardsPage(
                                     DropdownMenuItem(
                                         text = { Text("Delete") },
                                         onClick = {
-                                            folderOptionsExpanded = false
                                             folderOptionsExpanded = false
                                             deletingFolderId = folder.id
                                         }
@@ -622,7 +640,7 @@ fun FlashcardsPage(
                         val deckId = movingDeckId
                         val folderId = selectedMoveFolderId
 
-                        if (deckId != null && folderId != null) {
+                        if (deckId != null) {
                             viewModel.moveDeckToFolder(
                                 deckId = deckId,
                                 folderId = folderId
@@ -632,8 +650,7 @@ fun FlashcardsPage(
                         movingDeckId = null
                         selectedMoveFolderId = null
                     },
-                    enabled = selectedMoveFolderId != null &&
-                            selectedMoveFolderId != movingDeck.folderId
+                    enabled = selectedMoveFolderId != movingDeck.folderId
                 ) {
                     Text("OK")
                 }
@@ -698,7 +715,10 @@ private fun DeckRow(
                         deckOptionsExpanded = true
                     }
                 ) {
-                    Text("⋮")
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "Deck options"
+                    )
                 }
 
                 DropdownMenu(
@@ -749,6 +769,25 @@ private fun AddFolderDialog(
     var author by rememberSaveable(editingFolder?.id) {
         mutableStateOf(editingFolder?.author ?: "")
     }
+    var nameEdited by rememberSaveable(editingFolder?.id) {
+        mutableStateOf(false)
+    }
+
+    var authorEdited by rememberSaveable(editingFolder?.id) {
+        mutableStateOf(false)
+    }
+
+    val nameError = if (nameEdited && name.isBlank()) {
+        "Enter a folder name."
+    } else {
+        null
+    }
+
+    val authorError = if (authorEdited && author.isBlank()) {
+        "Enter an author name."
+    } else {
+        null
+    }
     var selectedDeckIds by rememberSaveable(editingFolder?.id) {
         mutableStateOf(
             if (editingFolder != null) {
@@ -783,9 +822,12 @@ private fun AddFolderDialog(
                 Row(modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text("✕",
-                            style = MaterialTheme.typography.titleLarge
+                    IconButton(
+                        onClick = onDismiss
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close"
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -798,7 +840,7 @@ private fun AddFolderDialog(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Spacer(Modifier.weight(1f))
-                    TextButton(
+                    IconButton(
                         onClick = {
                             onSave(
                                 name.trim(),
@@ -808,28 +850,46 @@ private fun AddFolderDialog(
                         },
                         enabled = name.isNotBlank() && author.isNotBlank()
                     ) {
-                        Text(
-                            "✓",
-                            style = MaterialTheme.typography.titleLarge
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Save folder"
                         )
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 TextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = {
+                        name = it
+                        nameEdited = true
+                    },
                     placeholder = { Text("Enter folder name") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    isError = nameError != null,
+                    supportingText = {
+                        if (nameError != null) {
+                            Text(nameError)
+                        }
+                    }
                 )
                 TextField(
                     value = author,
-                    onValueChange = { author = it },
+                    onValueChange = {
+                        author = it
+                        authorEdited = true
+                    },
                     placeholder = { Text("Author") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    isError = authorError != null,
+                    supportingText = {
+                        if (authorError != null) {
+                            Text(authorError)
+                        }
+                    }
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -891,6 +951,25 @@ private fun AddDeckDialog(
     var author by rememberSaveable(editingDeck?.id) {
         mutableStateOf(editingDeck?.author ?: "")
     }
+    var titleEdited by rememberSaveable(editingDeck?.id) {
+        mutableStateOf(false)
+    }
+
+    var authorEdited by rememberSaveable(editingDeck?.id) {
+        mutableStateOf(false)
+    }
+
+    val titleError = if (titleEdited && title.isBlank()) {
+        "Enter a deck title."
+    } else {
+        null
+    }
+
+    val authorError = if (authorEdited && author.isBlank()) {
+        "Enter an author name."
+    } else {
+        null
+    }
 
     Dialog(onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -912,9 +991,12 @@ private fun AddDeckDialog(
                 Row(modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text("✕",
-                            style = MaterialTheme.typography.titleLarge
+                    IconButton(
+                        onClick = onDismiss
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close"
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -927,34 +1009,52 @@ private fun AddDeckDialog(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Spacer(Modifier.weight(1f))
-                    TextButton(
+                    IconButton(
                         onClick = {
                             onSave(title.trim(), author.trim())
                         },
                         enabled = title.isNotBlank() && author.isNotBlank()
                     ) {
-                        Text(
-                            "✓",
-                            style = MaterialTheme.typography.titleLarge
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Save folder"
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 TextField(
                     value = title,
-                    onValueChange = { title = it },
-                    placeholder = { Text("title") },
+                    onValueChange = {
+                        title = it
+                        titleEdited = true
+                    },
+                    placeholder = { Text("Title") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    isError = titleError != null,
+                    supportingText = {
+                        if (titleError != null) {
+                            Text(titleError)
+                        }
+                    }
                 )
                 TextField(
                     value = author,
-                    onValueChange = { author = it },
+                    onValueChange = {
+                        author = it
+                        authorEdited = true
+                    },
                     placeholder = { Text("Author") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    isError = authorError != null,
+                    supportingText = {
+                        if (authorError != null) {
+                            Text(authorError)
+                        }
+                    }
                 )
             }
         }
@@ -1004,7 +1104,10 @@ private fun DeckDetailPage(
                 IconButton(onClick = onBack,
                     modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    Text("<")
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back"
+                    )
                 }
                 Text(
                     text = deck.title,
@@ -1095,7 +1198,10 @@ private fun DeckDetailPage(
             modifier = Modifier.align(Alignment.BottomEnd)
                 .padding(16.dp)
         ) {
-            Text("+")
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "Add flashcard"
+            )
         }
     }
 }
@@ -1123,8 +1229,35 @@ private fun CardEditorPage(
     var answer by rememberSaveable(editingFlashcard?.id) {
         mutableStateOf(editingFlashcard?.answer ?: "")
     }
-    val canSave = question.isNotBlank() && answer.isNotBlank() &&
-            (selectedCardType != CardType.FILL_IN_BLANK || question.contains("____"))
+
+    var questionEdited by rememberSaveable(editingFlashcard?.id) {
+        mutableStateOf(false)
+    }
+    var answerEdited by rememberSaveable(editingFlashcard?.id) {
+        mutableStateOf(false)
+    }
+
+    val questionError = if (questionEdited && question.isBlank()) {
+        when (selectedCardType) {
+            CardType.WORD -> "Enter a word."
+            CardType.QUESTION_ANSWER -> "Enter a question."
+            CardType.TRUE_FALSE -> "Enter a statement."
+            CardType.FILL_IN_BLANK -> "Enter a sentence."
+        }
+    } else {
+        null
+    }
+    val answerError = if (answerEdited && answer.isBlank()) {
+        when (selectedCardType) {
+            CardType.WORD -> "Enter the meaning."
+            CardType.QUESTION_ANSWER -> "Enter an answer."
+            CardType.TRUE_FALSE -> "Select True or False."
+            CardType.FILL_IN_BLANK -> "Enter the missing word or phrase."
+        }
+    } else {
+        null
+    }
+    val canSave = question.isNotBlank() && answer.isNotBlank()
 
     Column(modifier = Modifier.fillMaxSize()
     ) {
@@ -1134,7 +1267,10 @@ private fun CardEditorPage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = if (editingFlashcard == null) "Add card" else "Edit card",
@@ -1151,12 +1287,13 @@ private fun CardEditorPage(
             ) {
                 Box {
                     TextButton(
-                        onClick = {
-                            cardTypeExpanded = true
-                        }
+                        onClick = { cardTypeExpanded = true }
                     ) {
                         Text(cardTypeLabel)
-                        Text(" ▼")
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = null
+                        )
                     }
                     DropdownMenu(
                         expanded = cardTypeExpanded,
@@ -1171,6 +1308,8 @@ private fun CardEditorPage(
                                 cardTypeExpanded = false
                                 question = ""
                                 answer = ""
+                                questionEdited = false
+                                answerEdited = false
                             }
                         )
                         DropdownMenuItem(
@@ -1180,6 +1319,8 @@ private fun CardEditorPage(
                                 cardTypeExpanded = false
                                 question = ""
                                 answer = ""
+                                questionEdited = false
+                                answerEdited = false
                             }
                         )
                         DropdownMenuItem(
@@ -1189,6 +1330,8 @@ private fun CardEditorPage(
                                 cardTypeExpanded = false
                                 question = ""
                                 answer = ""
+                                questionEdited = false
+                                answerEdited = false
                             }
                         )
                         DropdownMenuItem(
@@ -1198,6 +1341,8 @@ private fun CardEditorPage(
                                 cardTypeExpanded = false
                                 question = ""
                                 answer = ""
+                                questionEdited = false
+                                answerEdited = false
                             }
                         )
                     }
@@ -1206,44 +1351,90 @@ private fun CardEditorPage(
                     CardType.WORD -> {
                         TextField(
                             value = question,
-                            onValueChange = { question = it },
+                            onValueChange = {
+                                question = it
+                                questionEdited = true
+                            },
                             placeholder = { Text("Word") },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            isError = questionError != null,
+                            supportingText = {
+                                if (questionError != null) {
+                                    Text(questionError)
+                                }
+                            }
                         )
                         Spacer(Modifier.height(12.dp))
                         TextField(
                             value = answer,
-                            onValueChange = { answer = it },
+                            onValueChange = {
+                                answer = it
+                                answerEdited = true
+                            },
                             placeholder = { Text("Meaning") },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            isError = answerError != null,
+                            supportingText = {
+                                if (answerError != null) {
+                                    Text(answerError)
+                                }
+                            }
                         )
                     }
 
                     CardType.QUESTION_ANSWER -> {
                         TextField(
                             value = question,
-                            onValueChange = { question = it },
+                            onValueChange = {
+                                question = it
+                                questionEdited = true
+                            },
                             placeholder = { Text("Question") },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            isError = questionError != null,
+                            supportingText = {
+                                if (questionError != null) {
+                                    Text(questionError)
+                                }
+                            }
                         )
                         Spacer(Modifier.height(12.dp))
                         TextField(
                             value = answer,
-                            onValueChange = { answer = it },
+                            onValueChange = {
+                                answer = it
+                                answerEdited = true
+                            },
                             placeholder = { Text("Answer") },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            isError = answerError != null,
+                            supportingText = {
+                                if (answerError != null) {
+                                    Text(answerError)
+                                }
+                            }
                         )
                     }
 
                     CardType.TRUE_FALSE -> {
                         TextField(
                             value = question,
-                            onValueChange = { question = it },
+                            onValueChange = {
+                                question = it
+                                questionEdited = true
+                            },
                             placeholder = { Text("Enter a statement") },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            isError = questionError != null,
+                            supportingText = {
+                                if (questionError != null) {
+                                    Text(questionError)
+                                }
+                            }
                         )
                         Spacer(Modifier.height(12.dp))
-                        Row(modifier = Modifier.fillMaxWidth(),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             FilterChip(
@@ -1259,22 +1450,51 @@ private fun CardEditorPage(
                                 modifier = Modifier.weight(1f)
                             )
                         }
+                        if (answer.isBlank()) {
+                            Text(
+                                text = "Select True or False.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
 
                     CardType.FILL_IN_BLANK -> {
                         TextField(
                             value = question,
-                            onValueChange = { question = it },
-                            placeholder = { Text("Enter a sentence using ____ for the blank") },
+                            onValueChange = {
+                                question = it
+                                questionEdited = true
+                            },
+                            placeholder = {
+                                Text("Enter a sentence with a blank to fill in")
+                            },
                             modifier = Modifier.fillMaxWidth(),
-                            minLines = 3
+                            minLines = 3,
+                            isError = questionError != null,
+                            supportingText = {
+                                if (questionError != null) {
+                                    Text(questionError)
+                                }
+                            }
                         )
                         Spacer(Modifier.height(12.dp))
                         TextField(
                             value = answer,
-                            onValueChange = { answer = it },
-                            placeholder = { Text("Enter the missing word or phrase") },
-                            modifier = Modifier.fillMaxWidth()
+                            onValueChange = {
+                                answer = it
+                                answerEdited = true
+                            },
+                            placeholder = {
+                                Text("Enter the missing word or phrase")
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            isError = answerError != null,
+                            supportingText = {
+                                if (answerError != null) {
+                                    Text(answerError)
+                                }
+                            }
                         )
                     }
                 }
@@ -1292,6 +1512,8 @@ private fun CardEditorPage(
                     )
                     question = ""
                     answer = ""
+                    questionEdited = false
+                    answerEdited = false
                 } else {
                     viewModel.updateFlashcard(
                         flashcardId = editingFlashcard.id,
@@ -1346,7 +1568,10 @@ private fun FlashcardRow(
                     IconButton(
                         onClick = { optionsExpanded = true }
                     ) {
-                        Text("⋮")
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Flashcard options"
+                        )
                     }
                     DropdownMenu(
                         expanded = optionsExpanded,
@@ -1417,6 +1642,13 @@ private fun MemoriseSetupDialog(
                         onClick = { unmemorisedOnly = false }
                     )
                     Text("All cards")
+                }
+                if (unmemorisedOnly && unmemorisedCardCount == 0) {
+                    Text(
+                        text = "All cards have been memorised. Select All cards to practise again.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(
@@ -1593,7 +1825,10 @@ private fun MemorisePage(
                 onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = "$currentCardIndex/$cardCount",
@@ -1607,20 +1842,40 @@ private fun MemorisePage(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "✓ $knownCount",
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleMedium
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Known cards",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "$knownCount",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
             Text(
                 text = if (showHelp) "Help" else cardTypeLabel,
                 style = MaterialTheme.typography.titleMedium
             )
-            Text(
-                text = "$unknownCount ?",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.titleMedium
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "$unknownCount",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                    contentDescription = "Unknown cards",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
         }
         if (showResults) {
             MemoriseResultsCard(
@@ -1736,12 +1991,18 @@ private fun MemorisePage(
             }
 
             TextButton(
-                onClick = {
-                    undoSwipe()
-                },
+                onClick = { undoSwipe() },
                 enabled = swipeHistory.isNotEmpty() && !isAnimating
             ) {
-                Text("↶ Undo")
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Undo,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Text("Undo")
             }
         }
     }

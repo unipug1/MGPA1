@@ -187,6 +187,7 @@ class GroupViewModel : ViewModel() {
 
         if (!group.isOwnedByMe) return
         if (memberID == currentUserID) return
+        if (memberID == group.ownerID) return
 
         val memberExists = _studyRecords.value.any {
             it.groupID == groupID && it.memberID == memberID
@@ -207,9 +208,29 @@ class GroupViewModel : ViewModel() {
                 val latest = _uiState.value as? GroupUIState.Success
 
                 if (latest != null) {
+                    // remove member's study records
+                    _studyRecords.value = _studyRecords.value.filterNot {
+                        it.groupID == groupID && it.memberID == memberID
+                    }
+                    // remove member's studying status
+                    _memberStatuses.value = _memberStatuses.value.filterNot {
+                        it.groupID == groupID && it.memberID == memberID
+                    }
+                    // update group member count
+                    val updatedGroups = latest.groups.map { group ->
+                        if (group.groupID == groupID) {
+                            group.copy(
+                                memberCount = (group.memberCount - 1).coerceAtLeast(0)
+                            )
+                        } else {
+                            group
+                        }
+                    }
+
                     _uiState.value = latest.copy(
+                        groups = updatedGroups,
                         kickingMemberID = null,
-                        kickFeedback = "Kick request approved"
+                        kickFeedback = "Member removed successfully"
                     )
                 }
             } catch (e: CancellationException) {
@@ -258,12 +279,14 @@ class GroupViewModel : ViewModel() {
 
     private val _memberStatuses = MutableStateFlow<List<GroupMemberStatus>>(emptyList())
 
-    val memberStatuses = _memberStatuses.asStateFlow()
+    private val _groupNicknames = MutableStateFlow<Map<String, String>>(emptyMap())
 
     val notifications = _notifications.asStateFlow() // read only
     val messages = _messages.asStateFlow() // read only
     val studyRecords = _studyRecords.asStateFlow() // read only
     val groupChatEnabled = _groupChatEnabled.asStateFlow() // read only
+    val memberStatuses = _memberStatuses.asStateFlow() // read only
+    val groupNicknames = _groupNicknames.asStateFlow() // read only
 
     fun clearNotifications() {
         _notifications.value = emptyList()
@@ -576,7 +599,11 @@ class GroupViewModel : ViewModel() {
 
         if (trimmed.isBlank()) return
 
-        val group = state.groups.firstOrNull { it.groupID == groupID } ?: return
+        val group = state.groups.firstOrNull {
+            it.groupID == groupID
+        } ?: return
+
+        _groupNicknames.value += (groupID to trimmed)
 
         _studyRecords.value = _studyRecords.value.map { record ->
             if (record.groupID == groupID && record.memberID == currentUserID) {
