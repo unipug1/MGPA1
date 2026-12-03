@@ -721,7 +721,6 @@ private fun DiscoverGroupsPage(
     var filterByPublic by rememberSaveable { mutableStateOf(false) }
 
     var showCreateGroup by rememberSaveable { mutableStateOf(false) }
-
     var pendingCreatedGroupID by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(myGroups, pendingCreatedGroupID) {
@@ -761,6 +760,11 @@ private fun DiscoverGroupsPage(
 
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+
+    BackHandler(enabled = showSearch && !showCreateGroup) {
+        showSearch = false
+        searchQuery = ""
+    }
 
     if (showCreateGroup) {
         DisposableEffect(Unit) {
@@ -1086,6 +1090,13 @@ private fun CreateGroupPage(
 
     // 1 - group details, 2 - join method, 3 - group profile
     var currentStep by rememberSaveable { mutableIntStateOf(1) }
+    BackHandler {
+        if (currentStep > 1) {
+            currentStep--
+        } else {
+            onBack()
+        }
+    }
 
     val categories = listOf(
         "Secondary", "JC Year 1", "JC Year 2", "Poly & ITE"
@@ -1507,10 +1518,8 @@ private fun GroupHomePage(
     val members = studyRecords.filter { it.groupID == group.groupID }.distinctBy { it.memberID }
     val selectedMember = members.firstOrNull { it.memberID == selectedMemberID }
 
-    DisposableEffect(group.groupID) {
-        onDispose {
-            onCancelKick()
-        }
+    BackHandler(enabled = selectedTab == "Rankings" && !showGroupSettings) {
+        selectedTab = "Home"
     }
     DisposableEffect(group.groupID) {
         onDispose {
@@ -2042,6 +2051,23 @@ private fun GroupSettingsPage(
     var showLeaveGroupDialog by rememberSaveable { mutableStateOf(false) }
     var showManageMembers by rememberSaveable(group.groupID) {
         mutableStateOf(false)
+    }
+
+    BackHandler {
+        when {
+            showManageMembers -> showManageMembers = false
+            showNotificationSettings -> showNotificationSettings = false
+            showGroupProfile -> showGroupProfile = false
+            showEditGroupName -> showEditGroupName = false
+            showEditGroupDescription -> showEditGroupDescription = false
+            showChangeJoinMethod -> showChangeJoinMethod = false
+            showEditPassword -> showEditPassword = false
+            showChangeCategory -> showChangeCategory = false
+            showChangeDailyGoal -> showChangeDailyGoal = false
+            showChangeCapacity -> showChangeCapacity = false
+            showChatSettings -> showChatSettings = false
+            else -> onBack()
+        }
     }
 
     if (showManageMembers && isGroupLeader) {
