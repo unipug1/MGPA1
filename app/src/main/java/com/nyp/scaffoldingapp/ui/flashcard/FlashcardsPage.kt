@@ -46,7 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 fun FlashcardsPage(
     modifier: Modifier = Modifier,
     viewModel: FlashcardsViewModel,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit
 ) {
     val decks by viewModel.decks.collectAsState()
     val folders by viewModel.folders.collectAsState()
@@ -149,7 +149,10 @@ fun FlashcardsPage(
                 deck = selectedDeck,
                 viewModel = viewModel,
                 editingFlashcard = editingFlashcard,
-                onBack = { showCardEditor = false }
+                onBack = {
+                    showCardEditor = false
+                    editingFlashcardId = null
+                }
             )
         } else {
             DeckDetailPage(
@@ -1813,5 +1816,11 @@ private fun MemoriseResultsCard(
 @Preview
 @Composable
 private fun MockFlashcardsPagePreview() {
-    MaterialTheme { FlashcardsPage(Modifier, FlashcardsViewModel()) }
+    MaterialTheme {
+        FlashcardsPage(
+            Modifier,
+            FlashcardsViewModel(),
+            onBack = {}
+        )
+    }
 }
