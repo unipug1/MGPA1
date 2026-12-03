@@ -126,9 +126,8 @@ fun GroupPage(
     val apiStudyRecords by viewModel.studyRecords.collectAsState()
     val groupChatEnabledByGroup by viewModel.groupChatEnabled.collectAsState()
     val memberStatuses by viewModel.memberStatuses.collectAsState()
+    val groupNicknames by viewModel.groupNicknames.collectAsState()
 
-    var myGroupNicknames by rememberSaveable {
-        mutableStateOf<Map<String, String>>(emptyMap()) }
     val newStudyRecords = if (
         myStudyDay.isNotBlank() && myNewStudySeconds > 0L
     ) {
@@ -139,7 +138,7 @@ fun GroupPage(
             GroupStudyRecord(
                 groupID = group.groupID,
                 memberID = currentUserID,
-                nickname = myGroupNicknames[group.groupID]
+                nickname = groupNicknames[group.groupID]
                     ?: myRecord?.nickname
                     ?: if (group.isOwnedByMe) {
                         group.ownerName
@@ -221,8 +220,7 @@ fun GroupPage(
                 onUpdateGroup = { updatedGroup ->
                     viewModel.updateGroup(updatedGroup)
                 },
-                myGroupNickname =
-                    myGroupNicknames[selectedHomeGroup.groupID]
+                myGroupNickname = groupNicknames[selectedHomeGroup.groupID]
                         ?: studyRecords.firstOrNull {
                             it.groupID == selectedHomeGroup.groupID &&
                                     it.memberID == currentUserID
@@ -233,18 +231,11 @@ fun GroupPage(
                             ""
                         },
                 onMyGroupNicknameChange = { newNickname ->
-                    val trimmed = newNickname.trim()
-
-                    if (trimmed.isNotBlank()) {
-                        myGroupNicknames = myGroupNicknames +
-                                (selectedHomeGroup.groupID to trimmed)
-
-                        viewModel.updateNickname(
-                            groupID = selectedHomeGroup.groupID,
-                            currentUserID = currentUserID,
-                            nickname = trimmed
-                        )
-                    }
+                    viewModel.updateNickname(
+                        groupID = selectedHomeGroup.groupID,
+                        currentUserID = currentUserID,
+                        nickname = newNickname
+                    )
                 },
                 notificationPreferences =
                     notificationPreferencesByGroup[selectedHomeGroup.groupID] ?: GroupNotificationPreferences(),
@@ -858,7 +849,7 @@ private fun DiscoverGroupsPage(
                 }
 
                 val tabs = listOf("New", "Study time")
-                TabRow(
+                SecondaryTabRow(
                     selectedTabIndex = selectedTab
                 ) {
                     tabs.forEachIndexed { index, title ->
