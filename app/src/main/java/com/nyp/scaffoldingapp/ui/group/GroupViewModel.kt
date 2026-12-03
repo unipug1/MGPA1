@@ -207,9 +207,29 @@ class GroupViewModel : ViewModel() {
                 val latest = _uiState.value as? GroupUIState.Success
 
                 if (latest != null) {
+                    // remove member's study records
+                    _studyRecords.value = _studyRecords.value.filterNot {
+                        it.groupID == groupID && it.memberID == memberID
+                    }
+                    // remove member's studying status
+                    _memberStatuses.value = _memberStatuses.value.filterNot {
+                        it.groupID == groupID && it.memberID == memberID
+                    }
+                    // update group member count
+                    val updatedGroups = latest.groups.map { group ->
+                        if (group.groupID == groupID) {
+                            group.copy(
+                                memberCount = (group.memberCount - 1).coerceAtLeast(0)
+                            )
+                        } else {
+                            group
+                        }
+                    }
+
                     _uiState.value = latest.copy(
+                        groups = updatedGroups,
                         kickingMemberID = null,
-                        kickFeedback = "Kick request approved"
+                        kickFeedback = "Member removed successfully"
                     )
                 }
             } catch (e: CancellationException) {
