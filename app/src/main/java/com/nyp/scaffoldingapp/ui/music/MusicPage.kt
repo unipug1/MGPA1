@@ -2,6 +2,17 @@ package com.nyp.scaffoldingapp.ui.music
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +78,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import com.nyp.scaffoldingapp.R
+import com.nyp.scaffoldingapp.ui.calendar.CalendarEventDisplay
+import com.nyp.scaffoldingapp.ui.todo.TimeFormat
 import kotlinx.coroutines.delay
 
 object MusicList{
@@ -173,12 +186,18 @@ fun BrowseMusic(viewModel: MusicViewModel, player : ExoPlayer, context : Context
 
     var sortedSongs = remember { mutableStateOf(listOf<Song>()) }
 
-    Scaffold(modifier = modifier,
+    var pageMove by rememberSaveable() { mutableStateOf(1) }
+
+
+    Scaffold(
+        modifier = modifier,
         topBar = {
             Column() {
                 sortedSongs.value = MusicSearchBar(MusicList.musicList.toMutableList())
                 Row() {
-                    IconButton(onClick = { pageIndex-- }) {
+                    IconButton(onClick = { pageIndex--
+                        pageMove = -1
+                    }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                             contentDescription = "Back",
@@ -187,7 +206,9 @@ fun BrowseMusic(viewModel: MusicViewModel, player : ExoPlayer, context : Context
                     }
                     Spacer(Modifier.weight(1f))
                     IconButton(
-                        onClick = { pageIndex++ }
+                        onClick = { pageIndex++
+                            pageMove = 1
+                        }
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -199,40 +220,66 @@ fun BrowseMusic(viewModel: MusicViewModel, player : ExoPlayer, context : Context
             }
         }
     ) { paddingValues ->
-        Column(Modifier.padding(paddingValues)) {
-            pageIndex =
-                Math.clamp(pageIndex.toLong(), 0, (sortedSongs.value.size / 3).toInt())
+        AnimatedContent(
+            targetState = pageIndex,
+            transitionSpec = {
+                if (pageMove == 1) {
+                    slideInHorizontally(
+                        animationSpec = tween(300),
+                        initialOffsetX = { it }
+                    ) togetherWith slideOutHorizontally(
+                        animationSpec = tween(300),
+                        targetOffsetX = { -it }
+                    )
+                } else {
+                    slideInHorizontally(
+                        animationSpec = tween(300),
+                        initialOffsetX = { -it }
+                    ) togetherWith slideOutHorizontally(
+                        animationSpec = tween(300),
+                        targetOffsetX = { it }
+                    )
+                }
+            },
+            label = "MusicPageTransition"
+        ) { currentPage ->
 
-            for (i in 1..pageItems) {
-                val musicIndex = pageIndex * pageItems + i - 1
-                if (musicIndex < sortedSongs.value.size && musicIndex >= 0) {
-                    val music = sortedSongs.value[musicIndex]
-                    Button(
-                        onClick = {
-                            LoadSong(viewModel, context, player, music)
-                            viewModel.AddToMusicList(music)
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent)
-                    ) {
-                        Row(Modifier.fillMaxWidth()) {
-                            Image(
-                                painter = painterResource(music.imgID),
-                                contentDescription = "Music Icon",
-                                modifier = Modifier
-                                    .height(80.dp)
-                                    .padding(5.dp)
-                            )
-                            Text(
-                                music.name,
-                                color = Color.Black,
-                                modifier = Modifier.padding(5.dp)
-                            )
+            Column(Modifier.padding(paddingValues)) {
+                pageIndex =
+                    Math.clamp(pageIndex.toLong(), 0, (sortedSongs.value.size / 3).toInt())
+
+                for (i in 1..pageItems) {
+                    val musicIndex = currentPage * pageItems + i - 1
+                    if (musicIndex < sortedSongs.value.size && musicIndex >= 0) {
+                        val music = sortedSongs.value[musicIndex]
+                        Button(
+                            onClick = {
+                                LoadSong(viewModel, context, player, music)
+                                viewModel.AddToMusicList(music)
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent)
+                        ) {
+                            Row(Modifier.fillMaxWidth()) {
+                                Image(
+                                    painter = painterResource(music.imgID),
+                                    contentDescription = "Music Icon",
+                                    modifier = Modifier
+                                        .height(80.dp)
+                                        .padding(5.dp)
+                                )
+                                Text(
+                                    music.name,
+                                    color = Color.Black,
+                                    modifier = Modifier.padding(5.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
+
 }
 
 @Composable
@@ -563,27 +610,6 @@ fun DisplayMusicPlaylists(viewModel: MusicViewModel, context : Context, player :
                             }
                         }
                     }
-//                    items(playlist.list.songs) { song ->
-//                        Row(Modifier.fillMaxWidth()) {
-//                            Button(
-//                                onClick = {
-//                                    onPlay(song)
-//                                },
-//                                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent)
-//                            ) {
-//                                Image(
-//                                    painter = painterResource(song.imgID),
-//                                    contentDescription = "Music Icon",
-//                                    modifier = Modifier.height(80.dp).padding(5.dp)
-//                                )
-//                                Text(
-//                                    song.name,
-//                                    color = Color.Black,
-//                                    modifier = Modifier.padding(5.dp)
-//                                )
-//                            }
-//                        }
-//                    }
                 }
             }
         }
@@ -651,8 +677,11 @@ fun DisplayMusicList(viewModel: MusicViewModel, context : Context, player : ExoP
             }
         }
     ) { paddingValues ->
-        if (selectedMusicPage == MusicSelectionPage.BROWSE)
+
+        if (selectedMusicPage == MusicSelectionPage.BROWSE) {
+
             BrowseMusic(viewModel, player, context, {}, Modifier.padding(paddingValues))
+        }
         else
             DisplayMusicPlaylists(viewModel, context, player, Modifier.padding(paddingValues),
                 { music ->
@@ -690,18 +719,18 @@ fun MusicPlayer(song : Song, player : ExoPlayer, onPrev : () -> Unit, onNext : (
     var isPlaying by rememberSaveable() { mutableStateOf(false) }
     var expandDetails by rememberSaveable() { mutableStateOf(false) }
 
-    if (expandDetails)
-        SongDetailsPage(song, player, onPrev, onNext, {expandDetails = false}, isPlaying,
-            {
-                player.pause()
-                isPlaying = false
-            },
-            {
-                player.play()
-                isPlaying = true
-            },
-            viewModel)
-    else{
+    SongDetailsPage(song, player, onPrev, onNext, {expandDetails = false}, isPlaying,
+        {
+            player.pause()
+            isPlaying = false
+        },
+        {
+            player.play()
+            isPlaying = true
+        },
+        expandDetails,
+        viewModel)
+    if (!expandDetails){
         Row(Modifier
             .fillMaxWidth()
             .height(100.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -743,6 +772,7 @@ fun MusicPlayer(song : Song, player : ExoPlayer, onPrev : () -> Unit, onNext : (
             }
         }
     }
+
 }
 
 @Composable
@@ -754,17 +784,39 @@ fun SongDetailsPage(song : Song,
                     isPlaying : Boolean,
                     onPause : ()->Unit,
                     onPlay : ()->Unit,
+                    isOpen : Boolean,
                     viewModel: MusicViewModel
-){
+) {
     var duration by remember { mutableLongStateOf(0L) }
     var position by remember { mutableLongStateOf(0L) }
     var addToPlayListScreen by rememberSaveable() { mutableStateOf(false) }
 
+    var dialogVisible by remember {
+        mutableStateOf(false)
+    }
+    val dialogState = remember {
+        MutableTransitionState(false)
+    }
+
+
+    LaunchedEffect(isOpen) {
+        if (isOpen) {
+            dialogState.targetState = true
+        } else {
+            dialogState.targetState = false
+        }
+    }
     LaunchedEffect(player, isPlaying) {
         while (isPlaying) {
             position = player.currentPosition
             duration = player.duration.coerceAtLeast(0L)
             delay(500)
+        }
+    }
+
+    LaunchedEffect(dialogState.currentState, dialogState.targetState) {
+        if (!dialogState.currentState && !dialogState.targetState) {
+            onDismiss()
         }
     }
 
@@ -775,116 +827,151 @@ fun SongDetailsPage(song : Song,
             onDismiss()
         }
     }
-
-    Dialog(
-        onDismissRequest = { onDismiss() },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth(0.95f)
-                .fillMaxHeight(0.95f),
-            shape = RoundedCornerShape(20.dp)
-        ) {
-            Scaffold(topBar = {
-                Row(Modifier
-                    .fillMaxWidth()
-                    .padding(5.dp)){
-                    IconButton(
-                        onClick = { onDismiss() }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = "Back",
-                            tint = Color.Black
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Button(onClick = { addToPlayListScreen = true}){
-                        Text("Save To Playlist")
-                    }
-
-                }
-
-            }) { paddingValues ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(paddingValues),
-                    horizontalAlignment = Alignment.CenterHorizontally
+        if (isOpen || dialogState.currentState || dialogState.isIdle.not()) {
+            Dialog(
+                onDismissRequest = { onDismiss() },
+                properties = DialogProperties(
+                    usePlatformDefaultWidth = false
+                )
+            ) {
+                AnimatedVisibility(
+                    visibleState = dialogState,
+                    enter = scaleIn(
+                        initialScale = 0.2f,
+                        animationSpec = tween(300)
+                    ) + fadeIn(tween(300)),
+                    exit = scaleOut(
+                        targetScale = 0.2f,
+                        animationSpec = tween(200)
+                    ) + fadeOut(tween(200))
                 ) {
-                    Image(
-                        painterResource(song.imgID),
-                        contentDescription = "Song Image",
+                    Card(
                         modifier = Modifier
-                            .padding(5.dp)
-                            .fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(30.dp))
-                    Text(song.name, style = MaterialTheme.typography.headlineMedium)
-                    Spacer(Modifier.height(30.dp))
-                    Slider(
-                        value = position.toFloat(),
-                        onValueChange = { position = it.toLong() },
-                        onValueChangeFinished = { player.seekTo(position) },
-                        valueRange = 0f..duration.toFloat().coerceAtLeast(1f)
-                    )
-                    Spacer(Modifier.height(30.dp))
-                    Row() {
+                            .fillMaxWidth(0.95f)
+                            .fillMaxHeight(0.95f),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Scaffold(topBar = {
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(5.dp)
+                            ) {
+                                IconButton(
+                                    onClick = { onDismiss() }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                                        contentDescription = "Back",
+                                        tint = Color.Black
+                                    )
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Button(onClick = { addToPlayListScreen = true }) {
+                                    Text("Save To Playlist")
+                                }
 
-                        IconButton(
-                            onClick = { onPrev() }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.SkipPrevious,
-                                contentDescription = "Back",
-                                tint = Color.Black,
-                                modifier = Modifier.size(50.dp)
-                            )
-                        }
-                        Spacer(Modifier.weight(1f))
-                        IconButton(onClick = {
-                            if (isPlaying) onPause() else onPlay()
-                        }) {
-                            Icon(
-                                if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = if (isPlaying) "Pause" else "Play",
-                                modifier = Modifier.size(50.dp)
-                            )
-                        }
-                        Spacer(Modifier.weight(1f))
-                        IconButton(
-                            onClick = { onNext() }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.SkipNext,
-                                contentDescription = "Back",
-                                tint = Color.Black,
-                                modifier = Modifier.size(50.dp)
-                            )
+                            }
+
+                        }) { paddingValues ->
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(paddingValues),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Image(
+                                    painterResource(song.imgID),
+                                    contentDescription = "Song Image",
+                                    modifier = Modifier
+                                        .padding(5.dp)
+                                        .fillMaxWidth()
+                                )
+                                Spacer(Modifier.height(30.dp))
+                                Text(song.name, style = MaterialTheme.typography.headlineMedium)
+                                Spacer(Modifier.height(30.dp))
+                                Slider(
+                                    value = position.toFloat(),
+                                    onValueChange = { position = it.toLong() },
+                                    onValueChangeFinished = { player.seekTo(position) },
+                                    valueRange = 0f..duration.toFloat().coerceAtLeast(1f)
+                                )
+                                Spacer(Modifier.height(30.dp))
+                                Row() {
+
+                                    IconButton(
+                                        onClick = { onPrev() }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.SkipPrevious,
+                                            contentDescription = "Back",
+                                            tint = Color.Black,
+                                            modifier = Modifier.size(50.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.weight(1f))
+                                    IconButton(onClick = {
+                                        if (isPlaying) onPause() else onPlay()
+                                    }) {
+                                        Icon(
+                                            if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                            contentDescription = if (isPlaying) "Pause" else "Play",
+                                            modifier = Modifier.size(50.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.weight(1f))
+                                    IconButton(
+                                        onClick = { onNext() }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.SkipNext,
+                                            contentDescription = "Back",
+                                            tint = Color.Black,
+                                            modifier = Modifier.size(50.dp)
+                                        )
+                                    }
+                                }
+
+
+                            }
                         }
                     }
 
 
                 }
+                if (addToPlayListScreen) {
+                    Dialog(
+                        onDismissRequest = { addToPlayListScreen = false },
+                        properties = DialogProperties(usePlatformDefaultWidth = false)
+                    ) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth(0.95f)
+                                .fillMaxHeight(0.5f),
+                            shape = RoundedCornerShape(20.dp)
+                        ) {
+                            SelectPlaylist(
+                                viewModel,
+                                { addToPlayListScreen = false },
+                                { viewModel.AddSongTpPlaylist(it, song) })
+                        }
+
+                    }
+                }
+
             }
+
+
+
+            LaunchedEffect(dialogVisible) {
+                if (!dialogVisible) {
+                    delay(200)
+
+            }
+
         }
     }
-    if (addToPlayListScreen){
-        Dialog(
-            onDismissRequest = { addToPlayListScreen = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth(0.95f)
-                    .fillMaxHeight(0.5f),
-                shape = RoundedCornerShape(20.dp)
-            ){
-                SelectPlaylist(viewModel,{addToPlayListScreen = false}, { viewModel.AddSongTpPlaylist(it, song)} )
-            }
-        }
-    }
+
 }
 
 @Composable
