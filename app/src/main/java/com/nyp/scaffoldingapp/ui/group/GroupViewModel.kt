@@ -187,6 +187,7 @@ class GroupViewModel : ViewModel() {
 
         if (!group.isOwnedByMe) return
         if (memberID == currentUserID) return
+        if (memberID == group.ownerID) return
 
         val memberExists = _studyRecords.value.any {
             it.groupID == groupID && it.memberID == memberID

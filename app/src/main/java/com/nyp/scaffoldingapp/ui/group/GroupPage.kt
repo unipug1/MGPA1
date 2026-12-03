@@ -305,7 +305,9 @@ fun GroupPage(
                 myGroups = groups,
                 onBack = { showDiscoverGroups = false },
                 onCreateGroup = { newGroup ->
-                    viewModel.createGroup(newGroup)
+                    viewModel.createGroup(
+                        newGroup.copy(ownerID = currentUserID)
+                    )
                 },
                 onJoinGroup = { group, password ->
                     viewModel.requestJoinGroup(group, password)
@@ -2124,6 +2126,7 @@ private fun GroupSettingsPage(
         ManageGroupMembersPage(
             members = members,
             currentUserID = currentUserID,
+            ownerID = group.ownerID,
             kickingMemberID = kickingMemberID,
             kickError = kickError,
             kickFeedback = kickFeedback,
@@ -2562,6 +2565,7 @@ private fun GroupSettingsPage(
 private fun ManageGroupMembersPage(
     members: List<GroupStudyRecord>,
     currentUserID: String,
+    ownerID: String,
     kickingMemberID: String?,
     kickError: String?,
     kickFeedback: String?,
@@ -2578,7 +2582,7 @@ private fun ManageGroupMembersPage(
     }
 
     val manageableMembers = members.filter {
-        it.memberID != currentUserID
+        it.memberID != currentUserID && it.memberID != ownerID
     }
 
     val requestRunning = kickingMemberID != null

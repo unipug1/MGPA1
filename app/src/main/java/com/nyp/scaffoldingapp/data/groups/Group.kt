@@ -19,7 +19,8 @@ data class Group(
     val joinMethod: String = "Join now",
     val password: String = "",
     val isOwnedByMe: Boolean = false,
-    val isJoined: Boolean = false
+    val isJoined: Boolean = false,
+    val ownerID: String = ""
 )
 
 data class GroupNotification(

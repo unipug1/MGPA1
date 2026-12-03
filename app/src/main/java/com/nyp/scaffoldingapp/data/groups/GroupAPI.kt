@@ -153,10 +153,11 @@ object GroupAPI {
                 // allow public groups to have no passwords - optString
                 password = json.optString("password", ""),
                 isOwnedByMe = json.getBoolean("isOwnedByMe"),
-                isJoined = json.getBoolean("isJoined")
+                isJoined = json.getBoolean("isJoined"),
+                ownerID = json.getString("ownerID")
             )
 
-            if (group.groupID.isBlank() || group.groupName.isBlank()) {
+            if (group.groupID.isBlank() || group.groupName.isBlank() || group.ownerID.isBlank()) {
                 throw JSONException("Group ID and name cannot be blank.")
             }
 
