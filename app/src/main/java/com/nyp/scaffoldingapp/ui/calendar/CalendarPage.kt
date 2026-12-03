@@ -641,7 +641,7 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
                 Spacer(Modifier.weight(1f))
                 IconButton(
                     onClick = { displayedMonth = displayedMonth.minusMonths(1)
-                        monthDirection = 1}
+                        monthDirection = -1}
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -651,7 +651,7 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
                 }
                 IconButton(
                     onClick = { displayedMonth = displayedMonth.plusMonths(1)
-                        monthDirection = -1}
+                        monthDirection = 1}
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
