@@ -61,7 +61,8 @@ object GroupAPI {
 
             val responseCode = connection.responseCode
 
-            if (responseCode == HttpURLConnection.HTTP_FORBIDDEN) {
+            if (responseCode == HttpURLConnection.HTTP_FORBIDDEN &&
+                requestBody.getString("action") == "joinGroup") {
                 throw IncorrectGroupPasswordException()
             }
 
@@ -76,7 +77,7 @@ object GroupAPI {
         }
     }
 
-    suspend fun createGroup(group: Group): Unit = withContext(Dispatchers.IO) {
+    suspend fun createGroup(group: Group) {
         val requestBody = JSONObject().apply {
             put("action", "createGroup")
             put("groupName", group.groupName)
@@ -91,7 +92,7 @@ object GroupAPI {
         postAction(requestBody)
     }
 
-    suspend fun joinGroup(groupID: String, password: String): Unit = withContext(Dispatchers.IO) {
+    suspend fun joinGroup(groupID: String, password: String) {
         val requestBody = JSONObject().apply {
             put("action", "joinGroup")
             put("groupID", groupID)
@@ -100,7 +101,7 @@ object GroupAPI {
         postAction(requestBody)
     }
 
-    suspend fun sendMessage(groupID: String, messageText: String): Unit = withContext(Dispatchers.IO) {
+    suspend fun sendMessage(groupID: String, messageText: String) {
         val requestBody = JSONObject().apply {
             put("action", "sendMessage")
             put("groupID", groupID)
@@ -149,6 +150,8 @@ object GroupAPI {
                 description = json.getString("description"),
                 creationDate = json.getLong("creationDate"),
                 joinMethod = json.getString("joinMethod"),
+                // allow public groups to have no passwords - optString
+                password = json.optString("password", ""),
                 isOwnedByMe = json.getBoolean("isOwnedByMe"),
                 isJoined = json.getBoolean("isJoined")
             )

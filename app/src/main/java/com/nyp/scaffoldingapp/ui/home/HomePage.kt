@@ -458,14 +458,12 @@ private fun EditSubjectsScreen(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            items(
-                items = archived,
-                key = { it.id }
-            ) { subject ->
+            items(items = archived, key = { it.id }) { subject ->
                 val isFirst = subject.id == archived.first().id
                 val isLast = subject.id == archived.last().id
 
                 Surface(
+                    modifier = Modifier.animateItem(),
                     shape = RoundedCornerShape(
                         topStart = if (isFirst) 10.dp else 0.dp,
                         topEnd = if (isFirst) 10.dp else 0.dp,
