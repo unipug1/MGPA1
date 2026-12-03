@@ -63,6 +63,8 @@ import androidx.compose.material.icons.filled.*
 import com.nyp.scaffoldingapp.utils.formatStudyTime
 import com.nyp.scaffoldingapp.utils.formatStudyDuration
 import com.nyp.scaffoldingapp.ui.components.RankingRow
+import com.nyp.scaffoldingapp.utils.getPeriodStart
+import com.nyp.scaffoldingapp.utils.getPeriodEnd
 
 @Composable
 fun GroupPage(
@@ -1882,18 +1884,9 @@ private fun GroupRankingsPage(
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     val date = LocalDate.parse(selectedDate)
-    val periodStart = when (selectedPeriod) {
-        "Weekly" -> date.with(
-            TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)
-        )
-        "Monthly" -> date.withDayOfMonth(1)
-        else -> date
-    }
-    val periodEnd = when (selectedPeriod) {
-        "Weekly" -> periodStart.plusDays(6)
-        "Monthly" -> periodStart.plusMonths(1).minusDays(1)
-        else -> date
-    }
+    val periodStart = getPeriodStart(date, selectedPeriod)
+    val periodEnd = getPeriodEnd(date, selectedPeriod)
+
     val filteredRecords = studyRecords.filter { record ->
         val recordDate = LocalDate.parse(record.date)
         record.groupID == group.groupID &&
