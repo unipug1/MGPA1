@@ -42,6 +42,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.*
 
@@ -1678,7 +1679,7 @@ private fun MemorisePage(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Icon(
-                    imageVector = Icons.Default.HelpOutline,
+                    imageVector = Icons.AutoMirrored.Filled.HelpOutline,
                     contentDescription = "Unknown cards",
                     tint = MaterialTheme.colorScheme.error
                 )
