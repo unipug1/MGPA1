@@ -267,7 +267,7 @@ fun RankingsPage(
             ) {
                 Icon(
                     imageVector = Icons.Default.ChevronRight,
-                    contentDescription = "Previous period"
+                    contentDescription = "Next period"
                 )
             }
         }
