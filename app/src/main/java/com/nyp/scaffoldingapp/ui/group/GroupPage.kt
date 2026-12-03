@@ -1,7 +1,7 @@
 package com.nyp.scaffoldingapp.ui.group
 
 import androidx.compose.foundation.background
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.material3.IconButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
@@ -29,8 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.clickable
@@ -38,46 +34,23 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.TextField
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.material3.Button
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Card
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.mutableIntStateOf
 import java.util.Locale
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.time.LocalDate
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
-import androidx.compose.material3.Switch
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import com.nyp.scaffoldingapp.data.groups.ChatMessage
 import com.nyp.scaffoldingapp.data.groups.Group
 import com.nyp.scaffoldingapp.data.groups.GroupNotification
@@ -85,6 +58,7 @@ import com.nyp.scaffoldingapp.data.groups.GroupNotificationPreferences
 import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
 import java.util.UUID
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.animation.core.animateFloatAsState
 
 @Composable
 fun GroupPage(
@@ -345,7 +319,11 @@ fun GroupPage(
                 joiningGroupID = successState.joiningGroupID,
                 joinGroupError = successState.joinGroupError,
                 onCancelJoinGroup = viewModel::cancelJoinGroup,
-                onCancelCreateGroup = viewModel::cancelCreateGroup
+                onCancelCreateGroup = viewModel::cancelCreateGroup,
+                onGroupJoined = { groupID ->
+                    showDiscoverGroups = false
+                    selectedHomeGroupID = groupID
+                }
             )
         }
         else {
@@ -733,7 +711,8 @@ private fun DiscoverGroupsPage(
     joiningGroupID: String?,
     joinGroupError: String?,
     onCancelJoinGroup: () -> Unit,
-    onCancelCreateGroup: () -> Unit
+    onCancelCreateGroup: () -> Unit,
+    onGroupJoined: (String) -> Unit
 ) {
     // 0 - new, 1 - study time
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -752,6 +731,7 @@ private fun DiscoverGroupsPage(
         ) {
             showCreateGroup = false
             pendingCreatedGroupID = null
+            onGroupJoined(pendingID)
         }
     }
 
@@ -768,6 +748,8 @@ private fun DiscoverGroupsPage(
         ) {
             showPasswordDialog = false
             selectedDiscoverGroupID = null
+
+            onGroupJoined(selectedID)
         }
     }
 
@@ -977,6 +959,7 @@ private fun DiscoverGroupsPage(
                     }
                     items(filteredGroups, key = { it.groupID }) { item ->
                         DiscoverGroupCard(
+                            modifier = Modifier.animateItem(),
                             group = item,
                             onClick = {
                                 selectedDiscoverGroupID= item.groupID
@@ -1034,11 +1017,12 @@ private fun DiscoverGroupsPage(
 
 @Composable
 private fun DiscoverGroupCard(
+    modifier: Modifier = Modifier,
     group: Group,
     onClick: () -> Unit
 ) {
     Card(onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
         .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp),
@@ -1936,6 +1920,7 @@ private fun GroupRankingsPage(
             else {
                 itemsIndexed(rankedRecords) { index, record ->
                     GroupRankingRow(
+                        modifier = Modifier.animateItem(),
                         rank = index + 1,
                         nickname = record.nickname,
                         yearOfStudy = record.yearOfStudy,
@@ -1950,6 +1935,7 @@ private fun GroupRankingsPage(
 
 @Composable
 private fun GroupRankingRow(
+    modifier: Modifier = Modifier,
     rank: Int,
     nickname: String,
     yearOfStudy: String,
@@ -1959,8 +1945,11 @@ private fun GroupRankingRow(
     val progress = if (dailyGoalSeconds > 0L) {
         (studyTimeSeconds.toFloat() / dailyGoalSeconds).coerceIn(0f, 1f)
     } else { 0F }
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress
+    )
 
-    Row(modifier = Modifier.fillMaxWidth()
+    Row(modifier = modifier.fillMaxWidth()
         .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -2009,7 +1998,7 @@ private fun GroupRankingRow(
                 )
             }
             LinearProgressIndicator(
-                progress = { progress },
+                progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth()
             )
         }
