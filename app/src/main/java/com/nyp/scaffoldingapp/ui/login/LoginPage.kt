@@ -3,6 +3,7 @@ package com.nyp.scaffoldingapp.ui.login
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,18 +60,28 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
 
     Scaffold(
         topBar = {
-            IconButton(
-                onClick = { onDismiss() }
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = "Back",
-                    tint = Color.Black
+            Box(Modifier.fillMaxWidth()) {
+                IconButton(
+                    onClick = { onDismiss() }
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = "Back",
+                        tint = Color.Black
+                    )
+                }
+
+
+                Text(
+                    "Log In",
+                    color = Color.Black,
+                    modifier = Modifier.align(Alignment.Center)
                 )
             }
-        }
+        },
+        modifier = Modifier.padding(top = 50.dp, start =20.dp)
     ) { paddingValues ->
-        Column(Modifier.padding(paddingValues)){
+        Column(Modifier.padding(paddingValues).padding(start = 10.dp)){
             OutlinedTextField(
                 value = email.value,
                 label = {
@@ -122,16 +133,26 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
 
     Scaffold(
         topBar = {
-            IconButton(
-                onClick = { onDismiss() }
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = "Back",
-                    tint = Color.Black
+            Box(Modifier.fillMaxWidth()) {
+                IconButton(
+                    onClick = { onDismiss() }
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = "Back",
+                        tint = Color.Black
+                    )
+                }
+
+
+                Text(
+                    "Create Account",
+                    color = Color.Black,
+                    modifier = Modifier.align(Alignment.Center)
                 )
             }
-        }
+        },
+        modifier = Modifier.padding(top = 30.dp, start =20.dp)
     ) { paddingValues ->
         Column(Modifier.padding(paddingValues)) {
             OutlinedTextField(
@@ -176,7 +197,7 @@ fun LoginPage(viewModel : UserViewModel, onSignIn: () -> Unit) {
     when (page.value) {
         AccountPage.DEFAULT -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center){
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
         ) {
                 Spacer(Modifier.weight(1f))
@@ -200,7 +221,6 @@ fun LoginPage(viewModel : UserViewModel, onSignIn: () -> Unit) {
                     ) {
                     Text("Create Account")
                 }
-
             }
         }
         AccountPage.SIGN_UP ->{

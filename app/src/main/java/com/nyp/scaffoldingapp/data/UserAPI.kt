@@ -35,7 +35,7 @@ object UserApi {
             put("password", password)
         }
 
-        val json = JSONObject(request("POST", "accounts", passObj))
+        val json = JSONObject(request("POST", "/accounts/", passObj))
         return json.getBoolean("success")
     }
 
@@ -57,7 +57,7 @@ object UserApi {
                 connection.getOutputStream().use {it.write(body.toString().toByteArray(Charsets.UTF_8))}
             }
             val code = connection.responseCode
-            val stream = if(code in 200..299) connection.getInputStream() else connection.getInputStream()
+            val stream = if(code in 200..299) connection.getInputStream() else connection.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }?:""
 
             if (code !in 200..299) throw IOException("HTTP $code: $text")

@@ -70,6 +70,7 @@ fun CalendarDateCell(date: LocalDate, events :List<Event>, onClick : (LocalDate)
                 Box(Modifier.fillMaxWidth().background(Color.LightGray).clip(RoundedCornerShape(5.dp))){
                     Text(event.name, color = Color.Black)
                 }
+                Spacer(Modifier.height(3.dp))
             }
         }
     }

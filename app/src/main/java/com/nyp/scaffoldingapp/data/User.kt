@@ -26,7 +26,7 @@ enum class UserCategory(val categoryName: String){
     TYPE_UNIVERSITY("University"),
     UNIVERSITY("University"),
     TYPE_PROFESSIONAL_EXAMS("Professional Exams"),
-    PROFESSIONAL_CERT("CA, ACCA, CFA, Bar * Professional certs"),
+    PROFESSIONAL_CERT("CA, ACCA, CFA, Bar & Professional certs"),
     TYPE_OTHERS("Others"),
     LANGUAGE_LEARNING("Language Learning"),
     OTHERS("Reading, self-study and other goals")
@@ -76,8 +76,17 @@ class UserViewModel : ViewModel() {
     }
 
     suspend fun signUp(email: String, pw: String) {
-        val body = JSONObject().put("email", email).put("password", pw)
-        //request("POST", "accounts", body)   // throws on failure
+        try {
+            if (UserApi.createUser(email, pw))
+                _success.update {
+                    "Created account"
+                }
+        }
+        catch(e: Exception){
+            _error.update {
+                e.message
+            }
+        }
     }
     fun GetSuccessFlow() : Flow<String?>{
         return _success

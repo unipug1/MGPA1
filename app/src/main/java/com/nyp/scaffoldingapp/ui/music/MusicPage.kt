@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -83,7 +84,7 @@ object MusicList{
 }
 
 @Composable
-fun MusicPage(viewModel: MusicViewModel) {
+fun MusicPage(viewModel: MusicViewModel, onDismiss: ()->Unit) {
 
 
     val context = LocalContext.current
@@ -106,7 +107,33 @@ fun MusicPage(viewModel: MusicViewModel) {
     DisposableEffect(player) {
         onDispose { player.release() }
     }
-    DisplayMusicList(viewModel, context, player)
+    Scaffold(
+        topBar = {
+            Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth()) {
+                    IconButton(
+                        onClick = { onDismiss() }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = "Back",
+                            tint = Color.Black
+                        )
+                    }
+
+
+                    Text(
+                        "Events",
+                        color = Color.Black,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            }
+
+        }
+    ) { paddingValues ->
+        DisplayMusicList(viewModel, context, player, Modifier.padding(paddingValues))
+    }
 //
 //    Button(onClick = {
 //        if (player.isPlaying) player.pause() else player.play()
@@ -550,13 +577,14 @@ fun DisplayMusicPlaylists(viewModel: MusicViewModel, context : Context, player :
 }
 
 @Composable
-fun DisplayMusicList(viewModel: MusicViewModel, context : Context, player : ExoPlayer){
+fun DisplayMusicList(viewModel: MusicViewModel, context : Context, player : ExoPlayer, modifier : Modifier){
     var selectedMusicPage by rememberSaveable { mutableStateOf(MusicSelectionPage.BROWSE) }
 
 
     val selectedMusic by viewModel.selectedMusic.collectAsStateWithLifecycle()
     val musicList by viewModel.musicList.collectAsStateWithLifecycle()
     Scaffold(
+        modifier = modifier,
         topBar = {Row(Modifier
             .fillMaxWidth()
             .padding(15.dp)){

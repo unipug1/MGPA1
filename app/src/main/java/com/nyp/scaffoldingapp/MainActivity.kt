@@ -177,7 +177,8 @@ fun AppScaffold(
                             }
                             showMusic -> {
                                 MusicPage(
-                                    viewModel = musicViewModel
+                                    viewModel = musicViewModel,
+                                    {showMusic = false}
                                 )
                             }
                             showSettings -> {
@@ -187,6 +188,9 @@ fun AppScaffold(
                                         showSettings = false
                                         //init viewmodel api data
 
+                                    },
+                                    onLogOut = {
+                                        userViewModel.signOut()
                                     }
                                 )
                             }

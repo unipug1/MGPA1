@@ -1,18 +1,24 @@
 package com.nyp.scaffoldingapp.ui.settings
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,9 +30,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.mediaQuery
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nyp.scaffoldingapp.data.UserCategory
 import com.nyp.scaffoldingapp.data.UserViewModel
@@ -50,7 +60,10 @@ fun CategoryPage(viewModel: UserViewModel, onDismiss : ()->Unit, onSelect : (Use
         topBar = {
             Column() {
                 IconButton(
-                    onClick = { onDismiss() }
+                    onClick = {
+                        onDismiss()
+                        onSelect(selectedCategory.value)
+                    }
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -58,20 +71,19 @@ fun CategoryPage(viewModel: UserViewModel, onDismiss : ()->Unit, onSelect : (Use
                         tint = Color.Black
                     )
                 }
-                Spacer(Modifier.weight(1f))
 
             }
 
         }
     ) { paddingValues ->
-        Box(Modifier.padding(paddingValues)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.padding(paddingValues).fillMaxWidth()) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 for (category in UserCategory.entries) {
                     if (category.name.contains("TYPE_")) {
                         Text(category.categoryName)
                     }
                     else {
-                        Button(onClick = {selectedCategory.value = category}, colors = ButtonDefaults.buttonColors( containerColor = if (selectedCategory.value == category) Color.Yellow else Color.LightGray)){
+                        Button(onClick = {selectedCategory.value = category}, colors = ButtonDefaults.buttonColors(contentColor = Color.Black,containerColor = if (selectedCategory.value == category) Color.Yellow else Color.LightGray)){
                             Text(category.categoryName)
                         }
                     }
@@ -139,33 +151,68 @@ fun NamePage(user : User,onDismiss: () -> Unit, onSelect : (name: String, descri
 @Composable
 fun DefaultPage(user : User, onDismiss: () -> Unit, onSelect: (SettingOpen)->Unit){
     Scaffold(
+        modifier = Modifier.padding(start = 5.dp),
         topBar = {
-            Box(Modifier.fillMaxWidth()) {
-                IconButton(
-                    onClick = { onDismiss() }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = "Back",
-                        tint = Color.Black
+            Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth()) {
+                    IconButton(
+                        onClick = { onDismiss() }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = "Back",
+                            tint = Color.Black
+                        )
+                    }
+
+
+                    Text(
+                        "Settings",
+                        color = Color.Black,
+                        modifier = Modifier.align(Alignment.Center)
                     )
                 }
-
-
-                Text(
-                    "Settings",
-                    color = Color.Black,
-                    modifier = Modifier.align(Alignment.Center)
-                )
             }
         }
     ) {paddingValues ->
-        Column(Modifier.padding(paddingValues)) {
+        Column(Modifier.padding(paddingValues).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             //profile settings
-            Button(onClick = {onSelect(SettingOpen.NAME)}){
-                Scaffold(topBar = {
-                    Row() {
+            Button(onClick = {onSelect(SettingOpen.NAME)}, modifier = Modifier.fillMaxWidth(0.8f).shadow(3.dp, RoundedCornerShape(5.dp)), shape = RoundedCornerShape(5.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)){
+                Column(){
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Main Profile")
+                        Spacer(Modifier.height(10.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Back",
+                            tint = Color.Black,
+                        )
+                    }
+                    Row(Modifier.padding(paddingValues)) {
+                        AsyncImage(
+                            model = user.pfpUrl ,
+                            contentDescription = "Profile picture",
+                            modifier = Modifier.size(60.dp).padding(end = 10.dp).border(2.dp, Color.Black),
+                            contentScale = ContentScale.Crop,
+                        )
+
+                        Column(){
+                            Text(user.name, style = MaterialTheme.typography.titleMedium)
+                            Text(if (user.description != "") user.description else "No status messages")
+                        }
+
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            //category settings
+            Button(onClick = {onSelect(SettingOpen.CATEGORY)}, modifier = Modifier.fillMaxWidth(0.8f).shadow(3.dp, RoundedCornerShape(5.dp)), shape = RoundedCornerShape(5.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
+                Column(Modifier.fillMaxWidth()) {
+
+                    Row() {
+                        Text("Category")
                         Spacer(Modifier.weight(1f))
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -173,33 +220,15 @@ fun DefaultPage(user : User, onDismiss: () -> Unit, onSelect: (SettingOpen)->Uni
                             tint = Color.Black
                         )
                     }
-                }) { paddingValues ->
-                    Row(Modifier.padding(paddingValues)) {
-                        AsyncImage(
-                            model = "https://media.istockphoto.com/id/1196083861/vector/simple-man-head-icon-set.jpg?s=612x612&w=0&k=20&c=a8fwdX6UKUVCOedN_p0pPszu8B4f6sjarDmUGHngvdM=" ,
-                            contentDescription = "Profile picture",
-                            modifier = Modifier.size(120.dp),
-                            contentScale = ContentScale.Crop
-                        )
+                    Spacer(Modifier.height(10.dp))
+                    Text(user.userCategory.categoryName)
 
-                        Column(){
-                            Text(user.name, style = MaterialTheme.typography.titleSmall)
-                            Text(if (user.description != "") user.description else "No status messages")
-                        }
-
-                    }
                 }
             }
-            //category settings
-            Button(onClick = {onSelect(SettingOpen.CATEGORY)}){
-                Text("Category")
-                Spacer(Modifier.weight(1f))
-                Text(user.userCategory.categoryName)
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Back",
-                    tint = Color.Black
-                )
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = {onSelect(SettingOpen.LOGOUT)}, modifier = Modifier.fillMaxWidth(0.8f).shadow(3.dp, RoundedCornerShape(5.dp)), shape = RoundedCornerShape(5.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
+                Text("Log out")
             }
             //logout acc
             // TODO: ADD LOGOUT BUTTON - CALL VIEWMODEL.LOGOUT
@@ -207,12 +236,67 @@ fun DefaultPage(user : User, onDismiss: () -> Unit, onSelect: (SettingOpen)->Uni
     }
 }
 
-fun LogOutPage(){
+@Composable
+fun LogOutPage(onDismiss: () -> Unit, onLogOut: () -> Unit){
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .height(200.dp),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFAEAEBD))
+        ) {
 
+            Scaffold(
+                topBar = {
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(Modifier.fillMaxWidth()) {
+                            IconButton(
+                                onClick = { onDismiss() }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    contentDescription = "Back",
+                                    tint = Color.Black
+                                )
+                            }
+
+
+                            Text(
+                                "Logout",
+                                color = Color.Black,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                        }
+                    }
+
+                },
+                bottomBar = {
+                    Row(Modifier.fillMaxWidth()){
+                        Modifier.weight(1f)
+                        Button(colors = ButtonDefaults.buttonColors(containerColor = Color.Red), onClick = {onLogOut()}){
+                            Text("Log Out")
+                        }
+                    }
+                }
+            ) { paddingValues ->
+                Column(Modifier.padding(paddingValues)) {
+                    Text("Do you want to log Out?", style = MaterialTheme.typography.headlineLarge)
+                }
+            }
+        }
+
+    }
 }
 
 @Composable
-fun SettingsPage(viewModel: UserViewModel, onDismiss: () -> Unit) {
+fun SettingsPage(viewModel: UserViewModel, onDismiss: () -> Unit, onLogOut: ()->Unit) {
     var page = rememberSaveable() { mutableStateOf(SettingOpen.DEFAULT)}
     val user = viewModel.GetUser()!!
     when (page.value){
@@ -232,7 +316,7 @@ fun SettingsPage(viewModel: UserViewModel, onDismiss: () -> Unit) {
         }
 
         SettingOpen.LOGOUT->{
-            //LogOutPage()
+            LogOutPage({page.value = SettingOpen.DEFAULT}, onLogOut)
         }
     }
 }
