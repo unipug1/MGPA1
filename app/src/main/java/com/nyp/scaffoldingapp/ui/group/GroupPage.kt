@@ -62,6 +62,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
+import com.nyp.scaffoldingapp.utils.formatStudyTime
+import com.nyp.scaffoldingapp.utils.formatStudyDuration
 
 @Composable
 fun GroupPage(
@@ -2126,13 +2128,7 @@ private fun GroupRankingRow(
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Text(
-                    text = String.format(
-                        Locale.US,
-                        "%d:%02d:%02d",
-                        studyTimeSeconds / 3600,
-                        (studyTimeSeconds % 3600) / 60,
-                        studyTimeSeconds % 60
-                    ),
+                    text = formatStudyTime(studyTimeSeconds),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -3747,21 +3743,7 @@ private fun formatMessageDate(timestamp: Long): String {
 
     return formatter.format(Date(timestamp))
 }
-private fun formatStudyDuration(seconds: Long): String {
-    val hours = seconds / 3600
-    val minutes = (seconds % 3600) / 60
-    return "${hours}h ${minutes}m"
-}
-private fun formatStudyTime(seconds: Long): String {
-    val hours = seconds / 3600
-    val minutes = (seconds % 3600) / 60
-    val remainingSeconds = seconds % 60
-    return String.format(
-        Locale.US,
-        "%d:%02d:%02d",
-        hours, minutes, remainingSeconds
-    )
-}
+
 private fun formatGroupCreationDate(timestamp: Long): String {
     val dateFormat = SimpleDateFormat(
         "dd MMM yyyy",
