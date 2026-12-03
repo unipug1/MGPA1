@@ -20,13 +20,14 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 
 fun Long.toLocalDateTime(zone: ZoneId = ZoneId.systemDefault()): LocalDateTime =
     LocalDateTime.ofInstant(Instant.ofEpochMilli(this), zone)
 
 fun Long.toLocalTime(zone: ZoneId = ZoneId.systemDefault()): LocalTime =
-    LocalTime.ofSecondOfDay(this)
+    Instant.ofEpochMilli(this).atZone(zone).toLocalTime()
 
 object EventAPI {
     private const val ENDPOINT = "https://1kc618.mockapi.dog/"
@@ -34,7 +35,7 @@ object EventAPI {
     private const val TIMEOUT_MS = 10_000
 
     suspend fun GetEvents() : MutableList<Event>{
-        val eventStr = request("GET", "events/list")
+        val eventStr = request("GET", "events/list/")
         val eventJson = JSONObject(eventStr)
         val events = eventJson.getJSONArray("events")
         val eventList = mutableListOf<Event>()
@@ -54,6 +55,7 @@ object EventAPI {
 
             eventList.add(newEvent)
         }
+
         return eventList
     }
 
@@ -62,7 +64,8 @@ object EventAPI {
         val routineJson = JSONObject()
         routineJson.apply {
             put("routine", event.routine.routineType)
-            //put("startDate", event.routine.startDate.getLong())
+            put("startDate", event.routine.startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            put("endDate", event.routine.startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
         }
         eventJson.apply{
             put("name", event.name)
@@ -79,6 +82,7 @@ object EventAPI {
                 .toEpochMilli())
             put("routine", routineJson)
         }
+        request("POST", "events", eventJson)
     }
 
     suspend fun request(method: String, path : String, body: JSONObject? = null) : String
@@ -98,7 +102,7 @@ object EventAPI {
                 connection.getOutputStream().use {it.write(body.toString().toByteArray(Charsets.UTF_8))}
             }
             val code = connection.responseCode
-            val stream = if(code in 200..299) connection.getInputStream() else connection.getInputStream()
+            val stream = if(code in 200..299) connection.getInputStream() else connection.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }?:""
 
             if (code !in 200..299) throw IOException("HTTP $code: $text")

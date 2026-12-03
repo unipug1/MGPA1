@@ -342,10 +342,6 @@ fun DisplayTask(task : Task,
                     onDismissRequest = { menuTask = null }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Edit") },
-                        onClick = { onEditTask(task) }
-                    )
-                    DropdownMenuItem(
                         text = { Text("Delete") },
                         onClick = { onDeleteTask(task) }
                     )

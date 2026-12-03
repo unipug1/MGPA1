@@ -682,6 +682,6 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
             {showEventsScreen = false}, onAddEvent = {addEventsScreen = true})
     }
     if (addEventsScreen){
-        EditEventDialog(onDismiss = {addEventsScreen = false}, onConfirm = {viewModel.AddEvent(it)}, date = selectedDate)
+        EditEventDialog(onDismiss = {addEventsScreen = false}, onConfirm = {viewModel.AddEvent(it, {viewModel.DeleteEvent(it)})}, date = selectedDate)
     }
 }

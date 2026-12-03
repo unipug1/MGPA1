@@ -47,6 +47,7 @@ enum class Tab(val label: String, @DrawableRes val icon: Int) {
     PAGE4("Groups", R.drawable.ic_star)
 }
 
+
 class MainActivity : ComponentActivity() {
     @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -184,6 +185,8 @@ fun AppScaffold(
                                     viewModel = userViewModel,
                                     onDismiss = {
                                         showSettings = false
+                                        //init viewmodel api data
+
                                     }
                                 )
                             }
