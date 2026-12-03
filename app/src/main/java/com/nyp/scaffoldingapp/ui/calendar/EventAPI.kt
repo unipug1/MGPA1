@@ -30,6 +30,7 @@ fun Long.toLocalTime(zone: ZoneId = ZoneId.systemDefault()): LocalTime =
     Instant.ofEpochMilli(this).atZone(zone).toLocalTime()
 
 object EventAPI {
+
     private const val ENDPOINT = "https://1kc618.mockapi.dog/"
 
     private const val TIMEOUT_MS = 10_000

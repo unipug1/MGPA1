@@ -21,6 +21,8 @@ import java.util.UUID
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nyp.scaffoldingapp.ui.group.GroupUIState
+import com.nyp.scaffoldingapp.ui.home.HomeUIState
 import com.nyp.scaffoldingapp.ui.todo.Routine
 import kotlinx.coroutines.launch
 
@@ -90,35 +92,32 @@ data class EventList(
 )
 
 class EventViewModel : ViewModel(){
-    private val _events = MutableStateFlow(EventList())
-    val events : StateFlow<EventList> = _events.asStateFlow()
+
+    private val _uiState = MutableStateFlow<CalendarUIState>(CalendarUIState.Loading)
+    val uiState = _uiState.asStateFlow()
 
     fun GetEventAPI(){
+        _uiState.value = CalendarUIState.Loading
         viewModelScope.launch {
 
             try {
+
                 val eventList = EventAPI.GetEvents()
-                _events.update { it.copy(events = eventList) }
-                Log.e("Events", "import success")
+                _uiState.value = CalendarUIState.Success(EventList(eventList))
+
             } catch (e: Exception) {
-                Log.e("Events", "load failed", e)
+                _uiState.value = CalendarUIState.Error({GetEventAPI()} ,"Failed to retrieve events")
             }
         }
     }
 
+    fun GetUIState(): StateFlow<CalendarUIState>{
+        return uiState
+    }
+
     fun DeleteEvent(event : Event){
-        _events.update{ currentState ->
-            var eventToDelete: Event? = null
-            val updatedEvents = currentState.events.toMutableList()
-            for (i in 1..updatedEvents.size)
-                if (event.id == updatedEvents[i - 1].id) {
-                    eventToDelete = updatedEvents[i - 1]
-                }
-
-            eventToDelete?.let{updatedEvents.remove(eventToDelete)}
-
-            EventList(updatedEvents)
-        }
+        val state = _uiState.value as? CalendarUIState.Success ?: return
+        state.event.events -= event
     }
 
     init{
@@ -126,10 +125,10 @@ class EventViewModel : ViewModel(){
     }
 
     fun GetEvents(requirement: (Event)-> Boolean = {true}): MutableList<Event>{
-        val events = _events.value.events
+        val state = _uiState.value as? CalendarUIState.Success ?: return mutableListOf()
         val returnEvents: MutableList<Event> = mutableListOf()
-        for (i in 1..events.size){
-            val event = events[i - 1]
+        for (i in 1..state.event.events.size){
+            val event = state.event.events[i - 1]
             if (requirement(event)){
                 returnEvents.add(event)
             }
@@ -138,15 +137,16 @@ class EventViewModel : ViewModel(){
     }
 
     fun AddEvent(event: Event, onFail : ()->Unit){
-        _events.update {
-            it.copy(events = (it.events + event).toMutableList())
-        }
+        val state = _uiState.value as? CalendarUIState.Success ?: return
+        state.event.events += event
         viewModelScope.launch {
             try {
                 EventAPI.CreateEvent(event)
             }
             catch(e: Exception){
                 onFail()
+                _uiState.value = CalendarUIState.Error({AddEvent(event, onFail)},"Error during event creation")
+
             }
         }
     }

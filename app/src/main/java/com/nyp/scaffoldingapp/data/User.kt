@@ -63,7 +63,7 @@ class UserViewModel : ViewModel() {
                 _user.value = UserApi.fetchUser(email, password)
                 _error.value = null
             } catch (e: Exception) {
-                _error.value = "Sign in failed: ${e.message}"
+                _error.value = "Sign in failed"
                 _user.value = null
             }
         }
@@ -84,7 +84,7 @@ class UserViewModel : ViewModel() {
         }
         catch(e: Exception){
             _error.update {
-                e.message
+                "Error creating account"
             }
         }
     }
@@ -98,17 +98,6 @@ class UserViewModel : ViewModel() {
 
     fun GetUserFlow() : Flow<User?>{
         return _user
-    }
-
-    fun SetUser(user : User?){
-        _user.value = user
-//        _user.update {
-//            user?.let { it = null}
-//            it?.copy(
-//                name = user.name,
-//
-//            )
-//        }
     }
 
     fun GetError() : String?{

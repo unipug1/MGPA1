@@ -88,8 +88,10 @@ fun CalendarEventDisplay(
     viewModel : EventViewModel,
     onSelect : (LocalDate)->Unit
 ){
-    val eventList by viewModel.events.collectAsStateWithLifecycle()
-    val events = eventList.events
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val state = uiState as? CalendarUIState.Success
+    val events = state?.let{it.event.events}?:listOf()
+
 
 
 
@@ -588,9 +590,6 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
 
 
     var displayedMonth by remember {mutableStateOf(YearMonth.now())}
-
-   // val datePickerState = rememberDatePickerState()
-
 
 
     var pickedDate by remember { mutableStateOf("") }
