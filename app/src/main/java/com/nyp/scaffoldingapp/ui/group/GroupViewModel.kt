@@ -90,6 +90,21 @@ class GroupViewModel : ViewModel() {
             return
         }
 
+        if (discoverGroup.joinMethod == "Join with password") {
+            if (discoverGroup.password.isBlank()) {
+                _uiState.value = currentState.copy(
+                    joinGroupError = "Group password is unavailable."
+                )
+                return
+            }
+            if (password.trim() != discoverGroup.password) {
+                _uiState.value = currentState.copy(
+                    joinGroupError = "Incorrect password, please try again."
+                )
+                return
+            }
+        }
+
         _uiState.value = currentState.copy(
             joiningGroupID = group.groupID,
             joinGroupError = null
