@@ -347,6 +347,19 @@ fun GroupPage(
                 .fillMaxWidth()
                 .weight(1f)
             ) {
+                if (groups.isEmpty()) {
+                    item {
+                        Text(
+                            text = "You have not joined any groups yet. " +
+                                    "Tap + to discover or create a group.",
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
                 items(groups, key = {it.groupID}) { item ->
                     GroupRow(
                         group = item,
@@ -527,6 +540,13 @@ private fun GroupChatPage(
     var messageInput by rememberSaveable(group.groupID) {
         mutableStateOf("")
     }
+    val messageError = if (
+        messageInput.isNotEmpty() && messageInput.isBlank()
+    ) {
+        "Message cannot contain only spaces."
+    } else {
+        null
+    }
     var handledSentMessageID by rememberSaveable(group.groupID) {
         mutableStateOf(lastSentMessageID)
     }
@@ -624,18 +644,17 @@ private fun GroupChatPage(
                 },
                 shape = RoundedCornerShape(24.dp),
                 enabled = !isSending,
-                isError = sendError != null,
+                isError = messageError != null || sendError != null,
                 supportingText = {
-                    if (sendError != null) {
-                        Text(
-                            text = sendError,
-                            color = MaterialTheme.colorScheme.error
-                        )
+                    if (messageError != null) {
+                        Text(messageError)
+                    } else if (sendError != null) {
+                        Text(sendError)
                     }
                 }
             )
             Button(
-                onClick = { onSendMessage(messageInput) },
+                onClick = { onSendMessage(messageInput.trim()) },
                 enabled = messageInput.isNotBlank() && !isSending
             ) {
                 if (isSending) {
@@ -1075,7 +1094,9 @@ private fun DiscoverGroupCard(
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = group.description,
+                text = group.description.ifBlank {
+                    "No group description."
+                },
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
@@ -1124,6 +1145,27 @@ private fun CreateGroupPage(
     val dailyGoals = (1..10).toList()
     val capacity = (2..30).toList()
 
+    var groupNameEdited by rememberSaveable { mutableStateOf(false) }
+    val groupNameError = if (groupNameEdited && groupName.isBlank()) {
+        "Enter a group name."
+    } else {
+        null
+    }
+
+    var passwordEdited by rememberSaveable { mutableStateOf(false) }
+    val passwordError = if (passwordEdited && password.isBlank()) {
+        "Enter a group password."
+    } else {
+        null
+    }
+
+    var nicknameEdited by rememberSaveable { mutableStateOf(false) }
+    val nicknameError = if (nicknameEdited && groupNickname.isBlank()) {
+        "Enter a group nickname."
+    } else {
+        null
+    }
+
     Column(modifier = Modifier.fillMaxSize()
     ) {
         Box(modifier = Modifier
@@ -1170,12 +1212,21 @@ private fun CreateGroupPage(
                         Column {
                             TextField(
                                 value = groupName,
-                                onValueChange = { groupName = it },
+                                onValueChange = {
+                                    groupName = it
+                                    groupNameEdited = true
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = {
                                     Text("Enter group name")
                                 },
-                                singleLine = true
+                                singleLine = true,
+                                isError = groupNameError != null,
+                                supportingText = {
+                                    if (groupNameError != null) {
+                                        Text(groupNameError)
+                                    }
+                                }
                             )
                         }
                     }
@@ -1330,14 +1381,23 @@ private fun CreateGroupPage(
 
                                     TextField(
                                         value = password,
-                                        onValueChange = { password = it },
+                                        onValueChange = {
+                                            password = it
+                                            passwordEdited = true
+                                        },
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(16.dp),
                                         placeholder = {
                                             Text("Enter group password")
                                         },
-                                        singleLine = true
+                                        singleLine = true,
+                                        isError = passwordError != null,
+                                        supportingText = {
+                                            if (passwordError != null) {
+                                                Text(passwordError)
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -1374,12 +1434,21 @@ private fun CreateGroupPage(
                     ) {
                         TextField(
                             value = groupNickname,
-                            onValueChange = { groupNickname = it },
+                            onValueChange = {
+                                groupNickname = it
+                                nicknameEdited = true
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = {
                                 Text("Enter group nickname")
                             },
-                            singleLine = true
+                            singleLine = true,
+                            isError = nicknameError != null,
+                            supportingText = {
+                                if (nicknameError != null) {
+                                    Text(nicknameError)
+                                }
+                            }
                         )
                     }
 
@@ -1656,6 +1725,16 @@ private fun GroupHomePage(
                                     text = "$studyingCount members",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            if (members.isEmpty()) {
+                                Text(
+                                    text = "No member study records available.",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
                                 )
                             }
 
@@ -2170,6 +2249,7 @@ private fun GroupSettingsPage(
     else if (showEditGroupDescription) {
         EditGroupTextPage(
             title = "Group description",
+            allowEmpty = true,
             initialValue = group.description,
             onBack = { showEditGroupDescription = false },
             onConfirm = { newDescription ->
@@ -2250,7 +2330,9 @@ private fun GroupSettingsPage(
             title = "Change capacity",
             label = "Capacity",
             initialValue = "${group.capacity} people",
-            options = (2..30).map { "$it people" },
+            options = (2..30)
+                .filter { it >= group.memberCount }
+                .map { "$it people" },
             onBack = { showChangeCapacity = false },
             onConfirm = { selectedCapacity ->
                 val capacity = selectedCapacity.substringBefore(" ").toInt()
@@ -3076,6 +3158,16 @@ private fun PrivateGroupPasswordDialog(
     onConfirm: (String) -> Unit
 ) {
     var enteredPassword by rememberSaveable(group.groupID) { mutableStateOf("") }
+    var passwordEdited by rememberSaveable(group.groupID) {
+        mutableStateOf(false)
+    }
+    val passwordError = if (
+        passwordEdited && enteredPassword.isBlank()
+    ) {
+        "Enter the group password."
+    } else {
+        null
+    }
 
     AlertDialog(onDismissRequest = onDismiss,
         title = { Text("Private group") },
@@ -3083,11 +3175,20 @@ private fun PrivateGroupPasswordDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextField(
                     value = enteredPassword,
-                    onValueChange = { enteredPassword = it },
+                    onValueChange = {
+                        enteredPassword = it
+                        passwordEdited = true
+                    },
                     enabled = !isJoining,
                     placeholder = { Text("Enter password") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    isError = passwordError != null,
+                    supportingText = {
+                        if (passwordError != null) {
+                            Text(passwordError)
+                        }
+                    }
                 )
 
                 if (errorMessage != null) {
@@ -3120,11 +3221,23 @@ private fun EditGroupTextPage(
     initialValue: String,
     onBack: () -> Unit,
     onConfirm: (String) -> Unit,
-    isPassword: Boolean = false
+    isPassword: Boolean = false,
+    allowEmpty: Boolean = false
 ) {
     var text by rememberSaveable(initialValue) { mutableStateOf(initialValue) }
+    var textEdited by rememberSaveable(initialValue) { mutableStateOf(false) }
+    val textError = if (textEdited && !allowEmpty && text.isBlank()) {
+        if (isPassword) {
+            "Enter a group password."
+        } else {
+            "Enter a group name."
+        }
+    } else {
+        null
+    }
+
     val hasChanged = text.trim() != initialValue.trim()
-    val canConfirm = hasChanged && text.isNotBlank()
+    val canConfirm = hasChanged && (allowEmpty || text.isNotBlank())
 
     Column(modifier = Modifier.fillMaxSize()
         .background(MaterialTheme.colorScheme.background)
@@ -3165,9 +3278,18 @@ private fun EditGroupTextPage(
         ) {
             TextField(
                 value = text,
-                onValueChange = { text = it },
+                onValueChange = {
+                    text = it
+                    textEdited = true
+                },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = !isPassword
+                singleLine = !allowEmpty,
+                isError = textError != null,
+                supportingText = {
+                    if (textError != null) {
+                        Text(textError)
+                    }
+                }
             )
         }
     }
@@ -3188,9 +3310,21 @@ private fun ChangeJoinMethodPage(
             }
         )
     }
-
     var password by rememberSaveable(group.groupID) {
         mutableStateOf(group.password) }
+    var passwordEdited by rememberSaveable(group.groupID) {
+        mutableStateOf(false)
+    }
+    val passwordError = if (
+        selectedJoinMethod == "Join with password" &&
+        passwordEdited &&
+        password.isBlank()
+    ) {
+        "Enter a group password."
+    } else {
+        null
+    }
+
     val originalJoinMethod = if (group.password.isNotBlank()) {
         "Join with password"
     } else {
@@ -3199,7 +3333,6 @@ private fun ChangeJoinMethodPage(
 
     val hasChanged = selectedJoinMethod != originalJoinMethod ||
             (selectedJoinMethod == "Join with password" && password != group.password)
-
     val canConfirm = hasChanged &&
             (selectedJoinMethod == "Join now" || password.isNotBlank())
 
@@ -3296,7 +3429,10 @@ private fun ChangeJoinMethodPage(
                         HorizontalDivider()
                         TextField(
                             value = password,
-                            onValueChange = { password = it },
+                            onValueChange = {
+                                password = it
+                                passwordEdited = true
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(16.dp),
@@ -3304,6 +3440,12 @@ private fun ChangeJoinMethodPage(
                                 Text("Enter group password")
                             },
                             singleLine = true,
+                            isError = passwordError != null,
+                            supportingText = {
+                                if (passwordError != null) {
+                                    Text(passwordError)
+                                }
+                            }
                         )
                     }
                 }
@@ -3410,6 +3552,17 @@ private fun GroupProfilePage(
 ) {
     var nickname by rememberSaveable(initialNickname) {
         mutableStateOf(initialNickname) }
+    var nicknameEdited by rememberSaveable(initialNickname) {
+        mutableStateOf(false)
+    }
+
+    val nicknameError = if (
+        nicknameEdited && nickname.isBlank()
+    ) {
+        "Enter a group nickname."
+    } else {
+        null
+    }
     val hasChanged = nickname.trim() != initialNickname.trim()
 
     Column(modifier = Modifier.fillMaxSize()
@@ -3450,10 +3603,19 @@ private fun GroupProfilePage(
             ) {
                 TextField(
                     value = nickname,
-                    onValueChange = { nickname = it },
+                    onValueChange = {
+                        nickname = it
+                        nicknameEdited = true
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text("Enter group nickname") },
-                    singleLine = true
+                    singleLine = true,
+                    isError = nicknameError != null,
+                    supportingText = {
+                        if (nicknameError != null) {
+                            Text(nicknameError)
+                        }
+                    }
                 )
             }
             Text(
