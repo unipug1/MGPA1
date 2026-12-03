@@ -41,6 +41,9 @@ import kotlin.math.abs
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.*
 
 @Composable
 fun FlashcardsPage(
@@ -190,7 +193,10 @@ fun FlashcardsPage(
                     },
                     modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    Text("<")
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back to flashcards"
+                    )
                 }
                 Text(
                     text = selectedFolder.name,
@@ -250,13 +256,13 @@ fun FlashcardsPage(
             Box(modifier = Modifier.fillMaxWidth()
                 .height(64.dp)
             ) {
-                TextButton(
+                IconButton(
                     onClick = onBack,
                     modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    Text(
-                        text = "<",
-                        style = MaterialTheme.typography.titleLarge
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back"
                     )
                 }
                 Text(
@@ -276,8 +282,16 @@ fun FlashcardsPage(
                     FilledTonalButton(
                         onClick = { newOptionsExpanded = true }
                     ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
                         Text(
-                            text = "+ New",
+                            text = "New",
                             style = MaterialTheme.typography.bodyLarge
                         )
                     }
@@ -339,9 +353,13 @@ fun FlashcardsPage(
                                 Text(folder.author)
                             }
                             Box {
-                                IconButton(onClick = { folderOptionsExpanded = true }
+                                IconButton(
+                                    onClick = { folderOptionsExpanded = true }
                                 ) {
-                                    Text("⋮")
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = "Folder options"
+                                    )
                                 }
                                 DropdownMenu(
                                     expanded = folderOptionsExpanded,
@@ -360,7 +378,6 @@ fun FlashcardsPage(
                                     DropdownMenuItem(
                                         text = { Text("Delete") },
                                         onClick = {
-                                            folderOptionsExpanded = false
                                             folderOptionsExpanded = false
                                             deletingFolderId = folder.id
                                         }
@@ -698,7 +715,10 @@ private fun DeckRow(
                         deckOptionsExpanded = true
                     }
                 ) {
-                    Text("⋮")
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "Deck options"
+                    )
                 }
 
                 DropdownMenu(
@@ -783,9 +803,12 @@ private fun AddFolderDialog(
                 Row(modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text("✕",
-                            style = MaterialTheme.typography.titleLarge
+                    IconButton(
+                        onClick = onDismiss
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close"
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -798,7 +821,7 @@ private fun AddFolderDialog(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Spacer(Modifier.weight(1f))
-                    TextButton(
+                    IconButton(
                         onClick = {
                             onSave(
                                 name.trim(),
@@ -808,9 +831,9 @@ private fun AddFolderDialog(
                         },
                         enabled = name.isNotBlank() && author.isNotBlank()
                     ) {
-                        Text(
-                            "✓",
-                            style = MaterialTheme.typography.titleLarge
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Save folder"
                         )
                     }
                 }
@@ -912,9 +935,12 @@ private fun AddDeckDialog(
                 Row(modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text("✕",
-                            style = MaterialTheme.typography.titleLarge
+                    IconButton(
+                        onClick = onDismiss
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close"
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -927,15 +953,15 @@ private fun AddDeckDialog(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Spacer(Modifier.weight(1f))
-                    TextButton(
+                    IconButton(
                         onClick = {
                             onSave(title.trim(), author.trim())
                         },
                         enabled = title.isNotBlank() && author.isNotBlank()
                     ) {
-                        Text(
-                            "✓",
-                            style = MaterialTheme.typography.titleLarge
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Save folder"
                         )
                     }
                 }
@@ -1004,7 +1030,10 @@ private fun DeckDetailPage(
                 IconButton(onClick = onBack,
                     modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    Text("<")
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back"
+                    )
                 }
                 Text(
                     text = deck.title,
@@ -1095,7 +1124,10 @@ private fun DeckDetailPage(
             modifier = Modifier.align(Alignment.BottomEnd)
                 .padding(16.dp)
         ) {
-            Text("+")
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "Add flashcard"
+            )
         }
     }
 }
@@ -1134,7 +1166,10 @@ private fun CardEditorPage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = if (editingFlashcard == null) "Add card" else "Edit card",
@@ -1151,12 +1186,13 @@ private fun CardEditorPage(
             ) {
                 Box {
                     TextButton(
-                        onClick = {
-                            cardTypeExpanded = true
-                        }
+                        onClick = { cardTypeExpanded = true }
                     ) {
                         Text(cardTypeLabel)
-                        Text(" ▼")
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = null
+                        )
                     }
                     DropdownMenu(
                         expanded = cardTypeExpanded,
@@ -1346,7 +1382,10 @@ private fun FlashcardRow(
                     IconButton(
                         onClick = { optionsExpanded = true }
                     ) {
-                        Text("⋮")
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Flashcard options"
+                        )
                     }
                     DropdownMenu(
                         expanded = optionsExpanded,
@@ -1593,7 +1632,10 @@ private fun MemorisePage(
                 onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = "$currentCardIndex/$cardCount",
@@ -1607,20 +1649,40 @@ private fun MemorisePage(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "✓ $knownCount",
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleMedium
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Known cards",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "$knownCount",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
             Text(
                 text = if (showHelp) "Help" else cardTypeLabel,
                 style = MaterialTheme.typography.titleMedium
             )
-            Text(
-                text = "$unknownCount ?",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.titleMedium
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "$unknownCount",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Icon(
+                    imageVector = Icons.Default.HelpOutline,
+                    contentDescription = "Unknown cards",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
         }
         if (showResults) {
             MemoriseResultsCard(
@@ -1736,12 +1798,18 @@ private fun MemorisePage(
             }
 
             TextButton(
-                onClick = {
-                    undoSwipe()
-                },
+                onClick = { undoSwipe() },
                 enabled = swipeHistory.isNotEmpty() && !isAnimating
             ) {
-                Text("↶ Undo")
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Undo,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Text("Undo")
             }
         }
     }
