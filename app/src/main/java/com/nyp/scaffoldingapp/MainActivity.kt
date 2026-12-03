@@ -211,8 +211,8 @@ fun AppScaffold(
                     }
                 }
 
-                Tab.PAGE2 -> ToDoPage(subjViewModel, Modifier)
-                Tab.PAGE3 -> CalendarPage(eventViewModel, Modifier)
+                Tab.PAGE2 -> ToDoPage(subjViewModel, Modifier, {selectedTab = Tab.PAGE1})
+                Tab.PAGE3 -> CalendarPage(eventViewModel, Modifier, {selectedTab = Tab.PAGE1})
 
                 Tab.PAGE4 -> {
                     val selectedUserID = groupStatisticUserID

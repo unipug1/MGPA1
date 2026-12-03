@@ -2,6 +2,7 @@ package com.nyp.scaffoldingapp.ui.todo
 
 
 import android.widget.Space
+import androidx.activity.compose.BackHandler
 import java.time.Instant
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
@@ -1367,18 +1368,15 @@ fun GetNewTask() : Task{
 }
 
 @Composable
-fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
+fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Unit) {
 
 
-    var addSubjScreen by remember { mutableStateOf(false)}
 
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
 
     var addTaskScreen by remember { mutableStateOf<Subject?>(null) }
     var editTaskScreen by remember { mutableStateOf<Task?>(null) }
-    var editSubjectScreen by remember { mutableStateOf<Subject?>(null) }
     var deleteTaskScreen by remember { mutableStateOf<Task?>(null) }
-    var deleteSubjScreen by remember {mutableStateOf<Subject?>(null) }
 
     val homeState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -1461,6 +1459,25 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
             delay(1000L.milliseconds)
         }
     }
+
+    BackHandler() {
+        when{
+            (addTaskScreen != null)->{
+                addTaskScreen = null
+            }
+            (editTaskScreen != null)->{
+                editTaskScreen = null
+            }
+            (deleteTaskScreen != null)->{
+                deleteTaskScreen = null
+            }
+            else ->{
+                onDismiss()
+            }
+
+        }
+    }
+
     Scaffold(
         topBar = {
             Column(Modifier.fillMaxWidth().padding(top = 15.dp)) {
@@ -1616,14 +1633,14 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier) {
 
 
 
-
-
-@Preview(showBackground = true)
-@Composable
-private fun ToDoPagePreview(){
-    val viewModel = SubjectViewModel()
-    viewModel.connectHomeViewModel(HomeViewModel())
-    MaterialTheme{
-        ToDoPage(viewModel, Modifier.background(Color.White))
-    }
-}
+//
+//
+//@Preview(showBackground = true)
+//@Composable
+//private fun ToDoPagePreview(){
+//    val viewModel = SubjectViewModel()
+//    viewModel.connectHomeViewModel(HomeViewModel())
+//    MaterialTheme{
+//        ToDoPage(viewModel, Modifier.background(Color.White))
+//    }
+//}

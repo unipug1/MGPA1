@@ -1,6 +1,8 @@
 package com.nyp.scaffoldingapp.ui.login
 
+import android.app.Activity
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -191,8 +194,22 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
 @Composable
 fun LoginPage(viewModel : UserViewModel, onSignIn: () -> Unit) {
     val page = rememberSaveable() { mutableStateOf(AccountPage.DEFAULT) }
+    val context = LocalContext.current
+    BackHandler() {
+        when (page.value){
+            AccountPage.DEFAULT->{
+                (context as? Activity)?.finish()
+            }
 
+            AccountPage.SIGN_UP->{
+                page.value = AccountPage.DEFAULT
+            }
 
+            AccountPage.SIGN_IN->{
+                page.value = AccountPage.DEFAULT
+            }
+        }
+    }
 
     when (page.value) {
         AccountPage.DEFAULT -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center){

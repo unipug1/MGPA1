@@ -1,6 +1,7 @@
 package com.nyp.scaffoldingapp.ui.music
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +90,9 @@ fun MusicPage(viewModel: MusicViewModel, onDismiss: ()->Unit) {
 
     val context = LocalContext.current
 
+    BackHandler() {
+        onDismiss()
+    }
 
 
     val player = remember {
@@ -238,7 +242,9 @@ fun CreatePlaylistScreen(viewModel: MusicViewModel, onCreate : (Playlist)->Unit,
     var imgID by remember { mutableStateOf(R.drawable.default_icon) }
     var addSongSearch by rememberSaveable() { mutableStateOf(false) }
     var deleteSongDropdown by remember { mutableStateOf<Song?>(null) }
-
+    BackHandler(enabled = addSongSearch) {
+        addSongSearch = false
+    }
     if (!addSongSearch) {
         Scaffold(
             topBar = {
@@ -401,6 +407,15 @@ fun DisplayMusicPlaylists(viewModel: MusicViewModel, context : Context, player :
 
     val selectedPlaylist by viewModel.GetPlaylist(openedPlaylistID)
         .collectAsStateWithLifecycle(initialValue = null)
+
+    BackHandler(
+        enabled = editPlaylistScreen || openedPlaylistID != null
+    ) {
+        when {
+            editPlaylistScreen -> editPlaylistScreen = false
+            openedPlaylistID != null -> openedPlaylistID = null
+        }
+    }
 
     if (editPlaylistScreen){
         CreatePlaylistScreen(viewModel, {
@@ -583,6 +598,12 @@ fun DisplayMusicList(viewModel: MusicViewModel, context : Context, player : ExoP
 
     val selectedMusic by viewModel.selectedMusic.collectAsStateWithLifecycle()
     val musicList by viewModel.musicList.collectAsStateWithLifecycle()
+
+    BackHandler(
+        enabled = selectedMusicPage != MusicSelectionPage.BROWSE
+    ) {
+        selectedMusicPage = MusicSelectionPage.BROWSE
+    }
     Scaffold(
         modifier = modifier,
         topBar = {Row(Modifier
@@ -747,8 +768,16 @@ fun SongDetailsPage(song : Song,
         }
     }
 
+    BackHandler {
+        if (addToPlayListScreen) {
+            addToPlayListScreen = false
+        } else {
+            onDismiss()
+        }
+    }
+
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Card(
@@ -843,7 +872,7 @@ fun SongDetailsPage(song : Song,
     }
     if (addToPlayListScreen){
         Dialog(
-            onDismissRequest = onDismiss,
+            onDismissRequest = { addToPlayListScreen = false },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Card(

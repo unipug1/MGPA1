@@ -1,5 +1,6 @@
 package com.nyp.scaffoldingapp.ui.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -299,6 +300,16 @@ fun LogOutPage(onDismiss: () -> Unit, onLogOut: () -> Unit){
 fun SettingsPage(viewModel: UserViewModel, onDismiss: () -> Unit, onLogOut: ()->Unit) {
     var page = rememberSaveable() { mutableStateOf(SettingOpen.DEFAULT)}
     val user = viewModel.GetUser()!!
+    BackHandler {
+        when (page.value) {
+            SettingOpen.DEFAULT -> onDismiss()
+            SettingOpen.NAME,
+            SettingOpen.CATEGORY,
+            SettingOpen.LOGOUT -> {
+                page.value = SettingOpen.DEFAULT
+            }
+        }
+    }
     when (page.value){
         SettingOpen.DEFAULT->{
             DefaultPage(user, {onDismiss()}) { page.value = it}

@@ -2,6 +2,7 @@ package com.nyp.scaffoldingapp.ui.calendar
 
 
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
@@ -253,6 +254,17 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
     var startTime by remember { mutableStateOf(event?.let{it.routine.startDate.atTime(it.startTime)}?: date.atTime(0,0)) }
     var endTime by remember { mutableStateOf(event?.let{it.routine.endDate?.atTime(it.endTime)}?:date.atTime(0,0)) }
 
+    BackHandler(
+        enabled = displayStartTimeWheel ||
+                displayEndTimeWheel ||
+                displayRoutineSelector
+    ) {
+        when {
+            displayStartTimeWheel -> displayStartTimeWheel = false
+            displayEndTimeWheel -> displayEndTimeWheel = false
+            displayRoutineSelector -> displayRoutineSelector = false
+        }
+    }
 
     Dialog(
         onDismissRequest = { onDismiss() }
@@ -479,6 +491,10 @@ fun ViewEventDialog(eventList: List<Event>, onDismiss: () -> Unit, onAddEvent : 
     var selectedEvent by remember { mutableStateOf<Event?>(null) }
     val sortedEvents = SortEvents(eventList)
 
+    BackHandler(enabled = selectedEvent != null) {
+        selectedEvent = null
+    }
+
     Dialog(
         onDismissRequest = { onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -562,7 +578,7 @@ fun ViewEventDialog(eventList: List<Event>, onDismiss: () -> Unit, onAddEvent : 
 @OptIn(ExperimentalMaterial3Api::class)
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
+fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () -> Unit){
 
 
 
@@ -580,7 +596,6 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
 
     var selectedDate by remember { mutableStateOf<LocalDate>(LocalDate.now()) }
 
-    var showEventsScreen by remember { mutableStateOf(false) }
     var addEventsScreen by remember { mutableStateOf(false) }
 
     var monthDropdown by remember {mutableStateOf(false)}
@@ -597,7 +612,15 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
         months
 
     }
-
+    BackHandler(
+    ) {
+        when {
+            addEventsScreen -> addEventsScreen = false
+            selectViewPopup -> selectViewPopup = false
+            monthDropdown -> monthDropdown = false
+            else -> onDismiss()
+        }
+    }
    // var selectedDate by remember { mutableStateOf(LocalDate.now()) }
 
     Scaffold(
@@ -678,10 +701,6 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier){
             {selectViewPopup = false}, onAddEvent = {addEventsScreen = true})
     }
 
-    if (showEventsScreen){
-        ViewEventDialog(viewModel.GetEvents({it.OnDay(selectedDate)}),
-            {showEventsScreen = false}, onAddEvent = {addEventsScreen = true})
-    }
     if (addEventsScreen){
         EditEventDialog(onDismiss = {addEventsScreen = false}, onConfirm = {viewModel.AddEvent(it, {viewModel.DeleteEvent(it)})}, date = selectedDate)
     }
