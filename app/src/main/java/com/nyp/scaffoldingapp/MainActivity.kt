@@ -35,6 +35,7 @@ import com.nyp.scaffoldingapp.ui.statistic.StatisticsPage
 import com.nyp.scaffoldingapp.ui.statistic.StatisticsViewModel
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
 import com.nyp.scaffoldingapp.ui.todo.ToDoPage
+import androidx.activity.compose.BackHandler
 
 /**
  * The four bottom tabs. An enum keeps the list in one place — add a tab here
@@ -70,8 +71,6 @@ class MainActivity : ComponentActivity() {
                         currentUserID = currentUser.id
                     )
                 }
-
-                //AppScaffold()
             }
         }
     }
@@ -113,6 +112,47 @@ fun AppScaffold(
     val homeSuccess = homeState as? HomeUIState.Success
 
     subjViewModel.connectHomeViewModel(homeViewModel)
+
+    BackHandler(
+        enabled = selectedTab != Tab.PAGE1 ||
+                showFlashcards ||
+                showHomeStatistics ||
+                showHomeRankings ||
+                showSettings ||
+                showMusic
+    ) {
+        when {
+            selectedTab == Tab.PAGE4 &&
+                    groupStatisticUserID != null -> {
+                groupStatisticUserID = null
+            }
+
+            selectedTab != Tab.PAGE1 -> {
+                selectedTab = Tab.PAGE1
+            }
+
+            showFlashcards -> {
+                showFlashcards = false
+            }
+
+            showHomeStatistics -> {
+                showHomeStatistics = false
+            }
+
+            showHomeRankings -> {
+                showHomeRankings = false
+            }
+
+            showSettings -> {
+                showSettings = false
+            }
+
+            showMusic -> {
+                showMusic = false
+            }
+        }
+    }
+
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -247,8 +287,6 @@ fun AppScaffold(
                         }
                     }
                 }
-
-                // connect settings, music, login
             }
         }
     }
