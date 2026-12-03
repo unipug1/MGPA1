@@ -59,6 +59,9 @@ import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
 import java.util.UUID
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.*
 
 @Composable
 fun GroupPage(
@@ -341,12 +344,10 @@ fun GroupPage(
                 IconButton(
                     onClick = { showNotifications = true }
                 ) {
-                    Box(
-                        modifier = Modifier.size(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("🔔")
-                    }
+                    Icon(
+                        imageVector = Icons.Default.NotificationsNone,
+                        contentDescription = "Notifications"
+                    )
                 }
             }
             LazyColumn(modifier = Modifier
@@ -379,7 +380,10 @@ fun GroupPage(
                     modifier = Modifier.align(Alignment.BottomEnd)
                         .padding(16.dp)
                 ) {
-                    Text("+")
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Discover groups"
+                    )
                 }
             }
         }
@@ -480,20 +484,17 @@ private fun GroupRow(
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Box(modifier = Modifier
-            .size(56.dp)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .clickable {
-                if (groupChatEnabled) {
-                    onChatClicked(group.groupID)
-                }
-            },
-            contentAlignment = Alignment.Center
+        FilledTonalIconButton(
+            onClick = { onChatClicked(group.groupID) },
+            enabled = groupChatEnabled,
+            modifier = Modifier.size(56.dp),
+            shape = RoundedCornerShape(12.dp)
         ) {
-            Text("Chat")
+            Icon(
+                imageVector = Icons.Default.ChatBubbleOutline,
+                contentDescription = "Open chat for ${group.groupName}",
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }
@@ -572,7 +573,10 @@ private fun GroupChatPage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
 
             Text(
@@ -637,12 +641,21 @@ private fun GroupChatPage(
                     }
                 }
             )
-
             Button(
                 onClick = { onSendMessage(messageInput) },
                 enabled = messageInput.isNotBlank() && !isSending
             ) {
-                Text(if (isSending) "..." else "↑")
+                if (isSending) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Send message"
+                    )
+                }
             }
         }
     }
@@ -797,7 +810,10 @@ private fun DiscoverGroupsPage(
                         onClick = onBack,
                         modifier = Modifier.align(Alignment.CenterStart)
                     ) {
-                        Text("<")
+                        Icon(
+                            imageVector = Icons.Default.ChevronLeft,
+                            contentDescription = "Back"
+                        )
                     }
                     Text(
                         text = "Study group",
@@ -813,8 +829,17 @@ private fun DiscoverGroupsPage(
                         },
                         modifier = Modifier.align(Alignment.CenterEnd)
                     ) {
-                        Text(
-                            if (showSearch) "X" else "⌕"
+                        Icon(
+                            imageVector = if (showSearch) {
+                                Icons.Default.Close
+                            } else {
+                                Icons.Default.Search
+                            },
+                            contentDescription = if (showSearch) {
+                                "Close search"
+                            } else {
+                                "Search groups"
+                            }
                         )
                     }
                 }
@@ -975,11 +1000,13 @@ private fun DiscoverGroupsPage(
 
             FloatingActionButton(
                 onClick = { showCreateGroup = true },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
+                modifier = Modifier.align(Alignment.BottomEnd)
                     .padding(16.dp)
             ) {
-                Text("+")
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Create group"
+                )
             }
         }
 
@@ -1119,7 +1146,10 @@ private fun CreateGroupPage(
             },
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = if (currentStep > 1) {
@@ -1354,7 +1384,6 @@ private fun CreateGroupPage(
                             onValueChange = { groupNickname = it },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = {
-                                // take from username
                                 Text("Enter group nickname")
                             },
                             singleLine = true
@@ -1373,7 +1402,12 @@ private fun CreateGroupPage(
                     ) {
                         Box(contentAlignment = Alignment.Center
                         ) {
-                            Text("Person")
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -1457,9 +1491,11 @@ private fun CreateGroupDropdownRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = " >",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 DropdownMenu(expanded = expanded,
@@ -1560,7 +1596,10 @@ private fun GroupHomePage(
                 IconButton(onClick = onBack,
                     modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    Text("<")
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back"
+                    )
                 }
                 Text(
                     text = group.groupName,
@@ -1572,7 +1611,10 @@ private fun GroupHomePage(
                 },
                     modifier = Modifier.align(Alignment.CenterEnd)
                 ) {
-                    Text("⚙")
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "Group settings"
+                    )
                 }
             }
             Column(modifier = Modifier.fillMaxWidth()
@@ -1660,8 +1702,12 @@ private fun GroupHomePage(
                                                 modifier = Modifier.fillMaxSize(),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                // TODO: ADD ICON
-                                                Text("Icon")
+                                                Icon(
+                                                    imageVector = Icons.Default.Person,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(40.dp),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
                                             }
                                         }
                                         Text(
@@ -1734,7 +1780,13 @@ private fun GroupHomeNavigation(
                     onTabSelected(tab)
                 },
                 icon = {
-
+                    Icon(
+                        imageVector = when (tab) {
+                            "Home" -> Icons.Default.Home
+                            else -> Icons.Default.Leaderboard
+                        },
+                        contentDescription = null
+                    )
                 },
                 label = {
                     Text(
@@ -1809,9 +1861,12 @@ private fun GroupRankingsPage(
                         "Weekly" -> date.minusWeeks(1)
                         "Monthly" -> date.minusMonths(1)
                         else -> date.minusDays(1)
-                    }.toString()
-                }) {
-                    Text("<")
+                    }.toString() }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back"
+                    )
                 }
                 Text(
                     text = when (selectedPeriod) {
@@ -1843,12 +1898,15 @@ private fun GroupRankingsPage(
                         else -> date.plusDays(1)
                     }.toString()
                 }) {
-                    Text(">")
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = "Next period"
+                    )
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Box {
                     Row(modifier = Modifier
-                        .width(100.dp)
+                        .widthIn(min = 100.dp)
                         .background(
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             shape = RoundedCornerShape(8.dp)
@@ -1863,10 +1921,11 @@ private fun GroupRankingsPage(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            text = "v",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     DropdownMenu(expanded = expanded,
@@ -2229,7 +2288,10 @@ private fun GroupSettingsPage(
                     IconButton(onClick = onBack,
                         modifier = Modifier.align(Alignment.CenterStart)
                     ) {
-                        Text("<")
+                        Icon(
+                            imageVector = Icons.Default.ChevronLeft,
+                            contentDescription = "Back"
+                        )
                     }
                     Text(
                         text = "Group settings",
@@ -2677,8 +2739,10 @@ private fun GroupSettingsRow(
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(
-            text = ">"
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -2757,11 +2821,16 @@ private fun ManageGroupMemberRow(
                         enabled = enabled,
                         onClick = onRequestRemove
                     ) {
-                        Text(
-                            text = "−",
-                            color = MaterialTheme.colorScheme.error,
-                            style =
-                                MaterialTheme.typography.headlineSmall
+                        Icon(
+                            imageVector = Icons.Default.RemoveCircleOutline,
+                            contentDescription = "Remove ${member.nickname}",
+                            tint = if (enabled) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(
+                                    alpha = 0.38f
+                                )
+                            }
                         )
                     }
                 }
@@ -2786,7 +2855,10 @@ private fun GroupChatSettingsPage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = "Group chat settings",
@@ -2851,13 +2923,14 @@ private fun GroupMemberDetailsSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // placeholder for study icon
                 Box(modifier = Modifier.size(80.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "Icon",
-                        style = MaterialTheme.typography.headlineLarge
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
@@ -3067,7 +3140,10 @@ private fun EditGroupTextPage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
 
             Text(
@@ -3142,7 +3218,10 @@ private fun ChangeJoinMethodPage(
                 onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
 
             Text(
@@ -3285,7 +3364,10 @@ private fun GroupDropdownSettingsPage(
                 onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
 
             Text(
@@ -3344,7 +3426,10 @@ private fun GroupProfilePage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
 
             Text(
@@ -3386,7 +3471,12 @@ private fun GroupProfilePage(
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("Person")
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -3422,7 +3512,10 @@ private fun GroupNotificationSettingsPage(
             IconButton(onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                Text("<")
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = "Group notification settings",
