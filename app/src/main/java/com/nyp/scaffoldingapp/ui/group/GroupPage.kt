@@ -47,7 +47,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
@@ -58,10 +57,14 @@ import com.nyp.scaffoldingapp.data.groups.GroupNotificationPreferences
 import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
 import java.util.UUID
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
+import com.nyp.scaffoldingapp.utils.formatStudyTime
+import com.nyp.scaffoldingapp.utils.formatStudyDuration
+import com.nyp.scaffoldingapp.ui.components.RankingRow
+import com.nyp.scaffoldingapp.utils.getPeriodStart
+import com.nyp.scaffoldingapp.utils.getPeriodEnd
 
 @Composable
 fun GroupPage(
@@ -1881,18 +1884,9 @@ private fun GroupRankingsPage(
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     val date = LocalDate.parse(selectedDate)
-    val periodStart = when (selectedPeriod) {
-        "Weekly" -> date.with(
-            TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)
-        )
-        "Monthly" -> date.withDayOfMonth(1)
-        else -> date
-    }
-    val periodEnd = when (selectedPeriod) {
-        "Weekly" -> periodStart.plusDays(6)
-        "Monthly" -> periodStart.plusMonths(1).minusDays(1)
-        else -> date
-    }
+    val periodStart = getPeriodStart(date, selectedPeriod)
+    val periodEnd = getPeriodEnd(date, selectedPeriod)
+
     val filteredRecords = studyRecords.filter { record ->
         val recordDate = LocalDate.parse(record.date)
         record.groupID == group.groupID &&
@@ -2059,7 +2053,7 @@ private fun GroupRankingsPage(
             }
             else {
                 itemsIndexed(rankedRecords) { index, record ->
-                    GroupRankingRow(
+                    RankingRow(
                         modifier = Modifier.animateItem(),
                         rank = index + 1,
                         nickname = record.nickname,
@@ -2069,78 +2063,6 @@ private fun GroupRankingsPage(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun GroupRankingRow(
-    modifier: Modifier = Modifier,
-    rank: Int,
-    nickname: String,
-    yearOfStudy: String,
-    studyTimeSeconds: Long,
-    dailyGoalSeconds: Long
-) {
-    val progress = if (dailyGoalSeconds > 0L) {
-        (studyTimeSeconds.toFloat() / dailyGoalSeconds).coerceIn(0f, 1f)
-    } else { 0F }
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress
-    )
-
-    Row(modifier = modifier.fillMaxWidth()
-        .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // rank badge
-        Surface(modifier = Modifier.size(56.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer
-        ) {
-            Box(contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "$rank",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
-        // member details
-        Column(modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = yearOfStudy,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = nickname,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    text = String.format(
-                        Locale.US,
-                        "%d:%02d:%02d",
-                        studyTimeSeconds / 3600,
-                        (studyTimeSeconds % 3600) / 60,
-                        studyTimeSeconds % 60
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }
@@ -3747,21 +3669,7 @@ private fun formatMessageDate(timestamp: Long): String {
 
     return formatter.format(Date(timestamp))
 }
-private fun formatStudyDuration(seconds: Long): String {
-    val hours = seconds / 3600
-    val minutes = (seconds % 3600) / 60
-    return "${hours}h ${minutes}m"
-}
-private fun formatStudyTime(seconds: Long): String {
-    val hours = seconds / 3600
-    val minutes = (seconds % 3600) / 60
-    val remainingSeconds = seconds % 60
-    return String.format(
-        Locale.US,
-        "%d:%02d:%02d",
-        hours, minutes, remainingSeconds
-    )
-}
+
 private fun formatGroupCreationDate(timestamp: Long): String {
     val dateFormat = SimpleDateFormat(
         "dd MMM yyyy",

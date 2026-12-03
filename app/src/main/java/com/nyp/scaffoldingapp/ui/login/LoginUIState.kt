@@ -1,4 +1,6 @@
-package com.nyp.scaffoldingapp.data.users
+package com.nyp.scaffoldingapp.ui.login
+
+import com.nyp.scaffoldingapp.data.users.User
 
 sealed interface LoginUIState {
     object Loading : LoginUIState

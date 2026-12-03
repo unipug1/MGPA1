@@ -36,10 +36,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nyp.scaffoldingapp.R
-import com.nyp.scaffoldingapp.data.users.LoginUIState
 
 import com.nyp.scaffoldingapp.data.users.UserViewModel
-import com.nyp.scaffoldingapp.ui.calendar.CalendarUIState
 import kotlinx.coroutines.launch
 
 
