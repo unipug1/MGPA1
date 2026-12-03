@@ -27,8 +27,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalFocusManager
@@ -53,6 +51,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
 fun HomePage(
@@ -351,8 +352,8 @@ private fun EditSubjectsScreen(
         Box(modifier = Modifier.fillMaxWidth()
             .height(56.dp)
         ) {
-            PlaceholderButton(
-                symbol = "‹",
+            VectorIconButton(
+                imageVector = Icons.Default.ChevronLeft,
                 label = "Back",
                 onClick = onBack,
                 modifier = Modifier.align(Alignment.CenterStart)
@@ -511,10 +512,11 @@ private fun SubjectRow(
                     .background(color, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        "▶",
-                        color = contrastingColor(color),
-                        style = MaterialTheme.typography.labelLarge
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = "Start studying ${subject.name}",
+                        tint = contrastingColor(color),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -545,8 +547,8 @@ private fun SubjectRow(
         }
 
         Box {
-            PlaceholderButton(
-                symbol = "⋮",
+            VectorIconButton(
+                imageVector = Icons.Default.MoreVert,
                 label = "Options for ${subject.name}",
                 onClick = { menuOpen = true }
             )
@@ -580,19 +582,19 @@ private fun SubjectRow(
 }
 
 @Composable
-private fun PlaceholderButton(
-    symbol: String,
+private fun VectorIconButton(
+    imageVector: ImageVector,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     IconButton(
         onClick = onClick,
-        modifier = modifier.semantics { contentDescription = label }
+        modifier = modifier
     ) {
-        Text(
-            text = symbol,
-            style = MaterialTheme.typography.headlineSmall
+        Icon(
+            imageVector = imageVector,
+            contentDescription = label
         )
     }
 }
@@ -847,10 +849,10 @@ private fun StudyScreen(
             } else {
                 Spacer(modifier = Modifier.weight(1f))
             }
-            PlaceholderButton(
-                "⇄",
-                "Switch study view",
-                { showGroupView = !showGroupView }
+            VectorIconButton(
+                imageVector = Icons.Default.SwapHoriz,
+                label = "Switch study view",
+                onClick = { showGroupView = !showGroupView }
             )
 
             MoreFeaturesMenu(
@@ -1344,7 +1346,11 @@ private fun MoreFeaturesMenu(
     var expanded by remember { mutableStateOf(false) }
 
     Box(modifier) {
-        PlaceholderButton("▦", "More features", { expanded = true })
+        VectorIconButton(
+            imageVector = Icons.Default.Apps,
+            label = "More features",
+            onClick = { expanded = true }
+        )
 
         DropdownMenu(expanded = expanded,
             onDismissRequest = { expanded = false }
