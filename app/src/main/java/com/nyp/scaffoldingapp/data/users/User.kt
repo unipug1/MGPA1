@@ -2,20 +2,16 @@ package com.nyp.scaffoldingapp.data.users
 
 
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nyp.scaffoldingapp.ui.calendar.CalendarUIState
+import com.nyp.scaffoldingapp.ui.login.LoginUIState
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.update
 import java.util.UUID
 
 enum class UserCategory(val categoryName: String){

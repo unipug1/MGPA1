@@ -34,7 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.DisposableEffect
@@ -54,6 +53,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.nyp.scaffoldingapp.utils.formatStudyTime
+import com.nyp.scaffoldingapp.utils.formatRestTime
+import com.nyp.scaffoldingapp.utils.formatFullDuration
 
 @Composable
 fun HomePage(
@@ -255,7 +257,7 @@ private fun TimerHome(
             Spacer(modifier = Modifier.height(22.dp))
 
             Text(
-                text = clockText(today),
+                text = formatStudyTime(today),
                 style = MaterialTheme.typography.displayMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -263,7 +265,7 @@ private fun TimerHome(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = restText(
+                text = formatRestTime(
                     state.currentRestTime + state.currentBreakSeconds
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -541,7 +543,7 @@ private fun SubjectRow(
 
         if (onPlay != null) {
             Text(
-                clockText(subject.timeSpentSeconds),
+                formatStudyTime(subject.timeSpentSeconds),
                 style = MaterialTheme.typography.bodyLarge
             )
         }
@@ -821,11 +823,11 @@ private fun StudyScreen(
         }
     }
 
-    val sessionTime = clockText(state.currentFocusTime)
-    val subjectTime = clockText(
+    val sessionTime = formatStudyTime(state.currentFocusTime)
+    val subjectTime = formatStudyTime(
         subject.timeSpentSeconds + state.currentFocusTime
     )
-    val todayTime = clockText(
+    val todayTime = formatStudyTime(
         state.todayStudySeconds + state.currentSessionTodaySeconds
     )
 
@@ -1136,7 +1138,7 @@ private fun GroupStudyMemberItem(
         )
 
         Text(
-            text = todaySeconds?.let { clockText(it) }
+            text = todaySeconds?.let { formatStudyTime(it) }
                 ?: "No record",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
@@ -1288,9 +1290,8 @@ private fun BreakLogDialog(
     onTagSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val duration =
-        "${seconds / 3_600}h ${seconds % 3_600 / 60}m ${seconds % 60}s"
-
+    val duration = formatFullDuration(seconds)
+    
     val tags = listOf(
         listOf("meals", "bathroom"),
         listOf("rest", "other")
@@ -1521,21 +1522,6 @@ private fun HomeErrorMessage(
             Text("Retry")
         }
     }
-}
-
-private fun clockText(seconds: Long): String =
-    String.format(
-        Locale.getDefault(),
-        "%d:%02d:%02d",
-        seconds / 3_600,
-        seconds % 3_600 / 60,
-        seconds % 60
-    )
-
-private fun restText(seconds: Long): String = when {
-    seconds < 60 -> "${seconds}s"
-    seconds < 3_600 -> "${seconds / 60}m ${seconds % 60}s"
-    else -> "${seconds / 3_600}h ${seconds % 3_600 / 60}m ${seconds % 60}s"
 }
 
 @Composable
