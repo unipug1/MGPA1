@@ -16,8 +16,8 @@ import java.net.SocketTimeoutException
 import com.nyp.scaffoldingapp.data.rankings.RankingEntry
 import com.nyp.scaffoldingapp.data.rankings.RankingStudyRecord
 import java.time.LocalDate
-import java.time.DayOfWeek
-import java.time.temporal.TemporalAdjusters
+import com.nyp.scaffoldingapp.utils.getPeriodStart
+import com.nyp.scaffoldingapp.utils.getPeriodEnd
 
 class RankingsViewModel : ViewModel() {
     private val _uiState = MutableStateFlow<RankingsUIState>(RankingsUIState.Loading)
@@ -77,20 +77,8 @@ class RankingsViewModel : ViewModel() {
     ): List<RankingEntry> {
 
         val date = LocalDate.parse(selectedDate)
-
-        val periodStart = when (selectedPeriod) {
-            "Week" -> date.with(
-                TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)
-            )
-            "Month" -> date.withDayOfMonth(1)
-            else -> date
-        }
-
-        val periodEnd = when (selectedPeriod) {
-            "Week" -> periodStart.plusDays(6)
-            "Month" -> periodStart.plusMonths(1).minusDays(1)
-            else -> date
-        }
+        val periodStart = getPeriodStart(date, selectedPeriod)
+        val periodEnd = getPeriodEnd(date, selectedPeriod)
 
         return records.filter { record ->
             val recordDate = LocalDate.parse(record.date)

@@ -32,6 +32,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import com.nyp.scaffoldingapp.utils.formatStudyTime
 import com.nyp.scaffoldingapp.utils.formatHoursMinutes
+import com.nyp.scaffoldingapp.utils.getPeriodStart
+import com.nyp.scaffoldingapp.utils.getPeriodEnd
 
 @Composable
 fun StatisticsPage(
@@ -116,20 +118,8 @@ fun StatisticsPage(
     val studyTimeByDate = successState.studyTimeByDate
 
     val currentDate = LocalDate.parse(selectedDate)
-
-    val periodStart = when (selectedPeriod) {
-        "Week" -> currentDate.with(
-            TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)
-        )
-        "Month" -> currentDate.withDayOfMonth(1)
-        else -> currentDate
-    }
-
-    val periodEnd = when (selectedPeriod) {
-        "Week" -> periodStart.plusDays(6)
-        "Month" -> periodStart.plusMonths(1).minusDays(1)
-        else -> currentDate
-    }
+    val periodStart = getPeriodStart(currentDate, selectedPeriod)
+    val periodEnd = getPeriodEnd(currentDate, selectedPeriod)
 
     val dateFormatter = DateTimeFormatter.ofPattern(
         "EEE, MMM d",
