@@ -47,7 +47,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
@@ -58,12 +57,12 @@ import com.nyp.scaffoldingapp.data.groups.GroupNotificationPreferences
 import com.nyp.scaffoldingapp.data.groups.GroupStudyRecord
 import java.util.UUID
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import com.nyp.scaffoldingapp.utils.formatStudyTime
 import com.nyp.scaffoldingapp.utils.formatStudyDuration
+import com.nyp.scaffoldingapp.ui.components.RankingRow
 
 @Composable
 fun GroupPage(
@@ -2061,7 +2060,7 @@ private fun GroupRankingsPage(
             }
             else {
                 itemsIndexed(rankedRecords) { index, record ->
-                    GroupRankingRow(
+                    RankingRow(
                         modifier = Modifier.animateItem(),
                         rank = index + 1,
                         nickname = record.nickname,
@@ -2071,72 +2070,6 @@ private fun GroupRankingsPage(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun GroupRankingRow(
-    modifier: Modifier = Modifier,
-    rank: Int,
-    nickname: String,
-    yearOfStudy: String,
-    studyTimeSeconds: Long,
-    dailyGoalSeconds: Long
-) {
-    val progress = if (dailyGoalSeconds > 0L) {
-        (studyTimeSeconds.toFloat() / dailyGoalSeconds).coerceIn(0f, 1f)
-    } else { 0F }
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress
-    )
-
-    Row(modifier = modifier.fillMaxWidth()
-        .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // rank badge
-        Surface(modifier = Modifier.size(56.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer
-        ) {
-            Box(contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "$rank",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
-        // member details
-        Column(modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = yearOfStudy,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = nickname,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    text = formatStudyTime(studyTimeSeconds),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }
