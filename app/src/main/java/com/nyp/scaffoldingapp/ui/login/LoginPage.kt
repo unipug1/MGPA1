@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.Button
@@ -28,11 +29,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nyp.scaffoldingapp.R
@@ -58,6 +62,8 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
 
     val scope = rememberCoroutineScope()
 
+    var emailEdited by rememberSaveable { mutableStateOf(false) }
+
     val emailError = when {
         email.value.isBlank() ->
             "Email is required"
@@ -75,7 +81,7 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
 
         else -> null
     }
-
+    val canSubmit = emailError == null && passwordError == null && uiState !is LoginUIState.Loading
     Scaffold(
         topBar = {
             Box(Modifier.fillMaxWidth()) {
@@ -103,25 +109,26 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
             if (uiState is LoginUIState.Loading) {
                 CircularProgressIndicator()
             }
+
             OutlinedTextField(
                 value = email.value,
-                label = {
-                    Text("Email")
-                },
-                onValueChange = { email.value = it},
+                onValueChange = { email.value = it },
+                isError = emailEdited && emailError != null,
+                supportingText = { if (emailEdited) emailError?.let { Text(it) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 singleLine = true
             )
 
             OutlinedTextField(
                 value = password.value,
-                label = {
-                    Text("Password")
-                },
-                onValueChange = { password.value = it},
+                onValueChange = { password.value = it },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 singleLine = true
             )
             Button(onClick = {
                 scope.launch {
+                    if (canSubmit)
                     viewModel.signIn(email.value, password.value)
                 }
 
@@ -164,8 +171,9 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
 
         else -> null
     }
-
+    var emailEdited by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val canSubmit = emailError == null && passwordError == null && uiState !is LoginUIState.Loading
 
     Scaffold(
         topBar = {
@@ -191,28 +199,27 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
         modifier = Modifier.padding(top = 30.dp, start =20.dp)
     ) { paddingValues ->
         Column(Modifier.padding(paddingValues)) {
-            if (uiState is LoginUIState.Loading) {
-                CircularProgressIndicator()
-            }
             OutlinedTextField(
                 value = email.value,
                 label = {
                     Text("Email")
                 },
                 onValueChange = { email.value = it },
+                supportingText = { if (emailEdited) emailError?.let { Text(it) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 singleLine = true
             )
 
             OutlinedTextField(
                 value = password.value,
-                label = {
-                    Text("Password")
-                },
                 onValueChange = { password.value = it },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 singleLine = true
             )
             Button(onClick = {
                 scope.launch {
+                    if (canSubmit)
                     viewModel.signUp(email.value, password.value)
                 }
             }) {
@@ -251,7 +258,6 @@ fun LoginPage(viewModel : UserViewModel, onSignIn: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
                 Spacer(Modifier.weight(1f))
                 Image(
                     painter = painterResource(R.drawable.pencilicon),
