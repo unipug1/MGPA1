@@ -127,11 +127,11 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
             OutlinedTextField(
                 value = password.value,
                 onValueChange = { password.value = it
-                passwordEdited = false
+                passwordEdited = true
                 },
                 label = {Text("Password")},
                 isError = passwordEdited && passwordError != null,
-                supportingText = { if (passwordEdited) emailError?.let { Text(it) } },
+                supportingText = { if (passwordEdited) passwordError?.let { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 singleLine = true
             )
@@ -228,10 +228,10 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
             OutlinedTextField(
                 value = password.value,
                 onValueChange = { password.value = it
-                    passwordEdited = false
+                    passwordEdited = true
                 },
                 isError = passwordEdited && passwordError != null,
-                supportingText = { if (passwordEdited) emailError?.let { Text(it) } },
+                supportingText = { if (passwordEdited) passwordError?.let { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 singleLine = true,
                 label = {Text("Password")}

@@ -327,7 +327,7 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
             }
             Scaffold(
                 topBar = {
-                    val confirmColor = if (name != "") Color.Unspecified else Color.Gray
+                    val confirmColor = Color.Gray
 
                     Row(verticalAlignment = Alignment.CenterVertically){
                         IconButton(
@@ -347,7 +347,7 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
                         Spacer(Modifier.weight(1f))
                         IconButton(
                             onClick = {
-                                if (name != "") {
+
                                     onDismiss()
                                     onConfirm(
                                         Event(
@@ -360,7 +360,7 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
                                             )
                                         )
                                     )
-                                }
+
                             },
                             enabled = nameError == null) {
                             Icon(
@@ -658,8 +658,6 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
             else -> onDismiss()
         }
     }
-   // var selectedDate by remember { mutableStateOf(LocalDate.now()) }
-
     Scaffold(
         topBar = {
             Row(Modifier.fillMaxWidth()){
@@ -748,10 +746,6 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
                     selectViewPopup = true
                 }
             }
-//        DatePicker(
-//            state = datePickerState,
-//            modifier = Modifier.fillMaxWidth(),
-//            title = { Text("Select Date Range") })
             Spacer(Modifier.height(15.dp))
             HorizontalDivider(Modifier.fillMaxWidth())
             Spacer(Modifier.height(15.dp))

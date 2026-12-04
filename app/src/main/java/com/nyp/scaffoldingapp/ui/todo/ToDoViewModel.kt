@@ -79,7 +79,8 @@ class Routine(
         }
         else if (routineType == RoutineType.DAILY){
             val daysApart : Int = ChronoUnit.DAYS.between(startDate, dateTime).toInt()
-            if (daysApart % frequency == 0 && dateTime.dayOfWeek in days)
+
+            if (daysApart % frequency.coerceAtLeast(1) == 0)
                 return true
         }
         return false
@@ -148,40 +149,6 @@ class SubjectViewModel : ViewModel(){
     val uiState: StateFlow<HomeUIState>
         get() = homeViewModel.uiState
 
-//    private val _subjects = MutableStateFlow(ToDoSubjects())
-//    val subjects: StateFlow<ToDoSubjects> = _subjects.asStateFlow()
-
-//    fun AddSubject(name : String, color: Color){
-//        val newSubj = Subject(name, color)
-//
-//
-//        _subjects.update { currentState -> currentState.copy((currentState.subjects + newSubj)) }
-//    }
-//
-//    fun GetTasks(requirement: (Task)-> Boolean = {true}): MutableList<TaskSubj>{
-//        val subjects = _uiState.value.
-//        val returnTasks: MutableList<TaskSubj> = mutableListOf()
-//        for (i in 1..subjects.size){
-//            val subject = subjects[i - 1]
-//            for (i in 1..subject.tasks.size){
-//                val task = subject.tasks[i - 1]
-//                if (requirement(task))
-//                    returnTasks.add(TaskSubj(task, subject))
-//            }
-//        }
-//        return returnTasks
-//    }
-//
-//    fun GetSubjects(requirement: (Subject)-> Boolean = {true}): MutableList<Subject>{
-//        val subjects = _subjects.value.subjects
-//        val returnSubjs: MutableList<Subject> = mutableListOf()
-//        for (i in 1..subjects.size){
-//            val subject = subjects[i - 1]
-//            if (requirement(subject))
-//                returnSubjs.add(subject)
-//        }
-//        return returnSubjs
-//    }
 
     fun DeleteTask(task: Task){
         homeViewModel.updateSubjects { subjects ->
@@ -194,21 +161,6 @@ class SubjectViewModel : ViewModel(){
             }
         }
     }
-
-//    fun DeleteSubject(subject: Subject){
-//        _subjects.update{ currentState ->
-//            var subjToDelete: Subject? = null
-//            val updatedSubjects = currentState.subjects.toMutableList()
-//            for (i in 1..updatedSubjects.size)
-//                if (subject.id == updatedSubjects[i - 1].id) {
-//                    subjToDelete = updatedSubjects[i - 1]
-//                }
-//
-//            updatedSubjects.remove(subjToDelete)
-//
-//            ToDoSubjects(subjects = updatedSubjects)
-//        }
-//    }
 
     fun SetTaskFinished(requirement: (Task)->Boolean, finished: CompletionProgress){
         homeViewModel.updateSubjects { subjects ->
@@ -253,26 +205,7 @@ class SubjectViewModel : ViewModel(){
             }
         }
     }
-    fun GetSubjects(): List<Subject> {
-        val state = uiState.value as? HomeUIState.Success
-            ?: return emptyList()
 
-        return state.subjects.filterNot { it.isArchived }
-    }
-
-    fun AddTask(name : String, subject : Subject,time: LocalDateTime? = null, duration: Duration? = null, routine: Routine = Routine()) {
-        if (name.isBlank()) return
-
-        val newTask = Task(
-            name = name.trim(),
-            time = time,
-            duration = duration,
-            routine = routine,
-            completionProgress = CompletionProgress.NOT_DONE
-        )
-
-        AddTask(subject, newTask)
-    }
     fun AddTask(subject: Subject, task: Task){
 
         if (task.name.isBlank()) return
@@ -297,5 +230,3 @@ class SubjectViewModel : ViewModel(){
     }
 
 }
-
-//class EventViewModel :
