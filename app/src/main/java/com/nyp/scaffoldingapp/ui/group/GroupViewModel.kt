@@ -20,6 +20,9 @@ import kotlinx.coroutines.launch
 import org.json.JSONException
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.time.LocalDate
+import com.nyp.scaffoldingapp.utils.getPeriodStart
+import com.nyp.scaffoldingapp.utils.getPeriodEnd
 
 class GroupViewModel : ViewModel() {
 
@@ -669,5 +672,35 @@ class GroupViewModel : ViewModel() {
         }
 
         return updatedApiRecords + localRecords
+    }
+
+    fun calculateGroupRankings(
+        studyRecords: List<GroupStudyRecord>,
+        groupID: String,
+        selectedDate: String,
+        selectedPeriod: String
+    ): List<GroupStudyRecord> {
+
+        val date = LocalDate.parse(selectedDate)
+        val periodStart = getPeriodStart(date, selectedPeriod)
+        val periodEnd = getPeriodEnd(date, selectedPeriod)
+
+        val filteredRecords = studyRecords.filter { record ->
+            val recordDate = LocalDate.parse(record.date)
+
+            record.groupID == groupID &&
+                    !recordDate.isBefore(periodStart) &&
+                    !recordDate.isAfter(periodEnd)
+        }
+
+        return filteredRecords.groupBy { it.memberID }.map { (_, records) ->
+                val member = records.first()
+                member.copy(
+                    studyTimeSeconds = records.sumOf {
+                        it.studyTimeSeconds
+                    }
+                )
+            }
+            .sortedByDescending { it.studyTimeSeconds }
     }
 }

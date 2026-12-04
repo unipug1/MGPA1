@@ -64,8 +64,6 @@ import androidx.compose.runtime.remember
 import com.nyp.scaffoldingapp.utils.formatStudyTime
 import com.nyp.scaffoldingapp.utils.formatStudyDuration
 import com.nyp.scaffoldingapp.ui.components.RankingRow
-import com.nyp.scaffoldingapp.utils.getPeriodStart
-import com.nyp.scaffoldingapp.utils.getPeriodEnd
 import com.nyp.scaffoldingapp.utils.getStudyCategories
 
 @Composable
@@ -197,6 +195,7 @@ fun GroupPage(
 
             GroupHomePage(
                 group = selectedHomeGroup,
+                viewModel = viewModel,
                 studyingCount = studyingCount,
                 studyRecords = studyRecords,
                 onBack = {
@@ -1131,7 +1130,6 @@ private fun CreateGroupPage(
         }
     }
 
-    val categories = getStudyCategories()
     val dailyGoals = (1..10).toList()
     val capacity = (2..30).toList()
 
@@ -1571,6 +1569,7 @@ private fun CreateGroupDropdownRow(
 @Composable
 private fun GroupHomePage(
     group: Group,
+    viewModel: GroupViewModel,
     studyingCount: Int,
     studyRecords: List<GroupStudyRecord>,
     onBack: () -> Unit,
@@ -1790,7 +1789,8 @@ private fun GroupHomePage(
                     "Rankings" -> {
                         GroupRankingsPage(
                             group = group,
-                            studyRecords = studyRecords
+                            studyRecords = studyRecords,
+                            viewModel = viewModel
                         )
                     }
                 }
@@ -1864,31 +1864,27 @@ private fun GroupHomeNavigation(
 @Composable
 private fun GroupRankingsPage(
     group: Group,
-    studyRecords: List<GroupStudyRecord>
+    studyRecords: List<GroupStudyRecord>,
+    viewModel: GroupViewModel
 ) {
     var selectedPeriod by rememberSaveable { mutableStateOf("Daily") }
     var selectedDate by rememberSaveable { mutableStateOf(LocalDate.now().toString())}
     var expanded by rememberSaveable { mutableStateOf(false) }
-
     val date = LocalDate.parse(selectedDate)
-    val periodStart = getPeriodStart(date, selectedPeriod)
-    val periodEnd = getPeriodEnd(date, selectedPeriod)
-
-    val filteredRecords = studyRecords.filter { record ->
-        val recordDate = LocalDate.parse(record.date)
-        record.groupID == group.groupID &&
-                !recordDate.isBefore(periodStart) &&
-                !recordDate.isAfter(periodEnd)
+    val rankedRecords = remember(
+        studyRecords,
+        group.groupID,
+        selectedDate,
+        selectedPeriod
+    ) {
+        viewModel.calculateGroupRankings(
+            studyRecords = studyRecords,
+            groupID = group.groupID,
+            selectedDate = selectedDate,
+            selectedPeriod = selectedPeriod
+        )
     }
-    val rankedRecords = filteredRecords
-        .groupBy { it.memberID }
-        .map { (_, studyRecords ) ->
-            val member = studyRecords.first()
 
-            member.copy(
-                studyTimeSeconds = studyRecords.sumOf { it.studyTimeSeconds }
-            )
-        }.sortedByDescending { it.studyTimeSeconds }
     val totalStudyTime = rankedRecords.sumOf { it.studyTimeSeconds }
     val averageStudyTime = if (rankedRecords.isNotEmpty()) {
         totalStudyTime / rankedRecords.size
