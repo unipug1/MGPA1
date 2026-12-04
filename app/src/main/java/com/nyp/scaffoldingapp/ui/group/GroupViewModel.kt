@@ -82,7 +82,13 @@ class GroupViewModel : ViewModel() {
         fetchGroupsJob = null
     }
 
-    fun requestJoinGroup(group: Group, password: String = "") {
+    fun requestJoinGroup(
+        group: Group,
+        password: String = "",
+        currentUserID: String,
+        currentUserName: String,
+        userYearOfStudy: String
+    ) {
         // prevent duplicate join req & validate group availability,
         // capacity & password before submitting request
         val currentState = _uiState.value as? GroupUIState.Success ?: return
@@ -162,7 +168,12 @@ class GroupViewModel : ViewModel() {
                             memberCount = latestGroup.memberCount + 1,
                             isJoined = true
                         )
-
+                        initialiseMemberStudyRecord(
+                            group = joinedGroup,
+                            memberID = currentUserID,
+                            nickname = currentUserName,
+                            yearOfStudy = userYearOfStudy
+                        )
                         _uiState.value = latestState.copy(
                             groups = latestState.groups + joinedGroup,
                             discoverGroups = latestState.discoverGroups.filterNot {
@@ -376,7 +387,12 @@ class GroupViewModel : ViewModel() {
         )
     }
 
-    fun createGroup(group: Group) {
+    fun createGroup(
+        group: Group,
+        currentUserID: String,
+        currentUserName: String,
+        userYearOfStudy: String
+    ) {
         val currentState = _uiState.value as? GroupUIState.Success ?: return
 
         if (currentState.isCreatingGroup) return
@@ -408,7 +424,12 @@ class GroupViewModel : ViewModel() {
                         isOwnedByMe = true,
                         isJoined = true
                     )
-
+                    initialiseMemberStudyRecord(
+                        group = ownedGroup,
+                        memberID = currentUserID,
+                        nickname = currentUserName,
+                        yearOfStudy = userYearOfStudy
+                    )
                     _uiState.value = latestState.copy(
                         groups = latestState.groups + ownedGroup,
                         isCreatingGroup = false,
@@ -751,5 +772,31 @@ class GroupViewModel : ViewModel() {
 
     fun updateNotificationPreferences(groupID: String, preferences: GroupNotificationPreferences) {
         _notificationPreferencesByGroup.value += (groupID to preferences)
+    }
+
+    // initialise study record for member who has not studied yet
+    private fun initialiseMemberStudyRecord(
+        group: Group,
+        memberID: String,
+        nickname: String,
+        yearOfStudy: String
+    ) {
+        val recordExists = _studyRecords.value.any {
+            it.groupID == group.groupID && it.memberID == memberID
+        }
+
+        if (recordExists) return
+
+        val newRecord = GroupStudyRecord(
+            groupID = group.groupID,
+            memberID = memberID,
+            nickname = nickname,
+            yearOfStudy = yearOfStudy,
+            date = LocalDate.now().toString(),
+            studyTimeSeconds = 0L,
+            dailyGoalSeconds = group.dailyGoalTime
+        )
+
+        _studyRecords.value += newRecord
     }
 }

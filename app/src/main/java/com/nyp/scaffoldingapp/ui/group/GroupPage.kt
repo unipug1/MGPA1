@@ -269,11 +269,20 @@ fun GroupPage(
                 onBack = { showDiscoverGroups = false },
                 onCreateGroup = { newGroup ->
                     viewModel.createGroup(
-                        newGroup.copy(ownerID = currentUserID)
+                        group = newGroup.copy(ownerID = currentUserID),
+                        currentUserID = currentUserID,
+                        currentUserName = currentUserName,
+                        userYearOfStudy = userYearOfStudy
                     )
                 },
                 onJoinGroup = { group, password ->
-                    viewModel.requestJoinGroup(group, password)
+                    viewModel.requestJoinGroup(
+                        group = group,
+                        password = password,
+                        currentUserID = currentUserID,
+                        currentUserName = currentUserName,
+                        userYearOfStudy = userYearOfStudy
+                    )
                 },
                 joiningGroupID = successState.joiningGroupID,
                 joinGroupError = successState.joinGroupError,
