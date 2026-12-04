@@ -50,13 +50,13 @@
 
 ### Kaiser
 * **UI Screens:** Login Page, To-Do Page, Calendar Page, Music Page, and Settings Page.
-* **Data Layer & Networking:** Integrated MockAPIDog for data retrieval. Implemented Loading, Success and Error UI states, asynchronous network requests, request cancellation, connection timeouts and retry mechanisms.
+* **Data Layer & Networking:** Integrated MockAPIDog for data retrieval. Implemented Loading, Success and Error UI states, asynchronous network requests, connection timeouts and retry mechanisms.
 * **State & Validation:** Implemented state preservation across screen navigation and device rotation using ViewModels, StateFlow, rememberSaveable and state holders. Handled empty lists, missing data, network failures, input validation and Android back navigation.
 * **Animations:** Implemented swiping animations across music, calendar and growing dialog animation with music
 
 ### Sze Yee
 * **Screens:** Home Page, Groups Page, Flashcards Page, Rankings Page, and Statistics Page.
-* **Data Layer & Networking:** Integrated MockAPIDog for data retrieval. Implemented Loading, Success and Error UI states, asynchronous network requests, request cancellation, connection timeouts and retry mechanisms.
+* **Data Layer & Networking:** Integrated MockAPIDog for data retrieval. Implemented Loading, Success and Error UI states, asynchronous network requests, connection timeouts and retry mechanisms.
 * **State & Edge Cases:** Implemented state preservation across screen navigation and device rotation using ViewModels, StateFlow, rememberSaveable and state holders. Handled empty lists, missing data, network failures, input validation and Android back navigation.
 * **Animations:** Implemented flashcard swipe and rotation animations, animated memorisation progress indicators, swipe to remove group member animation, ranking progress bar animations, and animated transitions between study screen pages.
 
