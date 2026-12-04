@@ -1602,7 +1602,23 @@ private fun GroupHomePage(
     var selectedMemberID by rememberSaveable(group.groupID) {
         mutableStateOf<String?>(null)
     }
-    val members = studyRecords.filter { it.groupID == group.groupID }.distinctBy { it.memberID }
+    val members = remember(studyRecords, group.groupID
+    ) {
+        viewModel.getGroupMembers(
+            studyRecords = studyRecords,
+            groupID = group.groupID
+        )
+    }
+
+    val today = LocalDate.now().toString()
+    val todayTotals = remember(studyRecords, group.groupID, today
+    ) {
+        viewModel.getDailyMemberStudyTimes(
+            studyRecords = studyRecords,
+            groupID = group.groupID,
+            date = today
+        )
+    }
     val selectedMember = members.firstOrNull { it.memberID == selectedMemberID }
 
     BackHandler(enabled = selectedTab == "Rankings" && !showGroupSettings) {
@@ -1737,11 +1753,7 @@ private fun GroupHomePage(
                                     key = { index -> members[index].memberID}
                                 ) { index ->
                                     val member = members[index]
-                                    val memberTodaySeconds = studyRecords.filter {
-                                        it.groupID == group.groupID &&
-                                                it.memberID == member.memberID &&
-                                                it.date == LocalDate.now().toString()
-                                    }.sumOf { it.studyTimeSeconds }
+                                    val memberTodaySeconds = todayTotals[member.memberID] ?: 0L
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()

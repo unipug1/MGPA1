@@ -1046,26 +1046,29 @@ private fun GroupStudyContent(
                             val studyingCount = otherStudyingCount +
                                     if (running) 1 else 0
 
-                            val groupRecords = studyRecords.filter {
-                                it.groupID == selectedGroup.groupID
-                            }
-
-                            val members = groupRecords
-                                .groupBy { it.memberID }
-                                .values
-                                .mapNotNull { records ->
-                                    records.maxByOrNull { it.date }
-                                }
-                                .sortedBy { it.nickname.lowercase() }
-
                             val today = LocalDate.now().toString()
 
-                            val todayTotals = groupRecords
-                                .filter { it.date == today }
-                                .groupBy { it.memberID }
-                                .mapValues { (_, records) ->
-                                    records.sumOf { it.studyTimeSeconds }
-                                }
+                            val members = remember(
+                                studyRecords,
+                                selectedGroup.groupID
+                            ) {
+                                groupViewModel.getGroupMembers(
+                                    studyRecords = studyRecords,
+                                    groupID = selectedGroup.groupID
+                                )
+                            }
+
+                            val todayTotals = remember(
+                                studyRecords,
+                                selectedGroup.groupID,
+                                today
+                            ) {
+                                groupViewModel.getDailyMemberStudyTimes(
+                                    studyRecords = studyRecords,
+                                    groupID = selectedGroup.groupID,
+                                    date = today
+                                )
+                            }
 
                             Column(modifier = Modifier.fillMaxWidth()
                                 .verticalScroll(rememberScrollState())

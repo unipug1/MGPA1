@@ -703,4 +703,35 @@ class GroupViewModel : ViewModel() {
             }
             .sortedByDescending { it.studyTimeSeconds }
     }
+
+    fun getGroupMembers(
+        studyRecords: List<GroupStudyRecord>,
+        groupID: String
+    ): List<GroupStudyRecord> {
+
+        return studyRecords
+            .filter { it.groupID == groupID }
+            .groupBy { it.memberID }
+            .values
+            .mapNotNull { records ->
+                records.maxByOrNull { it.date }
+            }
+            .sortedBy { it.nickname.lowercase() }
+    }
+
+    fun getDailyMemberStudyTimes(
+        studyRecords: List<GroupStudyRecord>,
+        groupID: String,
+        date: String
+    ): Map<String, Long> {
+
+        return studyRecords
+            .filter {
+                it.groupID == groupID && it.date == date
+            }
+            .groupBy { it.memberID }
+            .mapValues { (_, records) ->
+                records.sumOf { it.studyTimeSeconds }
+            }
+    }
 }
