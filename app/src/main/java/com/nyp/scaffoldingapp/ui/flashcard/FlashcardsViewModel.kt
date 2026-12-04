@@ -21,11 +21,13 @@ class FlashcardsViewModel : ViewModel() {
     val flashcards = _flashcards.asStateFlow()
     val memorisedCardIds = _memorisedCardIds.asStateFlow()
 
-    fun addDeck(title: String, author: String): String {
+    fun addDeck(title: String, author: String): String? {
+        if (title.isBlank() || author.isBlank()) return null
+
         val newDeck = FlashcardDeck(
             id = UUID.randomUUID().toString(),
-            title = title,
-            author = author
+            title = title.trim(),
+            author = author.trim()
         )
         _decks.value += newDeck
 
@@ -37,8 +39,8 @@ class FlashcardsViewModel : ViewModel() {
         _decks.value = _decks.value.map { deck ->
             if (deck.id == deckId) {
                 deck.copy(
-                    title = title,
-                    author = author
+                    title = title.trim(),
+                    author = author.trim()
                 )
             } else {
                 deck
@@ -71,11 +73,12 @@ class FlashcardsViewModel : ViewModel() {
         _memorisedCardIds.value -= flashcardIds
     }
 
-    fun addFolder(name: String, author: String): String {
+    fun addFolder(name: String, author: String): String? {
+        if (name.isBlank() || author.isBlank()) return null
         val newFolder = FlashcardFolder(
             id = UUID.randomUUID().toString(),
-            name = name,
-            author = author
+            name = name.trim(),
+            author = author.trim()
         )
         _folders.value += newFolder
 
@@ -87,8 +90,8 @@ class FlashcardsViewModel : ViewModel() {
         _folders.value = _folders.value.map { folder ->
             if (folder.id == folderId) {
                 folder.copy(
-                    name = name,
-                    author = author
+                    name = name.trim(),
+                    author = author.trim()
                 )
             } else {
                 folder
@@ -97,6 +100,7 @@ class FlashcardsViewModel : ViewModel() {
     }
 
     fun updateFolderDecks(folderId: String, selectedDeckIds: List<String>) {
+        if (_folders.value.none { it.id == folderId }) return
         _decks.value = _decks.value.map { deck ->
             when {
                 deck.id in selectedDeckIds -> {
@@ -113,6 +117,7 @@ class FlashcardsViewModel : ViewModel() {
     }
 
     fun moveDecksToFolder(deckIds: List<String>, folderId: String) {
+        if (_folders.value.none { it.id == folderId }) return
         _decks.value = _decks.value.map { deck ->
             if (deck.id in deckIds) {
                 deck.copy(folderId = folderId)
@@ -123,6 +128,8 @@ class FlashcardsViewModel : ViewModel() {
     }
 
     fun moveDeckToFolder(deckId: String, folderId: String?) {
+        if (folderId != null &&
+            _folders.value.none { it.id == folderId} ) return
         _decks.value = _decks.value.map { deck ->
             if (deck.id == deckId) {
                 deck.copy(folderId = folderId)
@@ -148,15 +155,50 @@ class FlashcardsViewModel : ViewModel() {
         }
     }
 
-    fun addFlashcard(deckId: String, type: CardType, question: String, answer: String) {
+    fun validateQuestion(type: CardType, question: String): String? {
+        if (question.isNotBlank()) return null
+
+        return when (type) {
+            CardType.WORD -> "Enter a word."
+            CardType.QUESTION_ANSWER -> "Enter a question."
+            CardType.TRUE_FALSE -> "Enter a statement."
+            CardType.FILL_IN_BLANK -> "Enter a sentence."
+        }
+    }
+
+    fun validateAnswer(type: CardType, answer: String): String? {
+        if (answer.isBlank()) {
+            return when (type) {
+                CardType.WORD -> "Enter the meaning."
+                CardType.QUESTION_ANSWER -> "Enter an answer."
+                CardType.TRUE_FALSE -> "Select True or False."
+                CardType.FILL_IN_BLANK -> "Enter the missing word or phrase."
+            }
+        }
+
+        if (type == CardType.TRUE_FALSE &&
+            answer != "true" && answer != "false"
+        ) {
+            return "Select True or False."
+        }
+
+        return null
+    }
+
+    fun addFlashcard(deckId: String, type: CardType, question: String, answer: String): Boolean {
+        if (_decks.value.none { it.id == deckId }) return false
+        if (validateQuestion(type, question) != null) return false
+        if (validateAnswer(type, answer) != null) return false
+
         val newFlashcard = Flashcard(
             id = UUID.randomUUID().toString(),
             deckId = deckId,
             type = type,
-            question = question,
-            answer = answer
+            question = question.trim(),
+            answer = answer.trim()
         )
         _flashcards.value += newFlashcard
+        return true
     }
 
     fun deleteFlashcard(flashcardId: String) {
@@ -167,22 +209,27 @@ class FlashcardsViewModel : ViewModel() {
         _memorisedCardIds.value -= flashcardId
     }
 
-    fun updateFlashcard(flashcardId: String, type: CardType, question: String, answer: String) {
+    fun updateFlashcard(flashcardId: String, type: CardType, question: String, answer: String): Boolean {
+        if (_flashcards.value.none { it.id == flashcardId }) return false
+        if (validateQuestion(type, question) != null) return false
+        if (validateAnswer(type, answer) != null) return false
+
         _flashcards.value = _flashcards.value.map { flashcard ->
             if (flashcard.id == flashcardId) {
                 flashcard.copy(
                     type = type,
-                    question = question,
-                    answer = answer
+                    question = question.trim(),
+                    answer = answer.trim()
                 )
             } else {
                 flashcard
             }
         }
+        return true
     }
 
-    fun setCardMemorised(flashcardId: String, isMemorised: Boolean
-    ) {
+    fun setCardMemorised(flashcardId: String, isMemorised: Boolean) {
+        if (_flashcards.value.none { it.id == flashcardId }) return
         _memorisedCardIds.value = if (isMemorised) {
             _memorisedCardIds.value + flashcardId
         } else {
