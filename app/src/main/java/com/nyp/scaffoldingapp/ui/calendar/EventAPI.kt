@@ -32,11 +32,13 @@ object EventAPI {
     private const val TIMEOUT_MS = 10_000
 
     suspend fun GetEvents() : MutableList<Event>{
+        val eventList = mutableListOf<Event>()
+
         try {
             val eventStr = request("GET", "events/list/")
             val eventJson = JSONObject(eventStr)
             val events = eventJson.getJSONArray("events")
-            val eventList = mutableListOf<Event>()
+
             for (i in 1..events.length()) {
                 val jsonObj = events.getJSONObject(i - 1)
                 val newEvent = Event(
@@ -57,14 +59,14 @@ object EventAPI {
                 )
 
                 eventList.add(newEvent)
-                return eventList
+
             }
         }
         catch(e : Exception){
             Log.e("Event", e.message!!)
         }
 
-        return mutableListOf()
+        return eventList
     }
 
     suspend fun CreateEvent(event: Event){
