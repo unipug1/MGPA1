@@ -97,7 +97,7 @@ fun TasksDisplay(subjects: List<Subject>,
                  ){
     var selectedSubjectDropdown by remember { mutableStateOf<Subject?>(null) }
     var progressDropdownTask by remember { mutableStateOf<Task?>(null)}
-    LazyColumn(modifier) {
+    LazyColumn(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
 
         subjects.forEach { subject ->
             item(key = subject.id) {
@@ -105,6 +105,7 @@ fun TasksDisplay(subjects: List<Subject>,
                     subject,
                     onSelect = { selectedSubjectDropdown = it },
                     onAddTask = onAddTask)
+
             }
 
             items(subject.tasks, key = {it.id}) { task ->
@@ -243,10 +244,14 @@ fun DisplaySubject(
     onSelect: (Subject)->Unit,
     onAddTask: (Subject)->Unit,
 ){
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier
-        .height(35.dp)
+    Row(verticalAlignment = Alignment.CenterVertically,  modifier = Modifier.fillMaxWidth()
+        .height(50.dp)
+        .padding(start = 5.dp, bottom = 5.dp, top = 5.dp)
+        .clip(RoundedCornerShape(10.dp))
         .background(Color(0xffa3a3a3))
-        .fillMaxWidth()) {
+        .fillMaxWidth(0.95f)
+
+        ) {
         Spacer(Modifier.width(5.dp))
         Box(modifier = Modifier
             .clip(RoundedCornerShape(3.dp))
@@ -1197,22 +1202,6 @@ fun EditTask(subject: Subject,
     }
 
 }
-@Composable
-fun SelectColor(colors : List<Color>,
-                shape : Shape = CircleShape) : Color?{
-    var selectedColor : Color? by remember { mutableStateOf(null) }
-
-    Row() {
-        for (i in 1..colors.size) {
-            Spacer(Modifier.weight(1f))
-            Button(shape = shape, colors = ButtonDefaults.buttonColors(containerColor = colors[i - 1]), onClick = {selectedColor = colors[i - 1]}) { }
-        }
-        Spacer(Modifier.weight(1f))
-    }
-
-    return selectedColor
-}
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

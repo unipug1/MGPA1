@@ -118,9 +118,6 @@ fun MusicPage(viewModel: MusicViewModel, onDismiss: ()->Unit) {
             prepare()
         }
     }
-
-    var isPlaying by remember { mutableStateOf(false) }
-
     DisposableEffect(player) {
         onDispose { player.release() }
     }
@@ -670,6 +667,7 @@ fun DisplayMusicList(viewModel: MusicViewModel, context : Context, player : ExoP
             Button(onClick = {selectedMusicPage = MusicSelectionPage.BROWSE}){
                 Text("Music")
             }
+            Spacer(Modifier.width(20.dp))
             Button(onClick = {selectedMusicPage = MusicSelectionPage.PLAYLIST}){
                 Text("Playlist")
             }
