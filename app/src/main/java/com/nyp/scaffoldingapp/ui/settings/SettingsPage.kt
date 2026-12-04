@@ -162,7 +162,7 @@ fun NamePage(user : User,onDismiss: () -> Unit, onSelect : (name: String, descri
                 value = name.value,
                 onValueChange = { name.value = it },
                 label = { Text("Name") },
-                modifier = Modifier.fillMaxWidth(0.95f),
+                modifier = Modifier.fillMaxWidth(0.8f),
                 isError = nameError != null,
                 supportingText = {
                     nameError?.let { Text(it) }
@@ -177,7 +177,7 @@ fun NamePage(user : User,onDismiss: () -> Unit, onSelect : (name: String, descri
                 value = description.value,
                 onValueChange = {description.value = it},
                 label = { Text("Description") },
-                modifier = Modifier.fillMaxWidth(0.95f),
+                modifier = Modifier.fillMaxWidth(0.8f),
                 singleLine = false
             )
         }

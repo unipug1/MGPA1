@@ -136,6 +136,8 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
                 singleLine = true
             )
             Button(onClick = {
+                passwordEdited = true
+                emailEdited = true
                 scope.launch {
 
                     if (canSubmit) {
@@ -237,6 +239,8 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
                 label = {Text("Password")}
             )
             Button(onClick = {
+                passwordEdited = true
+                emailEdited = true
                 scope.launch {
                     if (canSubmit)
                     viewModel.signUp(email.value, password.value)
