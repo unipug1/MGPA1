@@ -15,15 +15,14 @@ import android.os.SystemClock
 import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.net.SocketTimeoutException
 import java.io.IOException
 import org.json.JSONException
+import com.nyp.scaffoldingapp.utils.currentStudyDay
+import com.nyp.scaffoldingapp.utils.secondsInStudyDay
 
 class HomeViewModel : ViewModel() {
     private val _uiState = MutableStateFlow<HomeUIState>(HomeUIState.Loading)
@@ -352,50 +351,6 @@ class HomeViewModel : ViewModel() {
         _uiState.value = state.copy(pendingBreakSeconds = null)
     }
 
-    private fun currentStudyDay(): String {
-        return studyDayAt(System.currentTimeMillis())
-    }
-
-    private fun studyDayAt(epochMillis: Long): String {
-        val localTime = Instant.ofEpochMilli(epochMillis)
-            .atZone(ZoneId.systemDefault())
-
-        val date = if (localTime.hour < 5) {
-            localTime.toLocalDate().minusDays(1)
-        } else {
-            localTime.toLocalDate()
-        }
-
-        return date.toString()
-    }
-
-    private fun secondsInStudyDay(
-        startMillis: Long,
-        endMillis: Long,
-        studyDay: String
-    ): Long {
-        val zone = ZoneId.systemDefault()
-        val date = LocalDate.parse(studyDay)
-
-        val dayStart = date.atTime(5, 0)
-            .atZone(zone)
-            .toInstant()
-            .toEpochMilli()
-
-        val dayEnd = date.plusDays(1)
-            .atTime(5, 0)
-            .atZone(zone)
-            .toInstant()
-            .toEpochMilli()
-
-        val overlapStart = maxOf(startMillis, dayStart)
-        val overlapEnd = minOf(endMillis, dayEnd)
-
-        val overlapMillis = (overlapEnd - overlapStart).coerceAtLeast(0L)
-
-        return overlapMillis / 1_000L
-    }
-
     private fun refreshStudyDay() {
         val state = _uiState.value as? HomeUIState.Success ?: return
         val currentDay = currentStudyDay()
@@ -404,7 +359,8 @@ class HomeViewModel : ViewModel() {
 
         _uiState.value = state.copy(
             studyDay = currentDay,
-            todayStudySeconds = 0L
+            todayStudySeconds = 0L,
+            currentSessionTodaySeconds = 0L
         )
     }
 
