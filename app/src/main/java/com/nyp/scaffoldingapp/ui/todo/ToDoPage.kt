@@ -259,21 +259,6 @@ fun DisplaySubject(
         Button(onClick = {onAddTask(subject)}, modifier = Modifier
             .size(20.dp),shape = RoundedCornerShape(3.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),border = BorderStroke(color = Color.White, width = 2.dp), contentPadding = PaddingValues(0.dp)){Text("+")}
         Spacer(Modifier.width(2.dp))
-//        Row() {
-//            Button(
-//                onClick = {onSelect(subject)},
-//                elevation = null,
-//                modifier = Modifier
-//                    .width(15.dp)
-//                    .height(20.dp),
-//                contentPadding = PaddingValues(0.dp),
-//                colors = ButtonDefaults.buttonColors(
-//                    containerColor = Color.Transparent,
-//                    contentColor = Color.White
-//                )
-//            ) { Text(":") }
-//            Spacer(Modifier.width(2.dp))
-//        }
 
     }
 }
@@ -366,8 +351,6 @@ fun <T>WheelPicker(
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
     val snapFling = rememberSnapFlingBehavior(lazyListState = listState)
     val height = itemSize.height * visibleItems
-
-
 
 
     val centerIndex by remember {
@@ -1213,46 +1196,6 @@ fun EditTask(subject: Subject,
     }
 
 }
-
-//
-//@Composable
-//fun DeleteSubjDialog(subject: Subject,
-//                     onDismiss: ()->Unit,
-//                     viewModel: SubjectViewModel){
-//    Dialog(
-//        onDismissRequest = onDismiss,
-//        properties = DialogProperties(usePlatformDefaultWidth = false)
-//    ) {
-//        Card(
-//            modifier = Modifier
-//                .fillMaxWidth(0.95f)
-//                .fillMaxHeight(0.6f),
-//            shape = RoundedCornerShape(20.dp)
-//        ) {
-//            Column() {
-//                Spacer(Modifier.weight(1f))
-//                Text("Do you want to delete ${subject.name}?", style = MaterialTheme.typography.headlineMedium)
-//                Spacer(Modifier.height(15.dp))
-//                Row(modifier = Modifier.fillMaxWidth()){
-//                    Spacer(Modifier.weight(1f))
-//                    Button(onClick = {
-//                        viewModel.DeleteSubject(subject)
-//                        onDismiss()
-//                    }, colors = ButtonDefaults.buttonColors(containerColor = Color.Red, contentColor = Color.White)){
-//                        Text("Delete", style = MaterialTheme.typography.headlineSmall)
-//                    }
-//                    Spacer(Modifier.weight(1f))
-//                    Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray, contentColor = Color.Black)){
-//                        Text("Cancel", style = MaterialTheme.typography.headlineSmall)
-//                    }
-//                    Spacer(Modifier.weight(1f))
-//                }
-//                Spacer(Modifier.weight(1f))
-//            }
-//        }
-//    }
-//}
-
 @Composable
 fun SelectColor(colors : List<Color>,
                 shape : Shape = CircleShape) : Color?{

@@ -230,5 +230,3 @@ class SubjectViewModel : ViewModel(){
     }
 
 }
-
-//class EventViewModel :

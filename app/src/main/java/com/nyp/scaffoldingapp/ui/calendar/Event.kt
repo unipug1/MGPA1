@@ -25,6 +25,7 @@ import com.nyp.scaffoldingapp.ui.group.GroupUIState
 import com.nyp.scaffoldingapp.ui.home.HomeUIState
 import com.nyp.scaffoldingapp.ui.todo.Routine
 import kotlinx.coroutines.launch
+import kotlin.collections.minus
 
 data class Type(
     var name : String = "Default",
@@ -117,7 +118,7 @@ class EventViewModel : ViewModel(){
 
     fun DeleteEvent(event : Event){
         val state = _uiState.value as? CalendarUIState.Success ?: return
-        state.event.events -= event
+        state.copy(event = EventList((state.event.events - event).toMutableList()))
     }
 
     init{

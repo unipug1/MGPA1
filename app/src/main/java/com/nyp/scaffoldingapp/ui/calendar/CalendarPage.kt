@@ -658,8 +658,6 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
             else -> onDismiss()
         }
     }
-   // var selectedDate by remember { mutableStateOf(LocalDate.now()) }
-
     Scaffold(
         topBar = {
             Row(Modifier.fillMaxWidth()){
@@ -748,10 +746,6 @@ fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () ->
                     selectViewPopup = true
                 }
             }
-//        DatePicker(
-//            state = datePickerState,
-//            modifier = Modifier.fillMaxWidth(),
-//            title = { Text("Select Date Range") })
             Spacer(Modifier.height(15.dp))
             HorizontalDivider(Modifier.fillMaxWidth())
             Spacer(Modifier.height(15.dp))
