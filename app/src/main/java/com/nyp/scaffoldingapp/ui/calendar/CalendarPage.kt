@@ -190,13 +190,13 @@ fun DateRangeStrPair(startDate : LocalDate, endDate : LocalDate, format : String
 }
 
 @Composable
-fun TimeWheel(maxDayDiff : Int, date: LocalDate, onDismiss: () -> Unit, onConfirm: (LocalDateTime) -> Unit, currDay : LocalDate){
+fun TimeWheel(selectedTime : LocalDateTime,maxDayDiff : Int, date: LocalDate, onDismiss: () -> Unit, onConfirm: (LocalDateTime) -> Unit, currDay : LocalDate){
     val dates =  DateRangeStrPair(date.minusDays(maxDayDiff.toLong()), date.plusDays(maxDayDiff.toLong()))
 
     val hours = GetIntStrPair(0, 23)
     val minutes = GetIntStrPair(0, 59)
 
-    var dateTimeSelected by remember { mutableStateOf(currDay.atTime(0, 0)) }
+    var dateTimeSelected by remember { mutableStateOf(selectedTime) }
 
     Dialog(
         onDismissRequest = { onDismiss() },
@@ -214,30 +214,30 @@ fun TimeWheel(maxDayDiff : Int, date: LocalDate, onDismiss: () -> Unit, onConfir
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     WheelPicker(
                         dates, onSelect = { date, index ->
-                            dateTimeSelected.withDayOfYear(date.dayOfYear)
+                            dateTimeSelected = dateTimeSelected.withDayOfYear(date.dayOfYear)
                         },
                         onPressed = { date, index ->
-                            dateTimeSelected.withDayOfYear(date.dayOfYear)
+                            dateTimeSelected = dateTimeSelected.withDayOfYear(date.dayOfYear)
                         },
                         itemSize = Size(200f, 40f),
                         initialObj = dateTimeSelected.toLocalDate()
                     )
                     WheelPicker(
                         hours, onSelect = { time, index ->
-                            dateTimeSelected.withHour(time)
+                            dateTimeSelected = dateTimeSelected.withHour(time)
                         },
                         onPressed = { time, index ->
-                            dateTimeSelected.withHour(time)
+                            dateTimeSelected = dateTimeSelected.withHour(time)
                         },
                         itemSize = Size(70f, 40f),
                         initialObj = dateTimeSelected.hour
                     )
                     WheelPicker(
                         minutes, onSelect = { time, index ->
-                            dateTimeSelected.withMinute(time)
+                            dateTimeSelected = dateTimeSelected.withMinute(time)
                         },
                         onPressed = { time, index ->
-                            dateTimeSelected.withMinute(time)
+                            dateTimeSelected = dateTimeSelected.withMinute(time)
                         },
                         itemSize = Size(70f, 40f),
                         initialObj = dateTimeSelected.minute
@@ -305,6 +305,7 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
         ) {
             if (displayStartTimeWheel)
                 TimeWheel(
+                    startTime,
                     365,
                     date,
                     { displayStartTimeWheel = false },
@@ -312,9 +313,14 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
                     date)
             if (displayEndTimeWheel)
                 TimeWheel(
+                    endTime,
                     365,
                     date,
-                    { displayEndTimeWheel = false },
+                    {
+                        displayEndTimeWheel = false
+                        if (startTime.isAfter(endTime))
+                            endTime = startTime
+                    },
                     { endTime = it },
                     date)
 
