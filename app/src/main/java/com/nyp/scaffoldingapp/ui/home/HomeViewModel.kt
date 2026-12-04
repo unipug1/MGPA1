@@ -23,6 +23,7 @@ import java.io.IOException
 import org.json.JSONException
 import com.nyp.scaffoldingapp.utils.currentStudyDay
 import com.nyp.scaffoldingapp.utils.secondsInStudyDay
+import com.nyp.scaffoldingapp.utils.studyDayAt
 
 class HomeViewModel : ViewModel() {
     private val _uiState = MutableStateFlow<HomeUIState>(HomeUIState.Loading)
@@ -276,7 +277,7 @@ class HomeViewModel : ViewModel() {
             _studySessions.value += session
         }
 
-        val currentDay = currentStudyDay()
+        val currentDay = studyDayAt(endedAtMillis)
 
         val previousDailySeconds =
             if (state.studyDay == currentDay) {
@@ -287,7 +288,7 @@ class HomeViewModel : ViewModel() {
 
         val sessionDailySeconds = secondsInStudyDay(
             startMillis = focusStartedAtEpochMillis,
-            endMillis = System.currentTimeMillis(),
+            endMillis = endedAtMillis,
             studyDay = currentDay
         )
 
