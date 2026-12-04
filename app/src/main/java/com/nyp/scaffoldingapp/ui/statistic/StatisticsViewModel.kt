@@ -13,6 +13,9 @@ import kotlinx.coroutines.launch
 import org.json.JSONException
 import java.io.IOException
 import java.net.SocketTimeoutException
+import com.nyp.scaffoldingapp.data.statistics.StudySummary
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 class StatisticsViewModel : ViewModel() {
     private val _uiState = MutableStateFlow<StatisticsUIState>(StatisticsUIState.Loading)
@@ -80,5 +83,35 @@ class StatisticsViewModel : ViewModel() {
     fun cancelFetchStatistics() {
         fetchStatisticsJob?.cancel()
         fetchStatisticsJob = null
+    }
+
+    fun calculateStudySummary(
+        studyTimeByDate: Map<String, Long>,
+        periodStart: LocalDate,
+        periodEnd: LocalDate
+    ): StudySummary {
+
+        val filteredStudyTimes = studyTimeByDate.filter { (date, _) ->
+            val studyDate = LocalDate.parse(date)
+            !studyDate.isBefore(periodStart) && !studyDate.isAfter(periodEnd)
+        }
+
+        val totalStudySeconds = filteredStudyTimes.values.sum()
+
+        val numberOfDays = ChronoUnit.DAYS.between(
+            periodStart,
+            periodEnd
+        ) + 1
+
+        val averageStudySeconds = if (numberOfDays > 0) {
+            totalStudySeconds / numberOfDays
+        } else {
+            0L
+        }
+
+        return StudySummary(
+            totalStudySeconds = totalStudySeconds,
+            averageStudySeconds = averageStudySeconds
+        )
     }
 }
