@@ -154,16 +154,13 @@ enum class MusicSelectionPage{
 }
 
 @Composable
-fun MusicSearchBar(list : MutableList<Song>) : List<Song>{
-    var returnList = listOf<Song>()
-
-    var searchVal by rememberSaveable() { mutableStateOf("") }
-
-    OutlinedTextField(readOnly = false, value = searchVal, onValueChange = {searchVal = it}, label = { Text("Playlist Title") }, singleLine = true)
-
-    returnList = list.filter { it.name.contains(searchVal, ignoreCase = true) }
-
-    return returnList
+fun MusicSearchBar(query: String, onQueryChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        label = { Text("Search songs") },
+        singleLine = true
+    )
 }
 
 @Composable
@@ -171,20 +168,22 @@ fun BrowseMusic(viewModel: MusicViewModel, player : ExoPlayer, context : Context
 
     val pageItems = 3
 
-    var pageIndex by remember { mutableStateOf(0) }
-
-    var sortedSongs = remember { mutableStateOf(listOf<Song>()) }
-
+    var query by rememberSaveable { mutableStateOf("") }
+    val sortedSongs = remember(query) {
+        MusicList.musicList.filter { it.name.contains(query, ignoreCase = true) }
+    }
+    val lastPage = ((sortedSongs.size - 1) / pageItems).coerceAtLeast(0)
     var pageMove by rememberSaveable() { mutableStateOf(1) }
 
-
+    var pageIndex by rememberSaveable() { mutableStateOf(0) }
+    LaunchedEffect(query) { pageIndex = 0 }
     Scaffold(
         modifier = modifier,
         topBar = {
             Column() {
-                sortedSongs.value = MusicSearchBar(MusicList.musicList.toMutableList())
+                MusicSearchBar(query) { query = it }
                 Row() {
-                    IconButton(onClick = { pageIndex--
+                    IconButton(onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0)
                         pageMove = -1
                     }) {
                         Icon(
@@ -195,7 +194,7 @@ fun BrowseMusic(viewModel: MusicViewModel, player : ExoPlayer, context : Context
                     }
                     Spacer(Modifier.weight(1f))
                     IconButton(
-                        onClick = { pageIndex++
+                        onClick = { pageIndex = (pageIndex + 1).coerceAtMost(lastPage)
                             pageMove = 1
                         }
                     ) {
@@ -234,13 +233,10 @@ fun BrowseMusic(viewModel: MusicViewModel, player : ExoPlayer, context : Context
         ) { currentPage ->
 
             Column(Modifier.padding(paddingValues)) {
-                pageIndex =
-                    Math.clamp(pageIndex.toLong(), 0, (sortedSongs.value.size / 3).toInt())
-
                 for (i in 1..pageItems) {
                     val musicIndex = currentPage * pageItems + i - 1
-                    if (musicIndex < sortedSongs.value.size && musicIndex >= 0) {
-                        val music = sortedSongs.value[musicIndex]
+                    if (musicIndex < sortedSongs.size) {
+                        val music = sortedSongs[musicIndex]
                         Button(
                             onClick = {
                                 LoadSong(viewModel, context, player, music)
@@ -405,8 +401,12 @@ fun CreatePlaylistScreen(viewModel: MusicViewModel, onCreate : (Playlist)->Unit,
 
 @Composable
 fun SelectSong(onSelect: (Song) -> Unit, onDismiss: () -> Unit, modifier : Modifier){
-    var songs : List<Song> = listOf()
+    var query by rememberSaveable { mutableStateOf("") }
     var selectedSong by remember { mutableStateOf<Song?>(null) }
+
+    val songs = remember(query) {
+        MusicList.musicList.filter { it.name.contains(query, ignoreCase = true) }
+    }
     Scaffold(
         topBar = {
             Column(modifier) {
@@ -436,7 +436,7 @@ fun SelectSong(onSelect: (Song) -> Unit, onDismiss: () -> Unit, modifier : Modif
                         )
                     }
                 }
-                songs = MusicSearchBar(MusicList.musicList.toMutableList())
+                MusicSearchBar(query) { query = it }
             }
         }
     ){ paddingValues ->
