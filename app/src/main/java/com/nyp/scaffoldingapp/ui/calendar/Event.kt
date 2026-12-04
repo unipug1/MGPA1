@@ -111,11 +111,6 @@ class EventViewModel : ViewModel(){
             }
         }
     }
-
-    fun GetUIState(): StateFlow<CalendarUIState>{
-        return uiState
-    }
-
     fun DeleteEvent(event : Event){
         val state = _uiState.value as? CalendarUIState.Success ?: return
         state.copy(event = EventList((state.event.events - event).toMutableList()))

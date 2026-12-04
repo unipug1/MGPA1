@@ -22,12 +22,6 @@ import java.util.UUID
 import java.time.temporal.TemporalAdjusters
 import kotlin.time.Duration
 
-
-enum class TaskType{
-    DEFAULT,
-    TIME_RANGE
-}
-
 enum class RoutineType{
     NONE,
     DAILY,
@@ -132,13 +126,6 @@ fun TimeFormat(time: LocalDateTime, format: String = "yyyy-MM-dd HH-mm") : Strin
 
 
 class SubjectViewModel : ViewModel(){
-
-
-
-    data class TaskSubj(
-        var Task: Task,
-        var subject: Subject
-    )
 
     private lateinit var homeViewModel: HomeViewModel
 
