@@ -71,8 +71,8 @@ object UserApi {
     private fun parseUser(body : String, email: String, password : String) : User {
         val json = JSONObject(body)
         val category = UserCategory.entries.firstOrNull {
-            it.name == json.optString("userCategory")
-        } ?: UserCategory.OTHERS
+            it.name == json.optString("userCategory") && it != UserCategory.TYPE_SCHOOL
+        } ?: UserCategory.POLYTECHNIC
         return User(
             json.getString("name"),
             email,

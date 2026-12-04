@@ -14,19 +14,25 @@ import kotlinx.coroutines.launch
 
 import java.util.UUID
 
-enum class UserCategory(val categoryName: String){
+enum class UserCategory(val categoryName: String, val studyCategory: String = categoryName) {
     TYPE_SCHOOL("School Education"),
-    PRIMARY_SCHOOL("Primary School & PSLE"),
-    SECONDARY_SCHOOL("Secondary School, SEC & O-Level"),
-    JUNIOR_COLLEGE("Junior College"),
-    POLYTECHNIC("Polytechnic & ITE"),
-    TYPE_UNIVERSITY("University"),
-    UNIVERSITY("University"),
-    TYPE_PROFESSIONAL_EXAMS("Professional Exams"),
-    PROFESSIONAL_CERT("CA, ACCA, CFA, Bar & Professional certs"),
-    TYPE_OTHERS("Others"),
-    LANGUAGE_LEARNING("Language Learning"),
-    OTHERS("Reading, self-study and other goals")
+
+    SECONDARY_SCHOOL(
+        "Secondary School, SEC & O-Level",
+        "Secondary"
+    ),
+    JUNIOR_COLLEGE_YEAR_1(
+        "Junior College Year 1",
+        "JC Year 1"
+    ),
+    JUNIOR_COLLEGE_YEAR_2(
+        "Junior College Year 2",
+        "JC Year 2"
+    ),
+    POLYTECHNIC(
+        "Polytechnic & ITE",
+        "Poly & ITE"
+    )
 }
 
 
@@ -36,7 +42,7 @@ data class User(
     var password : String,
     var description : String,
     var pfpUrl : String = "https://media.istockphoto.com/id/1196083861/vector/simple-man-head-icon-set.jpg?s=612x612&w=0&k=20&c=a8fwdX6UKUVCOedN_p0pPszu8B4f6sjarDmUGHngvdM=",
-    var userCategory: UserCategory = UserCategory.OTHERS,
+    var userCategory: UserCategory = UserCategory.POLYTECHNIC,
 
     var id : String = UUID.randomUUID().toString()
 )
@@ -99,6 +105,7 @@ class UserViewModel : ViewModel() {
     }
 
     fun UpdateUserCategory(category: UserCategory) {
+        if (category == UserCategory.TYPE_SCHOOL) return
         val state = _uiState.value as? LoginUIState.Success ?: return
 
         val user = state.user ?: return

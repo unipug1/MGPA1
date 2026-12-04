@@ -65,6 +65,7 @@ import com.nyp.scaffoldingapp.utils.formatStudyDuration
 import com.nyp.scaffoldingapp.ui.components.RankingRow
 import com.nyp.scaffoldingapp.utils.getPeriodStart
 import com.nyp.scaffoldingapp.utils.getPeriodEnd
+import com.nyp.scaffoldingapp.utils.getStudyCategories
 
 @Composable
 fun GroupPage(
@@ -72,6 +73,8 @@ fun GroupPage(
     viewModel: GroupViewModel,
     onOpenStatistics: (String) -> Unit = {},
     currentUserID: String,
+    currentUserName: String,
+    userYearOfStudy: String,
     myStudyDay: String,
     myNewStudySeconds: Long
 ) {
@@ -143,13 +146,8 @@ fun GroupPage(
                 memberID = currentUserID,
                 nickname = groupNicknames[group.groupID]
                     ?: myRecord?.nickname
-                    ?: if (group.isOwnedByMe) {
-                        group.ownerName
-                    } else {
-                        "Me"
-                    },
-                yearOfStudy = myRecord?.yearOfStudy
-                    ?: group.yearOfStudy,
+                    ?: currentUserName,
+                yearOfStudy = userYearOfStudy,
                 date = myStudyDay,
                 studyTimeSeconds = myNewStudySeconds,
                 dailyGoalSeconds = group.dailyGoalTime
@@ -160,7 +158,17 @@ fun GroupPage(
         emptyList()
     }
 
-    val studyRecords = apiStudyRecords + newStudyRecords
+    val updatedApiStudyRecords = apiStudyRecords.map { record ->
+        if (record.memberID == currentUserID) {
+            record.copy(
+                yearOfStudy = userYearOfStudy
+            )
+        } else {
+            record
+        }
+    }
+
+    val studyRecords = updatedApiStudyRecords + newStudyRecords
 
     var notificationPreferencesByGroup by rememberSaveable {
         mutableStateOf(emptyMap<String, GroupNotificationPreferences>()) }
@@ -171,9 +179,6 @@ fun GroupPage(
     // open group home
     var selectedHomeGroupID by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedHomeGroup = groups.firstOrNull { it.groupID == selectedHomeGroupID }
-
-    // test value - to be replaced with user's value
-    var userYearOfStudy by rememberSaveable { mutableStateOf("Poly & ITE") }
 
     var showNotifications by rememberSaveable { mutableStateOf(false) }
     var showDiscoverGroups by rememberSaveable { mutableStateOf(false) }
@@ -1142,9 +1147,7 @@ private fun CreateGroupPage(
         }
     }
 
-    val categories = listOf(
-        "Secondary", "JC Year 1", "JC Year 2", "Poly & ITE"
-    )
+    val categories = getStudyCategories()
     val dailyGoals = (1..10).toList()
     val capacity = (2..30).toList()
 
@@ -1244,7 +1247,7 @@ private fun CreateGroupPage(
                                 selectedValue = selectedCategory.ifEmpty {
                                     "Select a category"
                                 },
-                                options = categories,
+                                options = getStudyCategories(),
                                 onValueSelected = { selectedCategory = it }
                             )
                             HorizontalDivider(modifier = Modifier.padding(16.dp))
@@ -3688,6 +3691,8 @@ private fun MockGroupsPagePreview() {
             modifier = Modifier,
             viewModel = GroupViewModel(),
             currentUserID = "2",
+            currentUserName = "Preview User",
+            userYearOfStudy = "Poly & ITE",
             myStudyDay = LocalDate.now().toString(),
             myNewStudySeconds = 0L
         )

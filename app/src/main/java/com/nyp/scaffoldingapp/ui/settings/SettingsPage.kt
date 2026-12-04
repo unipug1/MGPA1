@@ -36,7 +36,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nyp.scaffoldingapp.data.users.UserCategory
 import com.nyp.scaffoldingapp.data.users.UserViewModel
 import com.nyp.scaffoldingapp.data.users.User
@@ -46,7 +45,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import com.nyp.scaffoldingapp.ui.login.LoginUIState
+import androidx.compose.runtime.getValue
 
 enum class SettingOpen{
     DEFAULT,
@@ -58,9 +60,17 @@ enum class SettingOpen{
 
 @Composable
 fun CategoryPage(viewModel: UserViewModel, onDismiss : ()->Unit, onSelect : (UserCategory)->Unit){
-    val user = remember { mutableStateOf(viewModel.GetUser() )}
+//    val user = remember { mutableStateOf(viewModel.GetUser() )}
+//
+//    val selectedCategory = rememberSaveable() { mutableStateOf(user.value!!.userCategory) }
+    val uiState by viewModel.uiState.collectAsState()
 
-    val selectedCategory = rememberSaveable() { mutableStateOf(user.value!!.userCategory) }
+    val user = (uiState as? LoginUIState.Success)?.user
+        ?: return
+
+    val selectedCategory = rememberSaveable(user.userCategory) {
+        mutableStateOf(user.userCategory)
+    }
     Scaffold(
         topBar = {
             Column() {
@@ -84,7 +94,7 @@ fun CategoryPage(viewModel: UserViewModel, onDismiss : ()->Unit, onSelect : (Use
         Box(Modifier.padding(paddingValues).fillMaxWidth()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 for (category in UserCategory.entries) {
-                    if (category.name.contains("TYPE_")) {
+                    if (category == UserCategory.TYPE_SCHOOL) {
                         Text(category.categoryName)
                     }
                     else {
@@ -324,7 +334,9 @@ fun LogOutPage(onDismiss: () -> Unit, onLogOut: () -> Unit){
 @Composable
 fun SettingsPage(viewModel: UserViewModel, onDismiss: () -> Unit, onLogOut: ()->Unit) {
     var page = rememberSaveable() { mutableStateOf(SettingOpen.DEFAULT)}
-    val user = viewModel.GetUser()
+    val uiState by viewModel.uiState.collectAsState()
+
+    val user = (uiState as? LoginUIState.Success)?.user
 
     if (user == null) {
         Text("User profile unavailable")

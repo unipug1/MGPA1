@@ -64,7 +64,10 @@ class MainActivity : ComponentActivity() {
                 if (currentUser != null) {
                     AppScaffold(
                         userViewModel = userViewModel,
-                        currentUserID = currentUser.id
+                        currentUserID = currentUser.id,
+                        currentUserName = currentUser.name,
+                        currentUserYearOfStudy =
+                            currentUser.userCategory.studyCategory
                     )
                 } else {
                     LoginPage(
@@ -81,7 +84,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppScaffold(
     userViewModel: UserViewModel,
-    currentUserID: String
+    currentUserID: String,
+    currentUserName: String,
+    currentUserYearOfStudy: String
 ) {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
@@ -272,6 +277,8 @@ fun AppScaffold(
                                     groupStatisticUserID = memberID
                                 },
                                 currentUserID = currentUserID,
+                                currentUserName = currentUserName,
+                                userYearOfStudy = currentUserYearOfStudy,
                                 myStudyDay = homeSuccess?.studyDay ?: "",
                                 myNewStudySeconds = (homeSuccess?.todayStudySeconds ?: 0L) +
                                         (homeSuccess?.currentSessionTodaySeconds ?: 0L)
