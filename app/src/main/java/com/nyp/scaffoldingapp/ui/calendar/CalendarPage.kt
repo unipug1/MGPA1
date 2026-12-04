@@ -113,7 +113,6 @@ fun CalendarEventDisplay(
 
 
     var numWeeks = month.lengthOfMonth() / 7
-    var dayNum = 0
 
     val offset = month.atDay(1).dayOfWeek
     val totalDays = month.lengthOfMonth()
@@ -619,7 +618,7 @@ fun ViewEventDialog(eventList: List<Event>, onDismiss: () -> Unit, onAddEvent : 
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
+
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun CalendarPage(viewModel: EventViewModel, modifier: Modifier, onDismiss: () -> Unit){

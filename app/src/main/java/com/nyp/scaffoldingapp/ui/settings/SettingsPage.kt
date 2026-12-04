@@ -264,8 +264,6 @@ fun DefaultPage(user : User, onDismiss: () -> Unit, onSelect: (SettingOpen)->Uni
                 colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
                 Text("Log out")
             }
-            //logout acc
-            // TODO: ADD LOGOUT BUTTON - CALL VIEWMODEL.LOGOUT
         }
     }
 }

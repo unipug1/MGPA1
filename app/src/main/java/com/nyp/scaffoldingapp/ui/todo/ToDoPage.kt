@@ -82,9 +82,6 @@ import com.nyp.scaffoldingapp.ui.home.HomeViewModel
 import java.time.temporal.TemporalAdjusters
 import kotlin.time.DurationUnit
 
-//@Composable
-
-
 
 @Composable
 fun TasksDisplay(subjects: List<Subject>,
@@ -295,14 +292,6 @@ fun DisplayTask(task : Task,
         else{
             Text(TimeFormat(task.time?: LocalDateTime.of(0,0,0,0,0), "HH:mm"))
         }
-//        if (task.duration != null){
-//            val dur : Duration = task.duration!!
-//            Text(DateRangeString(task.routine.startDate.atTime(task.time?.toLocalTime()),
-//            task.routine.endDate?.atTime(task.time?.toLocalTime()?.plusSeconds(dur.toLong(
-//            DurationUnit.SECONDS))), null), color = color, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))}
-//        else {
-//            Text(DateRangeString(task.time, task.time?.plus(task.duration),"HH:mm"))
-//        }
         Row() {
             task.time?.let{(DateTimeFormat(it))}
             Spacer(Modifier.width(2.dp))
@@ -342,12 +331,7 @@ fun DisplayTask(task : Task,
     }
 }
 
-fun ConvertMilisToDate(millis : Long) : String{
-    val formatter = SimpleDateFormat("MM/dd/yyyy", Locale.getDefault())
-    return formatter.format(Date(millis))
-}
-//
-@OptIn(ExperimentalTime::class)
+
 fun ConvertMilisToLocalDateTime(millis : Long) : LocalDateTime{
     val localDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault())
     return localDateTime
@@ -505,9 +489,6 @@ fun <T>WheelPicker(
             }
     }
 
-   // onSelect(items[centerIndex].obj, centerIndex)
-    println("Select ${centerIndex.toString()}")
-
 
     Box(modifier
         .width(itemSize.width.dp)
@@ -554,23 +535,6 @@ fun <T>WheelPicker(
         }
 
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TimePicker(): TimePickerState{
-    val currentTime = LocalTime.now()
-    val timePickerState = rememberTimePickerState(
-        initialHour = currentTime.hour,
-        initialMinute = currentTime.minute,
-        is24Hour = true
-    )
-    Column(modifier = Modifier.fillMaxWidth()){
-        TimeInput(
-            state = timePickerState
-        )
-    }
-    return timePickerState
 }
 
 fun DateRangeString(startTime : LocalDateTime?, endTime : LocalDateTime?, format : String?) : String{
@@ -961,13 +925,6 @@ fun EditTask(subject: Subject,
     var showTimeDropDown by remember { mutableStateOf(false) }
     var showDurationDropDown by remember { mutableStateOf(false) }
     var showRoutineDropDown by remember { mutableStateOf(false) }
-
-
-    val durationSaver = Saver<Duration?, Long>(
-        save = {it?.inWholeMilliseconds},
-        restore = {it.milliseconds}
-
-    )
 
     var timeInterval by rememberSaveable() { mutableStateOf(task.routine.frequency) }
     var selectedSubjID by rememberSaveable() { mutableStateOf(subject.id) }
@@ -1559,18 +1516,3 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Un
     }
 
 }
-
-
-
-
-//
-//
-//@Preview(showBackground = true)
-//@Composable
-//private fun ToDoPagePreview(){
-//    val viewModel = SubjectViewModel()
-//    viewModel.connectHomeViewModel(HomeViewModel())
-//    MaterialTheme{
-//        ToDoPage(viewModel, Modifier.background(Color.White))
-//    }
-//}

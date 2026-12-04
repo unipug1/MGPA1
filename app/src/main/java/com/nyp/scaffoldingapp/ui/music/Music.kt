@@ -115,9 +115,6 @@ class MusicViewModel : ViewModel() {
         }
     }
 
-    fun GetSongAtIndex(index : Int) : Song{
-        return _musicList.value.songs[index]
-    }
     fun GetSelectedSong() : Song?{
         return _selectedMusic.value
     }
