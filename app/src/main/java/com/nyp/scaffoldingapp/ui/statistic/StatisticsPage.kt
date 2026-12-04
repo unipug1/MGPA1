@@ -34,6 +34,8 @@ import com.nyp.scaffoldingapp.utils.formatStudyTime
 import com.nyp.scaffoldingapp.utils.formatHoursMinutes
 import com.nyp.scaffoldingapp.utils.getPeriodStart
 import com.nyp.scaffoldingapp.utils.getPeriodEnd
+import androidx.compose.runtime.remember
+import com.nyp.scaffoldingapp.utils.mergeStudyTimeByDate
 
 @Composable
 fun StatisticsPage(
@@ -43,7 +45,8 @@ fun StatisticsPage(
     viewModel: StatisticsViewModel,
     currentUserID: String,
     currentUserName: String,
-    currentUserYearOfStudy: String
+    currentUserYearOfStudy: String,
+    localStudyTimeByDate: Map<String, Long>
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -127,7 +130,21 @@ fun StatisticsPage(
         successState.profile
     }
 
-    val studyTimeByDate = successState.studyTimeByDate
+    val studyTimeByDate = remember(
+        successState.studyTimeByDate,
+        localStudyTimeByDate,
+        userID,
+        currentUserID
+    ) {
+        if (userID == currentUserID) {
+            mergeStudyTimeByDate(
+                apiStudyTime = successState.studyTimeByDate,
+                localStudyTime = localStudyTimeByDate
+            )
+        } else {
+            successState.studyTimeByDate
+        }
+    }
 
     val currentDate = LocalDate.parse(selectedDate)
     val periodStart = getPeriodStart(currentDate, selectedPeriod)
@@ -455,7 +472,8 @@ private fun MockStatisticsPagePreview() {
             viewModel = StatisticsViewModel(),
             currentUserID = "1234",
             currentUserName = "Preview User",
-            currentUserYearOfStudy = "Poly & ITE"
+            currentUserYearOfStudy = "Poly & ITE",
+            localStudyTimeByDate = emptyMap()
         )
     }
 }
