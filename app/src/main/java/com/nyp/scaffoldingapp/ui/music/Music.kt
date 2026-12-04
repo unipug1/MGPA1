@@ -49,6 +49,7 @@ class MusicViewModel : ViewModel() {
         return _musicPlaylists.value
     }
 
+
     fun AddPlaylist(playlist : Playlist) {
         _musicPlaylists.value = (musicPlaylists.value + playlist).toMutableList()
     }
@@ -73,6 +74,7 @@ class MusicViewModel : ViewModel() {
         _selectedMusic.value = song
     }
 
+
     fun RemoveSongFromPlaylist(playlist: Playlist, song: Song) {
         _musicPlaylists.update { currentPlaylists ->
             currentPlaylists.map { currPlaylist ->
@@ -92,7 +94,7 @@ class MusicViewModel : ViewModel() {
         }
     }
 
-    fun AddSongTpPlaylist(playlist: Playlist, song: Song) {
+    fun AddSongToPlaylist(playlist: Playlist, song: Song) {
         _musicPlaylists.update { currentPlaylists ->
             currentPlaylists.map { currPlaylist ->
                 if (currPlaylist.id == playlist.id) {

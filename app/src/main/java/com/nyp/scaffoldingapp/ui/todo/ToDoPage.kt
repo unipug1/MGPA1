@@ -269,7 +269,6 @@ fun DisplaySubject(
     }
 }
 
-
 @Composable
 fun DisplayTask(task : Task,
                 color: Color,
@@ -284,14 +283,26 @@ fun DisplayTask(task : Task,
             textDecoration = if (task.completionProgress == CompletionProgress.DONE) TextDecoration.LineThrough else TextDecoration.None
         )
         Spacer(Modifier.weight(1f))
-        if (task.duration != null){
-            val dur : Duration = task.duration!!
-            Text(DateRangeString(task.routine.startDate.atTime(task.time?.toLocalTime()),
-            task.routine.endDate?.atTime(task.time?.toLocalTime()?.plusSeconds(dur.toLong(
-            DurationUnit.SECONDS))), null), color = color, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))}
-        else {
-            Text(DateRangeString(task.routine.startDate?.atTime(0,0), task.routine.endDate?.atTime(0,0),"yyyy-MM-dd"))
+        if (task.duration != null) {
+            Text(
+                DateRangeString(
+                    task.time,
+                    task.time?.plusSeconds(task.duration.inWholeSeconds),
+                    "HH:mm"
+                )
+            )
         }
+        else{
+            Text(TimeFormat(task.time?: LocalDateTime.of(0,0,0,0,0), "HH:mm"))
+        }
+//        if (task.duration != null){
+//            val dur : Duration = task.duration!!
+//            Text(DateRangeString(task.routine.startDate.atTime(task.time?.toLocalTime()),
+//            task.routine.endDate?.atTime(task.time?.toLocalTime()?.plusSeconds(dur.toLong(
+//            DurationUnit.SECONDS))), null), color = color, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))}
+//        else {
+//            Text(DateRangeString(task.time, task.time?.plus(task.duration),"HH:mm"))
+//        }
         Row() {
             task.time?.let{(DateTimeFormat(it))}
             Spacer(Modifier.width(2.dp))
@@ -312,6 +323,10 @@ fun DisplayTask(task : Task,
                     expanded = menuTask == task,
                     onDismissRequest = { menuTask = null }
                 ) {
+                    DropdownMenuItem(
+                        text = { Text("Edit") },
+                        onClick = { onEditTask(task) }
+                    )
                     DropdownMenuItem(
                         text = { Text("Delete") },
                         onClick = { onDeleteTask(task) }
@@ -978,6 +993,7 @@ fun EditTask(subject: Subject,
     val selectedTime: LocalDateTime =
         (task.time?.toLocalDate() ?: LocalDate.now())
             .atTime(timePickerState.hour, timePickerState.minute)
+
     Row(modifier.fillMaxWidth()) {
         Column() {
 
@@ -1062,7 +1078,7 @@ fun EditTask(subject: Subject,
                 Row() {
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        selectedTime?.let { TimeFormat(it.withHour(timePickerState.hour).withMinute(timePickerState.minute)) } ?: "Start Time",
+                        selectedTime?.let { TimeFormat(it.withHour(timePickerState.hour).withMinute(timePickerState.minute), "HH-mm") } ?: "Start Time",
                         color = Color.Black,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -1177,65 +1193,6 @@ fun EditTask(subject: Subject,
     }
 
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun EditTaskDialog(
-    task: Task,
-    onDismiss: ()->Unit,
-    subjectViewModel: SubjectViewModel) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.95f),
-            shape = RoundedCornerShape(20.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                var name by remember { mutableStateOf( task.name) }
-                var routine by rememberSaveable(stateSaver = RoutineSaver) { mutableStateOf(task.routine) }
-                var dateTime by rememberSaveable { mutableStateOf(task.time)}
-                var duration by rememberSaveable(stateSaver = DurationSaver) { mutableStateOf(task.duration) }
-                var progress by rememberSaveable { mutableStateOf(task.completionProgress) }
-
-
-                val timePickerState = TimePicker()
-
-                Spacer(Modifier.height(15.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.weight(1f))
-                    Button(
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-                        onClick = {
-
-                            subjectViewModel.EditTask(
-                                task,
-                                Edit.Change(name),
-                                routine = Edit.Change(routine),
-                                time = Edit.Change(dateTime),
-                                duration = Edit.Change(duration),
-                                progress = Edit.Change(progress)
-                            )
-                            onDismiss()
-
-                        }) { Text("Confirm", color = Color.Black) }
-                    Spacer(Modifier.weight(1f))
-                    Button(onClick = onDismiss) { Text("Cancel") }
-                    Spacer(Modifier.weight(1f))
-
-                }
-            }
-        }
-    }
-}
-
 @Composable
 fun AddTaskRow(onFinished: (Task)->Unit, task : Task?){
 
@@ -1300,7 +1257,11 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Un
 
     var addTaskSubjId by rememberSaveable { mutableStateOf<String?>(null) }
     val addTaskScreen = state.find { it.id == addTaskSubjId }
-    var editTaskScreen by remember { mutableStateOf<Task?>(null) }
+    var editTaskSubjId by rememberSaveable() { mutableStateOf<String?>(null)  }
+    val editTaskScreen = state.firstNotNullOfOrNull { subject ->
+        subject.tasks.find { it.id == editTaskSubjId }
+    }
+    val editTaskSubject = state.find{(editTaskScreen in it.tasks)}
     var deleteTaskScreen by remember { mutableStateOf<Task?>(null) }
 
 
@@ -1385,8 +1346,8 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Un
             (addTaskSubjId != null)->{
                 addTaskSubjId = null
             }
-            (editTaskScreen != null)->{
-                editTaskScreen = null
+            (editTaskSubjId != null)->{
+                editTaskSubjId = null
             }
             (deleteTaskScreen != null)->{
                 deleteTaskScreen = null
@@ -1492,12 +1453,20 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Un
                     selectedDate,
                     modifier,
                     viewModel,
-                    onEditTask = { task: Task -> editTaskScreen = task },
+                    onEditTask = { task: Task -> editTaskSubjId = task.id
+                        addTaskSubjId = null
+                        deleteTaskScreen = null
+                    },
                     onAddTask = { subj: Subject ->
                         addTaskSubjId = subj.id
                         newTask = GetNewTask()
+                        editTaskSubjId = null
+                        deleteTaskScreen = null
                     },
-                    onDeleteTask = { task: Task -> deleteTaskScreen = task },
+                    onDeleteTask = { task: Task -> deleteTaskScreen = task
+                        editTaskSubjId = null
+                        addTaskSubjId = null
+                    },
                     taskInterjection = { subj: Subject ->
                         Row(Modifier.fillMaxWidth()) {
                             if (subj.id == addTaskScreen?.id) {
@@ -1538,12 +1507,53 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Un
                     viewModel
                 )
             }
-            editTaskScreen?.let {
-                EditTaskDialog(
-                    task = it,
-                    onDismiss = { editTaskScreen = null },
-                    viewModel
-                )
+            editTaskScreen?.let { thisTask ->
+                editTaskSubject?.let { subj->
+                    Box(
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+
+                        EditTask(
+                            onDismiss = { task: Task, subject: Subject ->
+                                viewModel.EditTask(
+                                    task = thisTask,
+                                    name = Edit.Change(task.name),
+                                    progress = Edit.Change(task.completionProgress),
+                                    time = Edit.Change(task.time),
+                                    duration = Edit.Change(task.duration),
+                                    routine = Edit.Change(task.routine)
+                                )
+                                editTaskSubjId = null
+                                finishedEditTask = false
+
+                            },
+
+
+                            modifier = Modifier
+                                .height(60.dp)
+                                .align(Alignment.BottomCenter),
+                            subject = subj,
+                            viewModel = viewModel,
+                            task = thisTask,
+                            finished = finishedEditTask
+                        )
+
+                        Button(
+                            onClick = {
+                                finishedEditTask = true
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(
+                                    end = 16.dp,
+                                    bottom = 75.dp
+                                ),
+                            shape = RoundedCornerShape(5.dp)
+                        ) {
+                            Text("Stop Editing")
+                        }
+                    }
+                }
             }
         }
     }

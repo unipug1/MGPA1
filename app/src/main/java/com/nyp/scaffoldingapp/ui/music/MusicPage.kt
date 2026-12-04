@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -78,8 +79,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import com.nyp.scaffoldingapp.R
-import com.nyp.scaffoldingapp.ui.calendar.CalendarEventDisplay
-import com.nyp.scaffoldingapp.ui.todo.TimeFormat
 import kotlinx.coroutines.delay
 
 object MusicList{
@@ -975,8 +974,8 @@ fun SongDetailsPage(song : Song,
                         ) {
                             SelectPlaylist(
                                 viewModel,
-                                { addToPlayListScreen = false },
-                                { viewModel.AddSongTpPlaylist(it, song) })
+                                song,
+                                { addToPlayListScreen = false })
                         }
 
                     }
@@ -998,8 +997,8 @@ fun SongDetailsPage(song : Song,
 }
 
 @Composable
-fun SelectPlaylist(viewModel: MusicViewModel, onDismiss: () -> Unit, onSelect: (Playlist) -> Unit, modifier : Modifier = Modifier){
-    val playlists = viewModel.GetPlaylists()
+fun SelectPlaylist(viewModel: MusicViewModel, song : Song, onDismiss: () -> Unit, modifier : Modifier = Modifier){
+    val playlists = viewModel.musicPlaylists.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
         IconButton(
@@ -1013,26 +1012,33 @@ fun SelectPlaylist(viewModel: MusicViewModel, onDismiss: () -> Unit, onSelect: (
         }
     }){ paddingValues ->
         LazyColumn(Modifier.padding(paddingValues)) {
-            playlists.forEach { playlist ->
+            playlists.value.forEach { playlist ->
                 item(playlist.id) {
-                    Button(
-                        onClick = { onSelect(playlist) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent)
-                    ) {
-                        Row(Modifier.fillMaxWidth()) {
-                            Image(
-                                painter = painterResource(playlist.imgID),
-                                contentDescription = "Music Icon",
-                                modifier = Modifier
-                                    .height(80.dp)
-                                    .padding(5.dp)
-                            )
-                            Text(
-                                playlist.name,
-                                color = Color.Black,
-                                modifier = Modifier.padding(5.dp)
-                            )
-                        }
+                    Row(Modifier.fillMaxWidth()) {
+                        Checkbox(
+                            checked = (song in playlist.list.songs),
+                            onCheckedChange = { check->
+                                if (check){
+                                    if (song !in playlist.list.songs) {
+                                        viewModel.AddSongToPlaylist(playlist, song)
+                                    }
+                                }
+                                else
+                                    viewModel.RemoveSongFromPlaylist(playlist, song)
+                            }
+                        )
+                        Image(
+                            painter = painterResource(playlist.imgID),
+                            contentDescription = "Music Icon",
+                            modifier = Modifier
+                                .height(80.dp)
+                                .padding(5.dp)
+                        )
+                        Text(
+                            playlist.name,
+                            color = Color.Black,
+                            modifier = Modifier.padding(5.dp)
+                        )
                     }
                 }
             }
