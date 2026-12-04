@@ -474,7 +474,7 @@ internal fun GroupSettingsPage(
                             checked = disbandAcknowledged,
                             onCheckedChange = { disbandAcknowledged = it }
                         )
-                        Text("Got it.")
+                        Text("Acknowledge disband.")
                     }
                 }
             },

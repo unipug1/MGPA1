@@ -42,6 +42,7 @@ object GroupAPI {
     }
 
     private suspend fun postAction(requestBody: JSONObject): Unit = withContext(Dispatchers.IO) {
+        // reuse single post request implementation for different group actions
         val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = TIMEOUT_MS

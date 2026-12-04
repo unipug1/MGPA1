@@ -32,7 +32,7 @@ class StatisticsViewModel : ViewModel() {
 
             try {
                 val data = StatisticAPI.fetchStatistics()
-
+                // prevent cancelled request from updating ui state
                 currentCoroutineContext().ensureActive()
 
                 val profile = data.profiles.firstOrNull {
@@ -44,6 +44,8 @@ class StatisticsViewModel : ViewModel() {
                         "This user's statistics are not available."
                     )
                 } else {
+                    // filter records by user and combine study durations
+                    // recorded on same date
                     val studyTimeByDate = data.studyRecords
                         .filter { it.userID == userID }
                         .groupBy { it.date }
@@ -90,7 +92,7 @@ class StatisticsViewModel : ViewModel() {
         periodStart: LocalDate,
         periodEnd: LocalDate
     ): StudySummary {
-
+        // include records within period, including both boundary dates
         val filteredStudyTimes = studyTimeByDate.filter { (date, _) ->
             val studyDate = LocalDate.parse(date)
             !studyDate.isBefore(periodStart) && !studyDate.isAfter(periodEnd)

@@ -386,8 +386,6 @@ internal fun CreateGroupPage(
                         text = "Study icon",
                         style = MaterialTheme.typography.bodyMedium
                     )
-
-                    // placeholder box for icon
                     Surface(modifier = Modifier.size(80.dp),
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant

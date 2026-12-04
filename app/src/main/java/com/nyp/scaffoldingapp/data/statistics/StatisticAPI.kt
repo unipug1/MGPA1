@@ -31,6 +31,7 @@ object StatisticAPI {
             }
 
             val body = connection.inputStream.bufferedReader().use { it.readText() }
+            // check for coroutine cancellation before parsing response
             currentCoroutineContext().ensureActive()
             parse(body)
         } finally {

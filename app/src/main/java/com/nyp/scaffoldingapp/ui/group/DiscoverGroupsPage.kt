@@ -102,7 +102,6 @@ internal fun DiscoverGroupsPage(
             onGroupJoined(selectedID)
         }
     }
-
     DisposableEffect(selectedDiscoverGroupID) {
         onDispose {
             onCancelJoinGroup()

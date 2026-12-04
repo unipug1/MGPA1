@@ -80,6 +80,7 @@ class RankingsViewModel : ViewModel() {
         val periodStart = getPeriodStart(date, selectedPeriod)
         val periodEnd = getPeriodEnd(date, selectedPeriod)
 
+        // include records within selected date range and study category
         return records.filter { record ->
             val recordDate = LocalDate.parse(record.date)
 
@@ -87,6 +88,7 @@ class RankingsViewModel : ViewModel() {
                     !recordDate.isAfter(periodEnd) &&
                     (selectedCategory == "All" || record.yearOfStudy == selectedCategory)
         }
+            // group records by user ID and combine their study durations
             .groupBy { it.userID }.map { (_, userRecords) ->
                 val user = userRecords.first()
 

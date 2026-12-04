@@ -82,7 +82,15 @@ class GroupViewModel : ViewModel() {
         fetchGroupsJob = null
     }
 
-    fun requestJoinGroup(group: Group, password: String = "") {
+    fun requestJoinGroup(
+        group: Group,
+        password: String = "",
+        currentUserID: String,
+        currentUserName: String,
+        userYearOfStudy: String
+    ) {
+        // prevent duplicate join req & validate group availability,
+        // capacity & password before submitting request
         val currentState = _uiState.value as? GroupUIState.Success ?: return
 
         if (currentState.joiningGroupID != null) return
@@ -135,6 +143,8 @@ class GroupViewModel : ViewModel() {
                 "Could not prepare the join request. Please try again."
             }
             currentCoroutineContext().ensureActive()
+            // retrieve latest UI state after request
+            // to avoid overwriting changes made while waiting for response
             val latestState = _uiState.value as? GroupUIState.Success
 
             if (latestState != null) {
@@ -158,7 +168,12 @@ class GroupViewModel : ViewModel() {
                             memberCount = latestGroup.memberCount + 1,
                             isJoined = true
                         )
-
+                        initialiseMemberStudyRecord(
+                            group = joinedGroup,
+                            memberID = currentUserID,
+                            nickname = currentUserName,
+                            yearOfStudy = userYearOfStudy
+                        )
                         _uiState.value = latestState.copy(
                             groups = latestState.groups + joinedGroup,
                             discoverGroups = latestState.discoverGroups.filterNot {
@@ -372,7 +387,12 @@ class GroupViewModel : ViewModel() {
         )
     }
 
-    fun createGroup(group: Group) {
+    fun createGroup(
+        group: Group,
+        currentUserID: String,
+        currentUserName: String,
+        userYearOfStudy: String
+    ) {
         val currentState = _uiState.value as? GroupUIState.Success ?: return
 
         if (currentState.isCreatingGroup) return
@@ -404,7 +424,12 @@ class GroupViewModel : ViewModel() {
                         isOwnedByMe = true,
                         isJoined = true
                     )
-
+                    initialiseMemberStudyRecord(
+                        group = ownedGroup,
+                        memberID = currentUserID,
+                        nickname = currentUserName,
+                        yearOfStudy = userYearOfStudy
+                    )
                     _uiState.value = latestState.copy(
                         groups = latestState.groups + ownedGroup,
                         isCreatingGroup = false,
@@ -624,7 +649,7 @@ class GroupViewModel : ViewModel() {
             }
         }
 
-        // show owner name too
+        // update displayed owner name if current user owns group
         if (group.isOwnedByMe) {
             _uiState.value = state.copy(groups = state.groups.map {
                 if (it.groupID == groupID) {
@@ -657,6 +682,7 @@ class GroupViewModel : ViewModel() {
             }
         }
 
+        // flatmap: produce single flattened list
         val localRecords = groups.flatMap { group ->
             val existingRecord = apiStudyRecords.firstOrNull {
                 it.groupID == group.groupID && it.memberID == currentUserID
@@ -716,7 +742,8 @@ class GroupViewModel : ViewModel() {
         studyRecords: List<GroupStudyRecord>,
         groupID: String
     ): List<GroupStudyRecord> {
-
+        // retrieve 1 record per member using latest study record
+        // then sort members alphabetically by nickname
         return studyRecords
             .filter { it.groupID == groupID }
             .groupBy { it.memberID }
@@ -745,5 +772,31 @@ class GroupViewModel : ViewModel() {
 
     fun updateNotificationPreferences(groupID: String, preferences: GroupNotificationPreferences) {
         _notificationPreferencesByGroup.value += (groupID to preferences)
+    }
+
+    // initialise study record for member who has not studied yet
+    private fun initialiseMemberStudyRecord(
+        group: Group,
+        memberID: String,
+        nickname: String,
+        yearOfStudy: String
+    ) {
+        val recordExists = _studyRecords.value.any {
+            it.groupID == group.groupID && it.memberID == memberID
+        }
+
+        if (recordExists) return
+
+        val newRecord = GroupStudyRecord(
+            groupID = group.groupID,
+            memberID = memberID,
+            nickname = nickname,
+            yearOfStudy = yearOfStudy,
+            date = LocalDate.now().toString(),
+            studyTimeSeconds = 0L,
+            dailyGoalSeconds = group.dailyGoalTime
+        )
+
+        _studyRecords.value += newRecord
     }
 }
