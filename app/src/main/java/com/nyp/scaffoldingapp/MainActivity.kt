@@ -217,6 +217,8 @@ fun AppScaffold(
                                     modifier = Modifier,
                                     viewModel = rankingsViewModel,
                                     currentUserID = currentUserID,
+                                    currentUserName = currentUserName,
+                                    userYearOfStudy = currentUserYearOfStudy,
                                     onBack = {
                                         showHomeRankings = false
                                     }
