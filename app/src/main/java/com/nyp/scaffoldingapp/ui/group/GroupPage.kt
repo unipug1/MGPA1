@@ -102,6 +102,7 @@ fun GroupPage(
     val groupChatEnabledByGroup by viewModel.groupChatEnabled.collectAsState()
     val memberStatuses by viewModel.memberStatuses.collectAsState()
     val groupNicknames by viewModel.groupNicknames.collectAsState()
+    val notificationPreferencesByGroup by viewModel.notificationPreferencesByGroup.collectAsState()
 
     val studyRecords = remember(
         groups,
@@ -122,9 +123,6 @@ fun GroupPage(
             userYearOfStudy = userYearOfStudy
         )
     }
-
-    var notificationPreferencesByGroup by rememberSaveable {
-        mutableStateOf(emptyMap<String, GroupNotificationPreferences>()) }
 
     // opens group chat
     var selectedGroupID by rememberSaveable { mutableStateOf<String?>(null) }
@@ -200,10 +198,14 @@ fun GroupPage(
                     )
                 },
                 notificationPreferences =
-                    notificationPreferencesByGroup[selectedHomeGroup.groupID] ?: GroupNotificationPreferences(),
+                    notificationPreferencesByGroup[selectedHomeGroup.groupID]
+                        ?: GroupNotificationPreferences(),
+
                 onNotificationPreferencesChange = { updatedPreferences ->
-                    notificationPreferencesByGroup =
-                        notificationPreferencesByGroup + (selectedHomeGroup.groupID to updatedPreferences)
+                    viewModel.updateNotificationPreferences(
+                        groupID = selectedHomeGroup.groupID,
+                        preferences = updatedPreferences
+                    )
                 },
                 onDisbandGroup = { groupID ->
                     viewModel.disbandGroup(groupID)
