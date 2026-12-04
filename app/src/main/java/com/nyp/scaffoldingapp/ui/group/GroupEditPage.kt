@@ -285,7 +285,7 @@ internal fun ChangeJoinMethodPage(
                             "Public"
                         },
                         password = if (requiresPassword) {
-                            password.trim()
+                            password
                         } else {
                             ""
                         }

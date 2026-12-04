@@ -104,7 +104,7 @@ class GroupViewModel : ViewModel() {
                 )
                 return
             }
-            if (password.trim() != discoverGroup.password) {
+            if (password != discoverGroup.password) {
                 _uiState.value = currentState.copy(
                     joinGroupError = "Incorrect password, please try again."
                 )

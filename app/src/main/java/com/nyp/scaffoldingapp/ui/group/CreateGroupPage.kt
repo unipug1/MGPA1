@@ -430,7 +430,7 @@ internal fun CreateGroupPage(
                             description = description.trim(),
                             joinMethod = selectedJoinMethod,
                             password = if (selectedJoinMethod == "Join with password") {
-                                password.trim()
+                                password
                             } else {
                                 ""
                             }

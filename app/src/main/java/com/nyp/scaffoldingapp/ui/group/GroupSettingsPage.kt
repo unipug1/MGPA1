@@ -176,7 +176,7 @@ internal fun GroupSettingsPage(
                 if (newPassword.isNotBlank()) {
                     onUpdateGroup(
                         group.copy(
-                            password = newPassword.trim()
+                            password = newPassword
                         )
                     )
                     showEditPassword = false
