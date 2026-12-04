@@ -148,13 +148,6 @@ fun MusicPage(viewModel: MusicViewModel, onDismiss: ()->Unit) {
     ) { paddingValues ->
         DisplayMusicList(viewModel, context, player, Modifier.padding(paddingValues))
     }
-//
-//    Button(onClick = {
-//        if (player.isPlaying) player.pause() else player.play()
-//        isPlaying = player.isPlaying
-//    }) {
-//        Text(if (isPlaying) "Pause" else "Play")
-//    }
 }
 enum class MusicSelectionPage{
     BROWSE,
@@ -477,8 +470,6 @@ fun DisplayMusicPlaylists(viewModel: MusicViewModel, context : Context, player :
     var openedPlaylistID by rememberSaveable() { mutableStateOf<String?>(null) }
     var editPlaylistScreen by rememberSaveable() { mutableStateOf(false) }
 
-    var deleteSongQueue by remember { mutableStateOf<Pair<Song, Playlist>?>(null) }
-
     var deleteSongDropdown by remember { mutableStateOf<Song?>(null) }
 
     val selectedPlaylist by viewModel.GetPlaylist(openedPlaylistID)
@@ -604,8 +595,6 @@ fun DisplayMusicPlaylists(viewModel: MusicViewModel, context : Context, player :
     else {
         Column(modifier = modifier) {
             Row(Modifier.fillMaxWidth()){
-                Text("Add playlist")
-                Spacer(Modifier.width(5.dp))
                 Button(
                     onClick = { editPlaylistScreen = true },
                     modifier = Modifier
@@ -618,6 +607,10 @@ fun DisplayMusicPlaylists(viewModel: MusicViewModel, context : Context, player :
                     border = BorderStroke(color = Color.Black, width = 2.dp),
                     contentPadding = PaddingValues(0.dp)
                 ) { Text(text = "+", fontSize = 24.sp) }
+                Spacer(Modifier.width(5.dp))
+                Text("Add playlist", style = MaterialTheme.typography.headlineMedium)
+
+
             }
             LazyColumn(userScrollEnabled = true) {
                 playlists.forEach { playlist ->

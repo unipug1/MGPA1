@@ -145,6 +145,7 @@ class EventViewModel : ViewModel(){
                 EventAPI.CreateEvent(event)
             }
             catch(e: Exception){
+                Log.e("EventVM", "create failed", e)
                 onFail()
                 _uiState.value = CalendarUIState.Error({AddEvent(event, onFail)},"Error during event creation")
 

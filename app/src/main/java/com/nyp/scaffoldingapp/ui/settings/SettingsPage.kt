@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -49,6 +48,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import com.nyp.scaffoldingapp.ui.login.LoginUIState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.RectangleShape
 
 enum class SettingOpen{
     DEFAULT,
@@ -60,9 +61,6 @@ enum class SettingOpen{
 
 @Composable
 fun CategoryPage(viewModel: UserViewModel, onDismiss : ()->Unit, onSelect : (UserCategory)->Unit){
-//    val user = remember { mutableStateOf(viewModel.GetUser() )}
-//
-//    val selectedCategory = rememberSaveable() { mutableStateOf(user.value!!.userCategory) }
     val uiState by viewModel.uiState.collectAsState()
 
     val user = (uiState as? LoginUIState.Success)?.user
@@ -281,49 +279,41 @@ fun LogOutPage(onDismiss: () -> Unit, onLogOut: () -> Unit){
         Card(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
-                .height(200.dp),
+                .height(300.dp)
+                .padding(50.dp),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFAEAEBD))
+            colors = CardDefaults.cardColors(containerColor = Color.White)
         ) {
 
             Scaffold(
+                modifier = Modifier.padding(30.dp),
                 topBar = {
                     Row(
                         horizontalArrangement = Arrangement.Center,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Box(Modifier.fillMaxWidth()) {
-                            IconButton(
-                                onClick = { onDismiss() }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                    contentDescription = "Back",
-                                    tint = Color.Black
-                                )
-                            }
-
-
-                            Text(
-                                "Logout",
-                                color = Color.Black,
-                                modifier = Modifier.align(Alignment.Center)
-                            )
-                        }
+                        Text(
+                            "Logout",
+                            color = Color.Black,
+                            style = MaterialTheme.typography.titleLarge
+                        )
                     }
 
                 },
                 bottomBar = {
                     Row(Modifier.fillMaxWidth()){
                         Modifier.weight(1f)
-                        Button(colors = ButtonDefaults.buttonColors(containerColor = Color.Red), onClick = {onLogOut()}){
-                            Text("Log Out")
+                        Button(colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.Blue), onClick = {onLogOut()}, shape = RectangleShape){
+                            Text("Yes")
+                        }
+                        Button(colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.Blue), onClick = {onDismiss()}, shape = RectangleShape){
+                            Text("No")
                         }
                     }
                 }
             ) { paddingValues ->
                 Column(Modifier.padding(paddingValues)) {
-                    Text("Do you want to log Out?", style = MaterialTheme.typography.headlineLarge)
+                    Text("Do you want to logout?")
                 }
             }
         }

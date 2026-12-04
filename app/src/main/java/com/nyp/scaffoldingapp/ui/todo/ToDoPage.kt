@@ -68,6 +68,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextAlign
@@ -557,48 +558,6 @@ fun TimePicker(): TimePickerState{
     return timePickerState
 }
 
-
-@Composable
-fun DatePickerDocked(onSelect : (LocalDateTime)-> Unit){
-    var showDatePicker by remember { mutableStateOf(false) }
-    val datePickerState = rememberDatePickerState()
-    val selectedDate = datePickerState.selectedDateMillis?.let{ ConvertMilisToDate(it)} ?: ""
-    Box(modifier = Modifier.fillMaxWidth()){
-        OutlinedTextField(
-            value = selectedDate,
-            onValueChange = {},
-            readOnly = true,
-            trailingIcon = {
-                IconButton(onClick = { showDatePicker = !showDatePicker}){
-                    Icon(
-                        imageVector = Icons.Default.DateRange,
-                        contentDescription = "DatePicker"
-                    )
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-        )
-    }
-    if (showDatePicker){
-        Popup(onDismissRequest = {showDatePicker = false}, alignment = Alignment.TopStart, properties = PopupProperties(focusable = true)){
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .offset(y = 64.dp)
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(16.dp)){
-
-                DatePicker(state = datePickerState, showModeToggle = false)
-                val selectedDate: Long? = datePickerState.selectedDateMillis
-                if (selectedDate != null) {
-                    onSelect(ConvertMilisToLocalDateTime(selectedDate))
-                }
-            }
-        }
-    }
-}
-
 fun DateRangeString(startTime : LocalDateTime?, endTime : LocalDateTime?, format : String?) : String{
     var timeVal = "Date Range"
 
@@ -761,21 +720,17 @@ fun RoutineDialog(
         ) {
 
             var selectedStartDate by remember { mutableStateOf<LocalDate?>(routineOG.startDate) }
-            var selectedEndDate by remember { mutableStateOf<LocalDate?>(routineOG.startDate) }
-
+            var selectedEndDate by remember { mutableStateOf<LocalDate?>(routineOG.endDate) }
             var datePickerOpen by remember { mutableStateOf(false) }
             var intervalPickerOpen by remember { mutableStateOf(false) }
 
             var frequency by remember { mutableIntStateOf(routineOG.frequency) }
-            var freqIndex by remember {mutableIntStateOf(0)}
             var routineType by remember { mutableStateOf(routineOG.routineType) }
-            var routineIndex by remember {mutableIntStateOf(1)}
-
-            val daysRepeat = remember { mutableStateListOf<DayOfWeek>() }
-
-            val routine = Routine(routineType = RoutineType.WEEKLY)
 
 
+            var freqIndex by remember { mutableIntStateOf((routineOG.frequency - 1).coerceIn(0, 99)) }
+            var routineIndex by remember { mutableIntStateOf(if (routineOG.routineType == RoutineType.DAILY) 0 else 1) }
+            val daysRepeat = remember { mutableStateListOf<DayOfWeek>().apply { addAll(routineOG.days) } }
 
             Scaffold(topBar = {
                 Row(Modifier.padding(30.dp)) {
@@ -791,7 +746,13 @@ fun RoutineDialog(
                     Spacer(Modifier.weight(1f))
                     Text("Routine")
                     Spacer(Modifier.weight(1f))
-                    Button(onClick = { onClick(routine)
+                    Button(onClick = { onClick(Routine(
+                        days = daysRepeat.toMutableList(),
+                        routineType = routineType,
+                        frequency = frequency,
+                        startDate = selectedStartDate ?: routineOG.startDate,
+                        endDate = selectedEndDate
+                    ))
                     onDismiss()},
                         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
                         Text("Done")
@@ -825,7 +786,7 @@ fun RoutineDialog(
                             ) {
                                 Scaffold(
                                     topBar = {
-                                        val repeatIntervalStr = "Repeat interval - Every $frequency ${routine.routineType.toString()}"
+                                        val repeatIntervalStr = "Repeat interval - Every $frequency ${routineType.toString()}"
                                         Row(horizontalArrangement = Arrangement.Center) {
                                             Text(repeatIntervalStr)
                                         }
@@ -833,20 +794,6 @@ fun RoutineDialog(
                                     bottomBar = {
                                         Row(horizontalArrangement = Arrangement.Absolute.Right) {
                                             Button(onClick = {
-                                                onClick(routineOG)
-                                                intervalPickerOpen = false
-                                            }){
-                                                Text("Cancel")
-                                            }
-                                            Spacer(Modifier.padding(15.dp))
-                                            Button(onClick = {
-                                                routine.routineType = routineType
-                                                routine.frequency = frequency
-                                                routine.startDate = selectedStartDate?:routineOG.startDate
-                                                routine.endDate = selectedEndDate
-                                                routine.days = daysRepeat
-
-                                                onClick(routineOG)
                                                 intervalPickerOpen = false
                                             }){
                                                 Text("Confirm")
@@ -914,7 +861,7 @@ fun RoutineDialog(
                     HorizontalDivider(modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(5.dp))
 
-                    if (routine.routineType == RoutineType.WEEKLY) {
+                    if (routineType == RoutineType.WEEKLY) {
                         Box(Modifier.background(Color.White)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 for (day in DayOfWeek.entries) {
@@ -959,6 +906,31 @@ fun RoutineDialog(
     }
 }
 
+private val DurationSaver = Saver<Duration?, Long>(
+    save = { it?.inWholeMilliseconds ?: -1L },
+    restore = { if (it < 0) null else it.milliseconds }
+)
+
+private val RoutineSaver = listSaver<Routine, Any>(
+    save = {
+        listOf(
+            it.routineType.name,
+            it.frequency,
+            it.startDate.toString(),
+            it.endDate?.toString() ?: "",
+            ArrayList(it.days.map { d -> d.name })
+        )
+    },
+    restore = {
+        Routine(
+            routineType = RoutineType.valueOf(it[0] as String),
+            frequency = it[1] as Int,
+            startDate = LocalDate.parse(it[2] as String),
+            endDate = (it[3] as String).takeIf { s -> s.isNotEmpty() }?.let { s -> LocalDate.parse(s) },
+            days = (it[4] as List<*>).map { d -> DayOfWeek.valueOf(d as String) }.toMutableList()
+        )
+    }
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -982,16 +954,14 @@ fun EditTask(subject: Subject,
 
     )
 
-    var timeInterval by remember { mutableStateOf(task.routine.frequency) }
-    var selectedSubj by remember { mutableStateOf(subject) }
-    var selectedTime by remember {mutableStateOf<LocalDateTime?>(task.time)}
+    var timeInterval by rememberSaveable() { mutableStateOf(task.routine.frequency) }
+    var selectedSubjID by rememberSaveable() { mutableStateOf(subject.id) }
 
     val timePickerState = rememberTimePickerState()
 
-    var selectedDuration by rememberSaveable(stateSaver = durationSaver) {mutableStateOf<Duration?>(task.duration)}
-    var taskName by remember { mutableStateOf("") }
+    var selectedDuration by rememberSaveable(stateSaver = DurationSaver) {mutableStateOf<Duration?>(task.duration)}
 
-    var selectedRoutine by remember { mutableStateOf<Routine>(Routine())}
+    var selectedRoutine by rememberSaveable(stateSaver = RoutineSaver) { mutableStateOf(Routine())}
 
 
     val homeState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -1000,10 +970,14 @@ fun EditTask(subject: Subject,
         ?.subjects
         ?.filterNot { it.isArchived }
         ?: emptyList()
-    val routine by remember{ mutableStateOf(Routine())}
 
     var durationSelectedIndex by rememberSaveable { mutableStateOf(0)}
 
+    var selectedSubj: Subject = subjList.find { it.id == selectedSubjID } ?: subject
+
+    val selectedTime: LocalDateTime =
+        (task.time?.toLocalDate() ?: LocalDate.now())
+            .atTime(timePickerState.hour, timePickerState.minute)
     Row(modifier.fillMaxWidth()) {
         Column() {
 
@@ -1015,7 +989,9 @@ fun EditTask(subject: Subject,
         ) {
             for (i in 1..subjList.size) {
                 DropdownMenuItem(
-                    onClick = { selectedSubj = subjList[i - 1] },
+                    onClick = { selectedSubjID = subjList[i - 1].id
+                        showSubjDropDown = false
+                    },
                     text = {
                         Row() {
                             Box(
@@ -1028,7 +1004,7 @@ fun EditTask(subject: Subject,
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 subjList[i - 1].name,
-                                color = Color(selectedSubj.colorHex.toColorInt()),
+                                color = selectedSubj?.let{Color(selectedSubj.colorHex.toColorInt())}?:Color.Black,
                                 style = MaterialTheme.typography.headlineSmall,
 
                                 overflow = TextOverflow.Ellipsis,
@@ -1052,11 +1028,11 @@ fun EditTask(subject: Subject,
                         .clip(RoundedCornerShape(3.dp))
                         .width(10.dp)
                         .height(15.dp)
-                        .background(Color(subject.colorHex.toColorInt()))
+                        .background(Color(selectedSubj.colorHex.toColorInt()))
                 ) {}
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    subject.name,
+                    selectedSubj.name,
                     color = Color.Black,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -1071,7 +1047,6 @@ fun EditTask(subject: Subject,
                 onDismissRequest = { showTimeDropDown = false }) {
                 Column(){
                     Spacer(Modifier.height(30.dp))
-                    DatePickerDocked({selectedTime = it})
                     TimePicker(
                         state = timePickerState
                     )
@@ -1225,9 +1200,9 @@ fun EditTaskDialog(
                     .padding(16.dp)
             ) {
                 var name by remember { mutableStateOf( task.name) }
-                var routine by rememberSaveable { mutableStateOf(task.routine) }
+                var routine by rememberSaveable(stateSaver = RoutineSaver) { mutableStateOf(task.routine) }
                 var dateTime by rememberSaveable { mutableStateOf(task.time)}
-                var duration by rememberSaveable { mutableStateOf(task.duration) }
+                var duration by rememberSaveable(stateSaver = DurationSaver) { mutableStateOf(task.duration) }
                 var progress by rememberSaveable { mutableStateOf(task.completionProgress) }
 
 
@@ -1312,20 +1287,21 @@ fun GetNewTask() : Task{
 @Composable
 fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Unit) {
 
-
-
-    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
-
-    var addTaskScreen by remember { mutableStateOf<Subject?>(null) }
-    var editTaskScreen by remember { mutableStateOf<Task?>(null) }
-    var deleteTaskScreen by remember { mutableStateOf<Task?>(null) }
-
     val homeState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val state = (homeState as? HomeUIState.Success)
         ?.subjects
         ?.filterNot { it.isArchived }
         ?: emptyList()
+
+
+
+    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+
+    var addTaskSubjId by rememberSaveable { mutableStateOf<String?>(null) }
+    val addTaskScreen = state.find { it.id == addTaskSubjId }
+    var editTaskScreen by remember { mutableStateOf<Task?>(null) }
+    var deleteTaskScreen by remember { mutableStateOf<Task?>(null) }
 
 
 
@@ -1392,7 +1368,9 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Un
             dateTime = LocalDateTime.now()
             if (LocalDate.now() != currDay){
                 viewModel.SetTaskFinished(requirement = {task: Task ->
+                    currDay = LocalDate.now()
                     task.routine.OnDay(LocalDate.now())
+
                 },
                     finished = CompletionProgress.NOT_DONE)
 
@@ -1404,8 +1382,8 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Un
 
     BackHandler() {
         when{
-            (addTaskScreen != null)->{
-                addTaskScreen = null
+            (addTaskSubjId != null)->{
+                addTaskSubjId = null
             }
             (editTaskScreen != null)->{
                 editTaskScreen = null
@@ -1516,7 +1494,7 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Un
                     viewModel,
                     onEditTask = { task: Task -> editTaskScreen = task },
                     onAddTask = { subj: Subject ->
-                        addTaskScreen = subj
+                        addTaskSubjId = subj.id
                         newTask = GetNewTask()
                     },
                     onDeleteTask = { task: Task -> deleteTaskScreen = task },
@@ -1537,7 +1515,7 @@ fun ToDoPage(viewModel: SubjectViewModel,modifier: Modifier, onDismiss: () -> Un
                 EditTask(
                     onDismiss = { task: Task, subject: Subject ->
                         viewModel.AddTask(task = task, subject = subject)
-                        addTaskScreen = null
+                        addTaskSubjId = null
 
                         finishedEditTask = false
 
