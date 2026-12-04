@@ -1956,7 +1956,7 @@ private fun MemorisePage(
                         translationX = dragOffset
 
                         rotationZ = if (cardWidth > 0) {
-                            (dragOffset / cardWidth * 12f).coerceIn(-12f, 12f)
+                            (dragOffset / cardWidth * -12f).coerceIn(-12f, 12f)
                         } else {
                             0f
                         }

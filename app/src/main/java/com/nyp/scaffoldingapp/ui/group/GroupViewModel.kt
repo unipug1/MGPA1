@@ -598,7 +598,7 @@ class GroupViewModel : ViewModel() {
                     nudgingMemberID = null,
                     nudgeError = errorMessage,
                     nudgeFeedback = if (errorMessage == null) {
-                        "Nudge request submitted."
+                        "Nudge sent."
                     } else {
                         null
                     }
