@@ -139,7 +139,8 @@ class EventViewModel : ViewModel(){
 
     fun AddEvent(event: Event, onFail : ()->Unit){
         val state = _uiState.value as? CalendarUIState.Success ?: return
-        state.event.events += event
+
+        _uiState.value = state.copy(event = EventList((state.event.events + event).toMutableList()))
         viewModelScope.launch {
             try {
                 EventAPI.CreateEvent(event)

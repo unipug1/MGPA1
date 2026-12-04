@@ -1,6 +1,8 @@
 package com.nyp.scaffoldingapp.ui.calendar
 
 
+import android.util.Log
+import android.util.Log.e
 import com.nyp.scaffoldingapp.ui.todo.Routine
 import com.nyp.scaffoldingapp.ui.todo.RoutineType
 import kotlinx.coroutines.Dispatchers
@@ -30,28 +32,39 @@ object EventAPI {
     private const val TIMEOUT_MS = 10_000
 
     suspend fun GetEvents() : MutableList<Event>{
-        val eventStr = request("GET", "events/list/")
-        val eventJson = JSONObject(eventStr)
-        val events = eventJson.getJSONArray("events")
-        val eventList = mutableListOf<Event>()
-        for (i in 1..events.length()){
-            val jsonObj = events.getJSONObject(i - 1)
-            val newEvent = Event(
-                name = jsonObj.getString("name"),
-                wholeDay = jsonObj.getBoolean("wholeDay"),
-                startTime = jsonObj.getLong("startTime").toLocalTime(),
-                endTime = jsonObj.getLong("endTime").toLocalTime(),
-                routine = Routine(
-                    routineType = RoutineType.valueOf(jsonObj.getJSONObject("routine").getString("routineType")),
-                    startDate = jsonObj.getJSONObject("routine").getLong("startDate").toLocalDateTime().toLocalDate() ,
-                    endDate = jsonObj.getJSONObject("routine").getLong("endDate").toLocalDateTime().toLocalDate()
+        try {
+            val eventStr = request("GET", "events/list/")
+            val eventJson = JSONObject(eventStr)
+            val events = eventJson.getJSONArray("events")
+            val eventList = mutableListOf<Event>()
+            for (i in 1..events.length()) {
+                val jsonObj = events.getJSONObject(i - 1)
+                val newEvent = Event(
+                    name = jsonObj.getString("name"),
+                    wholeDay = jsonObj.getBoolean("wholeDay"),
+                    startTime = jsonObj.getLong("startTime").toLocalTime(),
+                    endTime = jsonObj.getLong("endTime").toLocalTime(),
+                    routine = Routine(
+                        routineType = RoutineType.valueOf(
+                            jsonObj.getJSONObject("routine").getString("routineType")
+                        ),
+                        startDate = jsonObj.getJSONObject("routine").getLong("startDate")
+                            .toLocalDateTime().toLocalDate(),
+                        endDate = jsonObj.getJSONObject("routine").getLong("endDate")
+                            .toLocalDateTime()
+                            .toLocalDate()
+                    )
                 )
-            )
 
-            eventList.add(newEvent)
+                eventList.add(newEvent)
+                return eventList
+            }
+        }
+        catch(e : Exception){
+            Log.e("Event", e.message!!)
         }
 
-        return eventList
+        return mutableListOf()
     }
 
     suspend fun CreateEvent(event: Event){
@@ -77,7 +90,7 @@ object EventAPI {
                 .toEpochMilli())
             put("routine", routineJson)
         }
-        request("POST", "events", eventJson)
+        request("POST", "events/create/", eventJson)
     }
 
     suspend fun request(method: String, path : String, body: JSONObject? = null) : String
