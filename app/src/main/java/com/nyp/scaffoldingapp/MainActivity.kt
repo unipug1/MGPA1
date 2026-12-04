@@ -132,7 +132,6 @@ fun AppScaffold(
     val subjViewModel: SubjectViewModel = viewModel()
     val eventViewModel: EventViewModel = viewModel()
     val musicViewModel : MusicViewModel = viewModel()
-    // val userViewModel : UserViewModel = viewModel()
     // sze yee:
     val homeViewModel : HomeViewModel = viewModel()
     val groupViewModel : GroupViewModel = viewModel()
