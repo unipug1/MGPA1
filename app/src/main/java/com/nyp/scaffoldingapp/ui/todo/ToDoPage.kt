@@ -1006,7 +1006,7 @@ fun EditTask(subject: Subject,
         DropdownMenu(
             expanded = showSubjDropDown,
             onDismissRequest = { showSubjDropDown = false },
-            Modifier.background(color = Color.Gray)
+            Modifier.background(color = Color.White).shadow(5.dp, RoundedCornerShape(5.dp))
         ) {
             for (i in 1..subjList.size) {
                 DropdownMenuItem(
@@ -1018,13 +1018,14 @@ fun EditTask(subject: Subject,
                                     .clip(RoundedCornerShape(3.dp))
                                     .width(10.dp)
                                     .height(15.dp)
-                                    .background(Color(subject.colorHex.toColorInt()))
+                                    .background(Color(subjList[i - 1].colorHex.toColorInt()))
                             ) {}
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                subject.name,
-                                color = Color(subject.colorHex.toColorInt()),
+                                subjList[i - 1].name,
+                                color = Color(selectedSubj.colorHex.toColorInt()),
                                 style = MaterialTheme.typography.headlineSmall,
+
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
