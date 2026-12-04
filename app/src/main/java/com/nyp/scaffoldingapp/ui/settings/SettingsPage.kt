@@ -365,7 +365,7 @@ fun SettingsPage(viewModel: UserViewModel, onDismiss: () -> Unit, onLogOut: ()->
                 CategoryPage(viewModel, {
                     page.value = SettingOpen.DEFAULT
                 }) {
-                    user.userCategory = it
+                    viewModel.UpdateUserCategory(it)
                 }
             }
 
@@ -373,8 +373,7 @@ fun SettingsPage(viewModel: UserViewModel, onDismiss: () -> Unit, onLogOut: ()->
                 NamePage(user, {
                     page.value = SettingOpen.DEFAULT
                 }) { name, description ->
-                    user.name = name
-                    user.description = description
+                    viewModel.UpdateUserProfile(name, description)
                 }
             }
 

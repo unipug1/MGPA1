@@ -1,6 +1,7 @@
 package com.nyp.scaffoldingapp.ui.login
 
 import android.app.Activity
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,10 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
 
     var emailEdited by rememberSaveable { mutableStateOf(false) }
 
+    var passwordEdited by rememberSaveable { mutableStateOf(false) }
+
+
+
     val emailError = when {
         email.value.isBlank() ->
             "Email is required"
@@ -79,7 +84,7 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
 
         else -> null
     }
-    val canSubmit = emailError == null && passwordError == null && uiState !is LoginUIState.Loading
+    val canSubmit = emailError == null && passwordError == null
     Scaffold(
         topBar = {
             Box(Modifier.fillMaxWidth()) {
@@ -110,7 +115,9 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
 
             OutlinedTextField(
                 value = email.value,
-                onValueChange = { email.value = it },
+                onValueChange = { email.value = it
+                emailEdited = true},
+                label = {Text("Email")},
                 isError = emailEdited && emailError != null,
                 supportingText = { if (emailEdited) emailError?.let { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -119,15 +126,21 @@ fun SignInPage(viewModel: UserViewModel, onDismiss : () ->Unit, onSignIn : ()->U
 
             OutlinedTextField(
                 value = password.value,
-                onValueChange = { password.value = it },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                onValueChange = { password.value = it
+                passwordEdited = false
+                },
+                label = {Text("Password")},
+                isError = passwordEdited && passwordError != null,
+                supportingText = { if (passwordEdited) emailError?.let { Text(it) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 singleLine = true
             )
             Button(onClick = {
                 scope.launch {
-                    if (canSubmit)
-                    viewModel.signIn(email.value, password.value)
+
+                    if (canSubmit) {
+                        viewModel.signIn(email.value, password.value)
+                    }
                 }
 
             }){
@@ -151,6 +164,9 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
     var email = rememberSaveable() { mutableStateOf("") }
     var password = rememberSaveable() { mutableStateOf("") }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    var passwordEdited by rememberSaveable { mutableStateOf(false) }
+
 
     val emailError = when {
         email.value.isBlank() ->
@@ -197,23 +213,28 @@ fun SignUpPage(viewModel: UserViewModel, onDismiss : () ->Unit){
         modifier = Modifier.padding(top = 30.dp, start =20.dp)
     ) { paddingValues ->
         Column(Modifier.padding(paddingValues)) {
+
             OutlinedTextField(
                 value = email.value,
-                label = {
-                    Text("Email")
-                },
-                onValueChange = { email.value = it },
+                onValueChange = { email.value = it
+                    emailEdited = true},
+                isError = emailEdited && emailError != null,
                 supportingText = { if (emailEdited) emailError?.let { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                singleLine = true
+                singleLine = true,
+                label = {Text("Email")}
             )
 
             OutlinedTextField(
                 value = password.value,
-                onValueChange = { password.value = it },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true
+                onValueChange = { password.value = it
+                    passwordEdited = false
+                },
+                isError = passwordEdited && passwordError != null,
+                supportingText = { if (passwordEdited) emailError?.let { Text(it) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                singleLine = true,
+                label = {Text("Password")}
             )
             Button(onClick = {
                 scope.launch {

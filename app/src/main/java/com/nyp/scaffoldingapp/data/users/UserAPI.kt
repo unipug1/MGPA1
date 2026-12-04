@@ -70,13 +70,16 @@ object UserApi {
 
     private fun parseUser(body : String, email: String, password : String) : User {
         val json = JSONObject(body)
-        //val user = json.getJSONObject(email)
+        val category = UserCategory.entries.firstOrNull {
+            it.name == json.optString("userCategory")
+        } ?: UserCategory.OTHERS
         return User(
             json.getString("name"),
             email,
             password,
             "",
             json.getString("icon"),
+            userCategory = category,
             id = json.getString("id")
         )
     }

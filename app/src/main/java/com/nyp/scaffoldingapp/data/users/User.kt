@@ -46,7 +46,7 @@ data class User(
 class UserViewModel : ViewModel() {
 
 
-    private val _uiState = MutableStateFlow<LoginUIState>(LoginUIState.Loading)
+    private val _uiState = MutableStateFlow<LoginUIState>(LoginUIState.Idle)
     val uiState = _uiState.asStateFlow()
 
     fun signIn(email: String, password: String) {
@@ -96,6 +96,34 @@ class UserViewModel : ViewModel() {
     fun GetUser() : User?{
         val state = _uiState.value as? LoginUIState.Success ?: return null
         return state.user
+    }
+
+    fun UpdateUserCategory(category: UserCategory) {
+        val state = _uiState.value as? LoginUIState.Success ?: return
+
+        val user = state.user ?: return
+
+        _uiState.value = state.copy(
+            user = user.copy(
+                userCategory = category
+            )
+        )
+    }
+    fun UpdateUserProfile(
+        name: String,
+        description: String
+    ) {
+        val state = _uiState.value as? LoginUIState.Success
+            ?: return
+
+        val user = state.user ?: return
+
+        _uiState.value = state.copy(
+            user = user.copy(
+                name = name,
+                description = description
+            )
+        )
     }
 
     fun GetError() : String?{
