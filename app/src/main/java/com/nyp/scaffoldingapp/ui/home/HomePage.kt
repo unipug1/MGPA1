@@ -66,7 +66,11 @@ fun HomePage(
     onOpenStatistics: (() -> Unit)? = null,
     onOpenRankings: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
-    onOpenMusic: (() -> Unit)? = null
+    onOpenMusic: (() -> Unit)? = null,
+    currentUserID: String,
+    currentUserName: String,
+    userYearOfStudy: String,
+    localStudyTimeByDate: Map<String, Long>
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -131,7 +135,11 @@ fun HomePage(
                             onOpenFlashcards = onOpenFlashcards,
                             onOpenSettings = onOpenSettings,
                             onOpenMusic = onOpenMusic,
-                            groupViewModel = groupViewModel
+                            groupViewModel = groupViewModel,
+                            currentUserID = currentUserID,
+                            currentUserName = currentUserName,
+                            userYearOfStudy = userYearOfStudy,
+                            localStudyTimeByDate = localStudyTimeByDate
                         )
                     }
 
@@ -804,7 +812,11 @@ private fun StudyScreen(
     onOpenFlashcards: (() -> Unit)?,
     onOpenMusic: (() -> Unit)?,
     onOpenSettings: (() -> Unit)?,
-    groupViewModel: GroupViewModel
+    groupViewModel: GroupViewModel,
+    currentUserID: String,
+    currentUserName: String,
+    userYearOfStudy: String,
+    localStudyTimeByDate: Map<String, Long>
 ) {
     var showGroupView by rememberSaveable(subject.id) {
         mutableStateOf(true)
@@ -871,7 +883,11 @@ private fun StudyScreen(
                 sessionTime = sessionTime,
                 running = state.isTimerRunning,
                 onToggleTimer = onPause,
-                groupViewModel = groupViewModel
+                groupViewModel = groupViewModel,
+                currentUserID = currentUserID,
+                currentUserName = currentUserName,
+                userYearOfStudy = userYearOfStudy,
+                localStudyTimeByDate = localStudyTimeByDate
             )
         } else {
             SoloStudyContent(
@@ -891,13 +907,36 @@ private fun GroupStudyContent(
     sessionTime: String,
     running: Boolean,
     onToggleTimer: () -> Unit,
-    groupViewModel: GroupViewModel
+    groupViewModel: GroupViewModel,
+    currentUserID: String,
+    currentUserName: String,
+    userYearOfStudy: String,
+    localStudyTimeByDate: Map<String, Long>
 ) {
     val groupState by groupViewModel.uiState.collectAsState()
-    val studyRecords by groupViewModel.studyRecords.collectAsState()
+    val apiStudyRecords by groupViewModel.studyRecords.collectAsState()
     val memberStatuses by groupViewModel.memberStatuses.collectAsState()
-
+    val groupNicknames by groupViewModel.groupNicknames.collectAsState()
     val groups = (groupState as? GroupUIState.Success)?.groups.orEmpty()
+    val studyRecords = remember(
+        groups,
+        apiStudyRecords,
+        groupNicknames,
+        localStudyTimeByDate,
+        currentUserID,
+        currentUserName,
+        userYearOfStudy
+    ) {
+        groupViewModel.combineStudyRecords(
+            groups = groups,
+            apiStudyRecords = apiStudyRecords,
+            groupNicknames = groupNicknames,
+            localStudyTimeByDate = localStudyTimeByDate,
+            currentUserID = currentUserID,
+            currentUserName = currentUserName,
+            userYearOfStudy = userYearOfStudy
+        )
+    }
 
     val pagerState = rememberPagerState(
         pageCount = { groups.size }
@@ -996,12 +1035,16 @@ private fun GroupStudyContent(
                             verticalAlignment = Alignment.Top
                         ) { page ->
                             val selectedGroup = groups[page]
-                            val studyingCount = memberStatuses
+                            val otherStudyingCount = memberStatuses
                                 .filter {
-                                    it.groupID == selectedGroup.groupID
+                                    it.groupID == selectedGroup.groupID &&
+                                            it.memberID != currentUserID
                                 }
                                 .distinctBy { it.memberID }
                                 .count { it.isStudying }
+
+                            val studyingCount = otherStudyingCount +
+                                    if (running) 1 else 0
 
                             val groupRecords = studyRecords.filter {
                                 it.groupID == selectedGroup.groupID
@@ -1542,9 +1585,15 @@ private fun contrastingColor(color: Color): Color {
 }
 
 // Preview
-@Preview(showBackground = true)
-@Composable
-private fun MockPage1Preview() {
-    val viewModel = HomeViewModel()
-    MaterialTheme { HomePage(Modifier, viewModel, GroupViewModel()) }
-}
+//@Preview(showBackground = true)
+//@Composable
+//private fun MockPage1Preview() {
+//    val viewModel = HomeViewModel()
+//    MaterialTheme {
+//        HomePage(
+//            Modifier,
+//            viewModel,
+//            GroupViewModel(),
+//        )
+//    }
+//}

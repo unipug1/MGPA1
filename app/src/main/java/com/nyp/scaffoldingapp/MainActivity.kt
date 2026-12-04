@@ -282,7 +282,11 @@ fun AppScaffold(
                                     onOpenStatistics = { showHomeStatistics = true },
                                     onOpenRankings = { showHomeRankings = true },
                                     onOpenMusic = { showMusic = true },
-                                    onOpenSettings = { showSettings = true }
+                                    onOpenSettings = { showSettings = true },
+                                    currentUserID = currentUserID,
+                                    currentUserName = currentUserName,
+                                    userYearOfStudy = currentUserYearOfStudy,
+                                    localStudyTimeByDate = localStudyTimeByDate
                                 )
                             }
                         }
