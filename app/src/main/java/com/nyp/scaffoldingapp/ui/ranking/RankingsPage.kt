@@ -27,6 +27,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.runtime.remember
 import com.nyp.scaffoldingapp.ui.components.RankingRow
 
 @Composable
@@ -36,6 +37,7 @@ fun RankingsPage(
     userYearOfStudy: String,
     currentUserID: String,
     currentUserName: String,
+    localStudyTimeByDate: Map<String, Long>,
     viewModel: RankingsViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -106,8 +108,23 @@ fun RankingsPage(
         is RankingsUIState.Success -> state.studyRecords
     }
 
+    val combinedRecords = remember(
+        studyRecords,
+        localStudyTimeByDate,
+        currentUserID,
+        currentUserName,
+        userYearOfStudy
+    ) {
+        viewModel.combineStudyRecords(
+            apiRecords = studyRecords,
+            localStudyTimeByDate = localStudyTimeByDate,
+            currentUserID = currentUserID,
+            currentUserName = currentUserName,
+            userYearOfStudy = userYearOfStudy
+        )
+    }
     val rankings = viewModel.calculateRankings(
-        records = studyRecords,
+        records = combinedRecords,
         selectedDate = selectedDate,
         selectedPeriod = selectedPeriod,
         selectedCategory = selectedCategory
@@ -363,7 +380,8 @@ private fun MockRankingsPagePreview() {
             userYearOfStudy = "Poly & ITE",
             currentUserID = "1234",
             currentUserName = "Preview User",
-            viewModel = RankingsViewModel()
+            viewModel = RankingsViewModel(),
+            localStudyTimeByDate = emptyMap()
         )
     }
 }

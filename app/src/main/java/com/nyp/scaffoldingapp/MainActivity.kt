@@ -248,6 +248,7 @@ fun AppScaffold(
                                     currentUserID = currentUserID,
                                     currentUserName = currentUserName,
                                     userYearOfStudy = currentUserYearOfStudy,
+                                    localStudyTimeByDate = localStudyTimeByDate,
                                     onBack = {
                                         showHomeRankings = false
                                     }
