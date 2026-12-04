@@ -1172,19 +1172,7 @@ fun EditTask(subject: Subject,
         }
         Box(
             Modifier.weight(1f)) {
-//            DropdownMenu(
-//                expanded = showRoutineDropDown,
-//                onDismissRequest = { showRoutineDropDown = false }) {
-//                Column(){
-//                    Spacer(Modifier.height(30.dp))
-//                    DatePickerDocked({selectedTime = it})
-//                    TimePicker(
-//                        state = timePickerState
-//                    )
-//
 
-
-  //      }
             if (showRoutineDropDown){
                 RoutineDialog(onClick = {selectedRoutine = it},
                     onDismiss = {showRoutineDropDown = false},
@@ -1363,12 +1351,15 @@ fun AddTaskRow(onFinished: (Task)->Unit, task : Task?){
             }
         )
 
-        IconButton(onClick = { onFinished(newTask)
-            onFinished(
-                newTask.Edit(
-                    name = Edit.Change(newName.trim())
+        IconButton(onClick = {
+            if (nameError == null) {
+                onFinished(newTask)
+                onFinished(
+                    newTask.Edit(
+                        name = Edit.Change(newName.trim())
+                    )
                 )
-            )
+            }
         },
                 enabled = nameError == null){
             Icon(

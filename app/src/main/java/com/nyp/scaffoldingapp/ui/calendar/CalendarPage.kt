@@ -327,7 +327,7 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
             }
             Scaffold(
                 topBar = {
-                    val confirmColor = if (name != "") Color.Unspecified else Color.Gray
+                    val confirmColor = Color.Gray
 
                     Row(verticalAlignment = Alignment.CenterVertically){
                         IconButton(
@@ -347,7 +347,7 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
                         Spacer(Modifier.weight(1f))
                         IconButton(
                             onClick = {
-                                if (name != "") {
+
                                     onDismiss()
                                     onConfirm(
                                         Event(
@@ -360,7 +360,7 @@ fun EditEventDialog(event : Event? = null, date: LocalDate, onDismiss: ()->Unit,
                                             )
                                         )
                                     )
-                                }
+
                             },
                             enabled = nameError == null) {
                             Icon(
