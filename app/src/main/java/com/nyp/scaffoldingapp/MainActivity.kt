@@ -92,6 +92,30 @@ fun AppScaffold(
 ) {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
+    // preserve previously visited tabs across device rotation
+    var tabHistory by rememberSaveable {
+        mutableStateOf(arrayListOf<String>())
+    }
+
+    fun navigateToTab(tab: Tab) {
+        if (selectedTab == tab) return
+
+        tabHistory = ArrayList(
+            tabHistory + selectedTab.name
+        )
+
+        selectedTab = tab
+    }
+
+    fun navigateBack() {
+        if (tabHistory.isEmpty()) return
+
+        selectedTab = Tab.valueOf(tabHistory.last())
+
+        tabHistory = ArrayList(
+            tabHistory.dropLast(1)
+        )
+    }
 
     var showFlashcards by rememberSaveable { mutableStateOf(false) }
     var showHomeStatistics by rememberSaveable { mutableStateOf(false) }
@@ -145,12 +169,14 @@ fun AppScaffold(
     subjViewModel.connectHomeViewModel(homeViewModel)
 
     BackHandler(
-        enabled = selectedTab != Tab.PAGE1 ||
+        enabled = tabHistory.isNotEmpty() ||
+                selectedTab != Tab.PAGE1 ||
                 showFlashcards ||
                 showHomeStatistics ||
                 showHomeRankings ||
                 showSettings ||
-                showMusic
+                showMusic ||
+                groupStatisticUserID != null
     ) {
         when {
             selectedTab == Tab.PAGE4 &&
@@ -158,28 +184,28 @@ fun AppScaffold(
                 groupStatisticUserID = null
             }
 
-            selectedTab != Tab.PAGE1 -> {
-                selectedTab = Tab.PAGE1
-            }
-
-            showFlashcards -> {
+            selectedTab == Tab.PAGE1 && showFlashcards -> {
                 showFlashcards = false
             }
 
-            showHomeStatistics -> {
+            selectedTab == Tab.PAGE1 && showHomeStatistics -> {
                 showHomeStatistics = false
             }
 
-            showHomeRankings -> {
+            selectedTab == Tab.PAGE1 && showHomeRankings -> {
                 showHomeRankings = false
             }
 
-            showSettings -> {
+            selectedTab == Tab.PAGE1 && showSettings -> {
                 showSettings = false
             }
 
-            showMusic -> {
+            selectedTab == Tab.PAGE1 && showMusic -> {
                 showMusic = false
+            }
+
+            else -> {
+                navigateBack()
             }
         }
     }
@@ -190,12 +216,8 @@ fun AppScaffold(
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
+                        onClick = { navigateToTab(tab) },
                         icon = {
-                            // Icon() tints the image with the theme colour,
-                            // which is what gives you selected / unselected
-                            // states for free. Use Image() instead if you
-                            // want the picture's own colours.
                             Icon(
                                 painter = painterResource(tab.icon),
                                 contentDescription = tab.label
@@ -207,8 +229,6 @@ fun AppScaffold(
             }
         }
     ) { padding ->
-        // Use the padding Scaffold gives you, or your content hides behind
-        // the navigation bar.
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
                 Tab.PAGE1 -> {
@@ -266,7 +286,6 @@ fun AppScaffold(
                                     onDismiss = {
                                         showSettings = false
                                         //init viewmodel api data
-
                                     },
                                     onLogOut = {
                                         userViewModel.signOut()
@@ -293,8 +312,17 @@ fun AppScaffold(
                     }
                 }
 
-                Tab.PAGE2 -> ToDoPage(subjViewModel, Modifier, {selectedTab = Tab.PAGE1})
-                Tab.PAGE3 -> CalendarPage(eventViewModel, Modifier, {selectedTab = Tab.PAGE1})
+                Tab.PAGE2 -> ToDoPage(
+                    subjViewModel,
+                    Modifier,
+                    { navigateBack() }
+                )
+
+                Tab.PAGE3 -> CalendarPage(
+                    eventViewModel,
+                    Modifier,
+                    { navigateBack() }
+                )
 
                 Tab.PAGE4 -> {
                     val selectedUserID = groupStatisticUserID
