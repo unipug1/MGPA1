@@ -36,3 +36,16 @@ fun getPeriodEnd(
         else -> date
     }
 }
+
+fun moveStudyPeriod(
+    date: LocalDate,
+    period: String,
+    direction: Long
+): LocalDate {
+    return when (period) {
+        "Day", "Daily" -> date.plusDays(direction)
+        "Week", "Weekly" -> date.plusWeeks(direction)
+        "Month", "Monthly" -> date.plusMonths(direction)
+        else -> date
+    }
+}

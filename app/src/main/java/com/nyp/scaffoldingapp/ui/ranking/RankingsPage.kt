@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.remember
 import com.nyp.scaffoldingapp.ui.components.RankingRow
+import com.nyp.scaffoldingapp.utils.moveStudyPeriod
 
 @Composable
 fun RankingsPage(
@@ -259,13 +260,11 @@ fun RankingsPage(
         ) {
             IconButton(
                 onClick = {
-                    val previousDate = when (selectedPeriod) {
-                        "Day" -> currentDate.minusDays(1)
-                        "Week" -> currentDate.minusWeeks(1)
-                        "Month" -> currentDate.minusMonths(1)
-                        else -> currentDate
-                    }
-                    selectedDate = previousDate.toString()
+                    selectedDate = moveStudyPeriod(
+                        currentDate,
+                        selectedPeriod,
+                        -1L
+                    ).toString()
                 }
             ) {
                 Icon(
@@ -280,13 +279,11 @@ fun RankingsPage(
             )
             IconButton(
                 onClick = {
-                    val nextDate = when (selectedPeriod) {
-                        "Day" -> currentDate.plusDays(1)
-                        "Week" -> currentDate.plusWeeks(1)
-                        "Month" -> currentDate.plusMonths(1)
-                        else -> currentDate
-                    }
-                    selectedDate = nextDate.toString()
+                    selectedDate = moveStudyPeriod(
+                        currentDate,
+                        selectedPeriod,
+                        1L
+                    ).toString()
                 }
             ) {
                 Icon(

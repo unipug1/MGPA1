@@ -65,6 +65,7 @@ import com.nyp.scaffoldingapp.utils.formatStudyTime
 import com.nyp.scaffoldingapp.utils.formatStudyDuration
 import com.nyp.scaffoldingapp.ui.components.RankingRow
 import com.nyp.scaffoldingapp.utils.getStudyCategories
+import com.nyp.scaffoldingapp.utils.moveStudyPeriod
 
 @Composable
 fun GroupPage(
@@ -1918,15 +1919,15 @@ private fun GroupRankingsPage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = {
-                    selectedDate = when (selectedPeriod) {
-                        "Weekly" -> date.minusWeeks(1)
-                        "Monthly" -> date.minusMonths(1)
-                        else -> date.minusDays(1)
-                    }.toString() }
-                ) {
+                    selectedDate = moveStudyPeriod(
+                        date,
+                        selectedPeriod,
+                        -1L
+                    ).toString()
+                }) {
                     Icon(
                         imageVector = Icons.Default.ChevronLeft,
-                        contentDescription = "Back"
+                        contentDescription = "Previous"
                     )
                 }
                 Text(
@@ -1953,15 +1954,15 @@ private fun GroupRankingsPage(
                 )
 
                 IconButton(onClick = {
-                    selectedDate = when (selectedPeriod) {
-                        "Weekly" -> date.plusWeeks(1)
-                        "Monthly" -> date.plusMonths(1)
-                        else -> date.plusDays(1)
-                    }.toString()
+                    selectedDate = moveStudyPeriod(
+                        date,
+                        selectedPeriod,
+                        1L
+                    ).toString()
                 }) {
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
-                        contentDescription = "Next period"
+                        contentDescription = "Next"
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
