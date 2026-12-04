@@ -407,6 +407,17 @@ fun StatisticsPage(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
+        if (studySummary.totalStudySeconds == 0L) {
+            Text(
+                text = "No study time recorded for this period.",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         if (selectedPeriod in listOf("Day", "Week", "Month")) {
             Card(
                 modifier = Modifier

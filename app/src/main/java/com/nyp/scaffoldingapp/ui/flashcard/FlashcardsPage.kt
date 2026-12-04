@@ -330,6 +330,18 @@ fun FlashcardsPage(
                         )
                     )
                 }
+                if (folders.isEmpty()) {
+                    item(key = "empty_folders") {
+                        Text(
+                            text = "No folders yet. Tap New to create a folder.",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 items(items = folders, key = {it.id}) { folder ->
                     var folderOptionsExpanded by rememberSaveable { mutableStateOf(false) }
                     Card(modifier = Modifier.fillMaxWidth()
@@ -391,6 +403,22 @@ fun FlashcardsPage(
                             vertical = 8.dp
                         )
                     )
+                }
+                if (decks.none { it.folderId == null }) {
+                    item(key = "empty_decks") {
+                        Text(
+                            text = if (decks.isEmpty()) {
+                                "No decks yet. Tap New to create a deck."
+                            } else {
+                                "All your decks are organised into folders."
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 items(items = decks.filter { it.folderId == null }, key = { it.id }) { deck ->
                     DeckRow(deck = deck,

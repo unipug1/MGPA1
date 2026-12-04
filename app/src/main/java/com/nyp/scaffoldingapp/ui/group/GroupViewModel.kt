@@ -38,6 +38,7 @@ class GroupViewModel : ViewModel() {
     private var nudgeMemberJob: Job? = null
 
     fun fetchGroups() {
+        if (_uiState.value is GroupUIState.Success) return
         fetchGroupsJob?.cancel()
 
         fetchGroupsJob = viewModelScope.launch {
