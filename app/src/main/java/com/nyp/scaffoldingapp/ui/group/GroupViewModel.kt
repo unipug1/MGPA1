@@ -23,6 +23,7 @@ import java.net.SocketTimeoutException
 import java.time.LocalDate
 import com.nyp.scaffoldingapp.utils.getPeriodStart
 import com.nyp.scaffoldingapp.utils.getPeriodEnd
+import com.nyp.scaffoldingapp.data.groups.GroupNotificationPreferences
 
 class GroupViewModel : ViewModel() {
 
@@ -37,6 +38,7 @@ class GroupViewModel : ViewModel() {
     private var nudgeMemberJob: Job? = null
 
     fun fetchGroups() {
+        if (_uiState.value is GroupUIState.Success) return
         fetchGroupsJob?.cancel()
 
         fetchGroupsJob = viewModelScope.launch {
@@ -104,7 +106,7 @@ class GroupViewModel : ViewModel() {
                 )
                 return
             }
-            if (password.trim() != discoverGroup.password) {
+            if (password != discoverGroup.password) {
                 _uiState.value = currentState.copy(
                     joinGroupError = "Incorrect password, please try again."
                 )
@@ -287,6 +289,7 @@ class GroupViewModel : ViewModel() {
     private val _memberStatuses = MutableStateFlow<List<GroupMemberStatus>>(emptyList())
 
     private val _groupNicknames = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val _notificationPreferencesByGroup = MutableStateFlow<Map<String, GroupNotificationPreferences>>(emptyMap())
 
     val notifications = _notifications.asStateFlow() // read only
     val messages = _messages.asStateFlow() // read only
@@ -294,6 +297,7 @@ class GroupViewModel : ViewModel() {
     val groupChatEnabled = _groupChatEnabled.asStateFlow() // read only
     val memberStatuses = _memberStatuses.asStateFlow() // read only
     val groupNicknames = _groupNicknames.asStateFlow() // read only
+    val notificationPreferencesByGroup = _notificationPreferencesByGroup.asStateFlow() // read only
 
     fun clearNotifications() {
         _notifications.value = emptyList()
@@ -737,5 +741,9 @@ class GroupViewModel : ViewModel() {
             .mapValues { (_, records) ->
                 records.sumOf { it.studyTimeSeconds }
             }
+    }
+
+    fun updateNotificationPreferences(groupID: String, preferences: GroupNotificationPreferences) {
+        _notificationPreferencesByGroup.value += (groupID to preferences)
     }
 }

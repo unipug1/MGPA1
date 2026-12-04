@@ -88,7 +88,13 @@ object SubjectApi {
             val colorHex = if (json.isNull("colorHex")) {
                 "#9E9E9E"
             } else {
-                json.getString("colorHex")
+                val color = json.getString("colorHex")
+
+                if (color.matches(Regex("#[0-9a-fA-F]{6}"))) {
+                    color
+                } else {
+                    "#9E9E9E"
+                }
             }
 
             subjects.add(

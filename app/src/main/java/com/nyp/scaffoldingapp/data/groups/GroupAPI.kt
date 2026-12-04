@@ -11,6 +11,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import org.json.JSONArray
 
 class IncorrectGroupPasswordException : IOException()
 
@@ -147,7 +148,11 @@ object GroupAPI {
                 privacyStatus = json.getString("privacyStatus"),
                 dailyGoalTime = json.getLong("dailyGoalTime"),
                 totalStudyTime = json.getLong("totalStudyTime"),
-                description = json.getString("description"),
+                description = if (json.isNull("description")) {
+                    ""
+                } else {
+                    json.getString("description")
+                },
                 creationDate = json.getLong("creationDate"),
                 joinMethod = json.getString("joinMethod"),
                 // allow public groups to have no passwords - optString
@@ -184,7 +189,11 @@ object GroupAPI {
         }
 
         val messages = mutableListOf<ChatMessage>()
-        val messagesArray = response.getJSONArray("messages")
+        val messagesArray = if (response.isNull("messages")) {
+            JSONArray()
+        } else {
+            response.getJSONArray("messages")
+        }
 
         for (i in 0 until messagesArray.length()) {
             val json = messagesArray.getJSONObject(i)
@@ -202,7 +211,11 @@ object GroupAPI {
         }
 
         val notifications = mutableListOf<GroupNotification>()
-        val notificationsArray = response.getJSONArray("notifications")
+        val notificationsArray = if (response.isNull("notifications")) {
+            JSONArray()
+        } else {
+            response.getJSONArray("notifications")
+        }
 
         for (i in 0 until notificationsArray.length()) {
             val json = notificationsArray.getJSONObject(i)

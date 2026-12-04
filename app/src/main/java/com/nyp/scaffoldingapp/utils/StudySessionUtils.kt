@@ -18,16 +18,25 @@ fun calculateStudyTimeByDate(sessions: List<StudySession>): Map<String, Long> {
         ) {
             val date = LocalDate.parse(studyDayAt(startMillis))
 
-            val nextDayMillis = date.plusDays(1).atStartOfDay(zone).toInstant()
+            val nextDayMillis = date.plusDays(1)
+                .atStartOfDay(zone)
+                .toInstant()
                 .toEpochMilli()
 
             val endMillis = minOf(nextDayMillis, session.endedAtMillis)
-            val durationSeconds = minOf((endMillis - startMillis) / 1000L,
-                remainingSeconds)
+
+            val durationSeconds =
+                if (endMillis == session.endedAtMillis) {
+                    remainingSeconds
+                } else {
+                    minOf(
+                        (endMillis - startMillis) / 1000L,
+                        remainingSeconds
+                    )
+                }
             val dateText = date.toString()
 
             studyTimeByDate[dateText] = (studyTimeByDate[dateText] ?: 0L) + durationSeconds
-
             remainingSeconds -= durationSeconds
             startMillis = endMillis
         }

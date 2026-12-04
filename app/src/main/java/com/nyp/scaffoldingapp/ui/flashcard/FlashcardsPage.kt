@@ -330,6 +330,18 @@ fun FlashcardsPage(
                         )
                     )
                 }
+                if (folders.isEmpty()) {
+                    item(key = "empty_folders") {
+                        Text(
+                            text = "No folders yet. Tap New to create a folder.",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 items(items = folders, key = {it.id}) { folder ->
                     var folderOptionsExpanded by rememberSaveable { mutableStateOf(false) }
                     Card(modifier = Modifier.fillMaxWidth()
@@ -392,6 +404,22 @@ fun FlashcardsPage(
                         )
                     )
                 }
+                if (decks.none { it.folderId == null }) {
+                    item(key = "empty_decks") {
+                        Text(
+                            text = if (decks.isEmpty()) {
+                                "No decks yet. Tap New to create a deck."
+                            } else {
+                                "All your decks are organised into folders."
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 items(items = decks.filter { it.folderId == null }, key = { it.id }) { deck ->
                     DeckRow(deck = deck,
                         onOpen = {
@@ -432,11 +460,12 @@ fun FlashcardsPage(
                         name = name,
                         author = author
                     )
-
-                    viewModel.moveDecksToFolder(
-                        deckIds = selectedDeckIds,
-                        folderId = newFolderId
-                    )
+                    if (newFolderId != null) {
+                        viewModel.moveDecksToFolder(
+                            deckIds = selectedDeckIds,
+                            folderId = newFolderId
+                        )
+                    }
                 } else {
                     // Edit the existing folder
                     viewModel.updateFolder(
@@ -474,8 +503,9 @@ fun FlashcardsPage(
                         title = title,
                         author = author
                     )
-
-                    selectedDeckId = newDeckId
+                    if (newDeckId != null) {
+                        selectedDeckId = newDeckId
+                    }
                 } else {
                     // Edit an existing deck
                     viewModel.updateDeck(
@@ -1241,27 +1271,19 @@ private fun CardEditorPage(
         mutableStateOf(false)
     }
 
-    val questionError = if (questionEdited && question.isBlank()) {
-        when (selectedCardType) {
-            CardType.WORD -> "Enter a word."
-            CardType.QUESTION_ANSWER -> "Enter a question."
-            CardType.TRUE_FALSE -> "Enter a statement."
-            CardType.FILL_IN_BLANK -> "Enter a sentence."
-        }
+    val questionValidation = viewModel.validateQuestion(selectedCardType, question)
+    val answerValidation = viewModel.validateAnswer(selectedCardType, answer)
+    val questionError = if (questionEdited) {
+        questionValidation
     } else {
         null
     }
-    val answerError = if (answerEdited && answer.isBlank()) {
-        when (selectedCardType) {
-            CardType.WORD -> "Enter the meaning."
-            CardType.QUESTION_ANSWER -> "Enter an answer."
-            CardType.TRUE_FALSE -> "Select True or False."
-            CardType.FILL_IN_BLANK -> "Enter the missing word or phrase."
-        }
+    val answerError = if (answerEdited) {
+        answerValidation
     } else {
         null
     }
-    val canSave = question.isNotBlank() && answer.isNotBlank()
+    val canSave = questionValidation == null && answerValidation == null
 
     Column(modifier = Modifier.fillMaxSize()
     ) {
@@ -1443,22 +1465,29 @@ private fun CardEditorPage(
                         ) {
                             FilterChip(
                                 selected = answer == "true",
-                                onClick = { answer = "true" },
+                                onClick = {
+                                    answer = "true"
+                                    answerEdited = true
+                                },
                                 label = { Text("True") },
                                 modifier = Modifier.weight(1f)
                             )
+
                             FilterChip(
                                 selected = answer == "false",
-                                onClick = { answer = "false" },
+                                onClick = {
+                                    answer = "false"
+                                    answerEdited = true
+                                },
                                 label = { Text("False") },
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        if (answer.isBlank()) {
+                        if (answerValidation != null) {
                             Text(
-                                text = "Select True or False.",
+                                text = answerValidation,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.error
                             )
                         }
                     }
@@ -1508,24 +1537,30 @@ private fun CardEditorPage(
         Button(
             onClick = {
                 if (editingFlashcard == null) {
-                    viewModel.addFlashcard(
+                    val saved = viewModel.addFlashcard(
                         deckId = deck.id,
                         type = selectedCardType,
-                        question = question.trim(),
-                        answer = answer.trim()
+                        question = question,
+                        answer = answer
                     )
-                    question = ""
-                    answer = ""
-                    questionEdited = false
-                    answerEdited = false
+
+                    if (saved) {
+                        question = ""
+                        answer = ""
+                        questionEdited = false
+                        answerEdited = false
+                    }
                 } else {
-                    viewModel.updateFlashcard(
+                    val saved = viewModel.updateFlashcard(
                         flashcardId = editingFlashcard.id,
                         type = selectedCardType,
-                        question = question.trim(),
-                        answer = answer.trim()
+                        question = question,
+                        answer = answer
                     )
-                    onBack()
+
+                    if (saved) {
+                        onBack()
+                    }
                 }
             },
             enabled = canSave,
