@@ -209,7 +209,10 @@ fun AppScaffold(
                                     modifier = Modifier,
                                     viewModel = statisticsViewModel,
                                     onBack = { showHomeStatistics = false },
-                                    userID = currentUserID
+                                    userID = currentUserID,
+                                    currentUserID = currentUserID,
+                                    currentUserName = currentUserName,
+                                    currentUserYearOfStudy = currentUserYearOfStudy
                                 )
                             }
                             showHomeRankings -> {
@@ -290,6 +293,9 @@ fun AppScaffold(
                                 modifier = Modifier,
                                 viewModel = statisticsViewModel,
                                 userID = selectedUserID,
+                                currentUserID = currentUserID,
+                                currentUserName = currentUserName,
+                                currentUserYearOfStudy = currentUserYearOfStudy,
                                 onBack = {
                                     groupStatisticUserID = null
                                 }

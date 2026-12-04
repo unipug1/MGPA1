@@ -40,7 +40,10 @@ fun StatisticsPage(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
     userID: String,
-    viewModel: StatisticsViewModel
+    viewModel: StatisticsViewModel,
+    currentUserID: String,
+    currentUserName: String,
+    currentUserYearOfStudy: String
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -114,7 +117,16 @@ fun StatisticsPage(
             state
         }
     }
-    val profile = successState.profile
+
+    val profile = if (userID == currentUserID) {
+        successState.profile.copy(
+            userName = currentUserName,
+            yearOfStudy = currentUserYearOfStudy
+        )
+    } else {
+        successState.profile
+    }
+
     val studyTimeByDate = successState.studyTimeByDate
 
     val currentDate = LocalDate.parse(selectedDate)
@@ -436,6 +448,14 @@ fun StatisticsPage(
 @Composable
 private fun MockStatisticsPagePreview() {
     MaterialTheme {
-        StatisticsPage(Modifier, {}, userID = "1", viewModel = StatisticsViewModel())
+        StatisticsPage(
+            modifier = Modifier,
+            onBack = {},
+            userID = "1234",
+            viewModel = StatisticsViewModel(),
+            currentUserID = "1234",
+            currentUserName = "Preview User",
+            currentUserYearOfStudy = "Poly & ITE"
+        )
     }
 }
