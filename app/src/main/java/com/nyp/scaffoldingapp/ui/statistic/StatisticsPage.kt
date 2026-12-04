@@ -22,7 +22,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.time.DayOfWeek
 import java.time.temporal.TemporalAdjusters
-import java.time.temporal.ChronoUnit
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -178,20 +177,20 @@ fun StatisticsPage(
         "Day", "Week", "Month"
     )
 
-    val filteredStudyTimes = studyTimeByDate.filter { (date, _) ->
-        val studyDate = LocalDate.parse(date)
-
-        !studyDate.isBefore(periodStart) &&
-                !studyDate.isAfter(periodEnd)
-    }
-    val totalStudySeconds = filteredStudyTimes.values.sum()
-    val totalStudyTimeFullText = formatStudyTime(totalStudySeconds)
-    val numberOfDays = ChronoUnit.DAYS.between(
+    val studySummary = remember(
+        studyTimeByDate,
         periodStart,
         periodEnd
-    ) + 1
-    val averageStudySeconds = totalStudySeconds / numberOfDays
-    val averageStudyTimeText = formatHoursMinutes(averageStudySeconds)
+    ) {
+        viewModel.calculateStudySummary(
+            studyTimeByDate = studyTimeByDate,
+            periodStart = periodStart,
+            periodEnd = periodEnd
+        )
+    }
+
+    val totalStudyTimeFullText = formatStudyTime(studySummary.totalStudySeconds)
+    val averageStudyTimeText = formatHoursMinutes(studySummary.averageStudySeconds)
 
     Column(modifier = modifier.fillMaxSize()
         .background(MaterialTheme.colorScheme.background)

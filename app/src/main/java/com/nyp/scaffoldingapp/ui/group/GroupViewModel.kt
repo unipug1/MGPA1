@@ -20,6 +20,9 @@ import kotlinx.coroutines.launch
 import org.json.JSONException
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.time.LocalDate
+import com.nyp.scaffoldingapp.utils.getPeriodStart
+import com.nyp.scaffoldingapp.utils.getPeriodEnd
 
 class GroupViewModel : ViewModel() {
 
@@ -41,7 +44,7 @@ class GroupViewModel : ViewModel() {
 
             try {
                 val data = GroupAPI.fetchGroups()
-
+                currentCoroutineContext().ensureActive()
                 _notifications.value = data.notifications
                 _messages.value = data.messages
                 _studyRecords.value = data.studyRecords
@@ -54,14 +57,17 @@ class GroupViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SocketTimeoutException) {
+                currentCoroutineContext().ensureActive()
                 _uiState.value = GroupUIState.Error(
                     "Loading groups took too long. Please try again."
                 )
             } catch (e: IOException) {
+                currentCoroutineContext().ensureActive()
                 _uiState.value = GroupUIState.Error(
                     "Could not load groups. Check your Internet connection and try again."
                 )
             } catch (e: JSONException) {
+                currentCoroutineContext().ensureActive()
                 _uiState.value = GroupUIState.Error(
                     "The group information couldn't be read. Please try again."
                 )
@@ -71,6 +77,7 @@ class GroupViewModel : ViewModel() {
 
     fun cancelFetchGroups() {
         fetchGroupsJob?.cancel()
+        fetchGroupsJob = null
     }
 
     fun requestJoinGroup(group: Group, password: String = "") {
@@ -125,7 +132,7 @@ class GroupViewModel : ViewModel() {
             } catch (e: JSONException) {
                 "Could not prepare the join request. Please try again."
             }
-
+            currentCoroutineContext().ensureActive()
             val latestState = _uiState.value as? GroupUIState.Success
 
             if (latestState != null) {
@@ -384,7 +391,7 @@ class GroupViewModel : ViewModel() {
             } catch (e: JSONException) {
                 "Could not prepare the group information. Please try again."
             }
-
+            currentCoroutineContext().ensureActive()
             val latestState = _uiState.value as? GroupUIState.Success
 
             if (latestState != null) {
@@ -669,5 +676,66 @@ class GroupViewModel : ViewModel() {
         }
 
         return updatedApiRecords + localRecords
+    }
+
+    fun calculateGroupRankings(
+        studyRecords: List<GroupStudyRecord>,
+        groupID: String,
+        selectedDate: String,
+        selectedPeriod: String
+    ): List<GroupStudyRecord> {
+
+        val date = LocalDate.parse(selectedDate)
+        val periodStart = getPeriodStart(date, selectedPeriod)
+        val periodEnd = getPeriodEnd(date, selectedPeriod)
+
+        val filteredRecords = studyRecords.filter { record ->
+            val recordDate = LocalDate.parse(record.date)
+
+            record.groupID == groupID &&
+                    !recordDate.isBefore(periodStart) &&
+                    !recordDate.isAfter(periodEnd)
+        }
+
+        return filteredRecords.groupBy { it.memberID }.map { (_, records) ->
+                val member = records.first()
+                member.copy(
+                    studyTimeSeconds = records.sumOf {
+                        it.studyTimeSeconds
+                    }
+                )
+            }
+            .sortedByDescending { it.studyTimeSeconds }
+    }
+
+    fun getGroupMembers(
+        studyRecords: List<GroupStudyRecord>,
+        groupID: String
+    ): List<GroupStudyRecord> {
+
+        return studyRecords
+            .filter { it.groupID == groupID }
+            .groupBy { it.memberID }
+            .values
+            .mapNotNull { records ->
+                records.maxByOrNull { it.date }
+            }
+            .sortedBy { it.nickname.lowercase() }
+    }
+
+    fun getDailyMemberStudyTimes(
+        studyRecords: List<GroupStudyRecord>,
+        groupID: String,
+        date: String
+    ): Map<String, Long> {
+
+        return studyRecords
+            .filter {
+                it.groupID == groupID && it.date == date
+            }
+            .groupBy { it.memberID }
+            .mapValues { (_, records) ->
+                records.sumOf { it.studyTimeSeconds }
+            }
     }
 }

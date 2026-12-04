@@ -17,3 +17,8 @@ data class StatisticsData(
     val profiles: List<StatisticsProfile>,
     val studyRecords: List<StatisticsStudyRecord>
 )
+
+data class StudySummary(
+    val totalStudySeconds: Long,
+    val averageStudySeconds: Long
+)

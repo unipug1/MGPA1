@@ -74,8 +74,7 @@ fun FlashcardsPage(
 
     var showMemoriseSetup by rememberSaveable { mutableStateOf(false) }
     var showMemorisePage by rememberSaveable { mutableStateOf(false) }
-    var memoriseUnmemorisedOnly by rememberSaveable { mutableStateOf(true) }
-    var memoriseRandomOrder by rememberSaveable { mutableStateOf(false) }
+    var sessionCardIds by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
 
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedFolder = folders.firstOrNull { it.id == selectedFolderId }
@@ -94,6 +93,7 @@ fun FlashcardsPage(
         when {
             showMemorisePage -> {
                 showMemorisePage = false
+                sessionCardIds = arrayListOf()
             }
             showMemoriseSetup -> {
                 showMemoriseSetup = false
@@ -117,25 +117,19 @@ fun FlashcardsPage(
 
     if (selectedDeck != null) {
         if (showMemorisePage) {
-            val cardsToMemorise = remember(selectedDeck.id) {
-                val filteredCards = if (memoriseUnmemorisedOnly) {
-                    deckFlashcards.filter { flashcard ->
-                        flashcard.id !in memorisedCardIds
+            val cardsToMemorise = remember(sessionCardIds, deckFlashcards
+            ) {
+                sessionCardIds.mapNotNull { cardId ->
+                    deckFlashcards.firstOrNull {
+                        it.id == cardId
                     }
-                } else {
-                    deckFlashcards
-                }
-
-                if (memoriseRandomOrder) {
-                    filteredCards.shuffled()
-                } else {
-                    filteredCards
                 }
             }
             MemorisePage(
                 flashcards = cardsToMemorise,
                 onBack = {
                     showMemorisePage = false
+                    sessionCardIds = arrayListOf()
                 },
                 onFinish = { results ->
                     results.forEach { (flashcardId, isMemorised) ->
@@ -144,8 +138,8 @@ fun FlashcardsPage(
                             isMemorised = isMemorised
                         )
                     }
-
                     showMemorisePage = false
+                    sessionCardIds = arrayListOf()
                 }
             )
         } else if (showCardEditor) {
@@ -504,9 +498,19 @@ fun FlashcardsPage(
                 showMemoriseSetup = false
             },
             onStart = { unmemorisedOnly, randomOrder ->
-                memoriseUnmemorisedOnly = unmemorisedOnly
-                memoriseRandomOrder = randomOrder
-
+                val filteredCards = if (unmemorisedOnly) {
+                    deckFlashcards.filter { flashcard ->
+                        flashcard.id !in memorisedCardIds
+                    }
+                } else {
+                    deckFlashcards
+                }
+                val orderedCards = if (randomOrder) {
+                    filteredCards.shuffled()
+                } else {
+                    filteredCards
+                }
+                sessionCardIds = ArrayList(orderedCards.map { it.id })
                 showMemoriseSetup = false
                 showMemorisePage = true
             }
