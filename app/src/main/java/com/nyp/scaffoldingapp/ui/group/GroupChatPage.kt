@@ -63,6 +63,7 @@ internal fun GroupChatPage(
         mutableStateOf(lastSentMessageID)
     }
 
+    // clear message input only after a newly sent message appears in message history
     LaunchedEffect(lastSentMessageID) {
         if (lastSentMessageID != null &&
             lastSentMessageID != handledSentMessageID
@@ -74,12 +75,12 @@ internal fun GroupChatPage(
             handledSentMessageID = lastSentMessageID
         }
     }
-
     DisposableEffect(group.groupID) {
         onDispose {
             onCancelSend()
         }
     }
+
     val listState = rememberLazyListState() // keeps track of scrolling pos
 
     LaunchedEffect(group.groupID, groupMessages.size) {

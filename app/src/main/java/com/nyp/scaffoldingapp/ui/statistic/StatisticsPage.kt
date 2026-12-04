@@ -51,6 +51,8 @@ fun StatisticsPage(
 
     BackHandler(onBack = onBack)
 
+    // fetch stats when requested user changes
+    // or when no successful results are available
     LaunchedEffect(viewModel, userID) {
         val state = viewModel.uiState.value
         if (state !is StatisticsUIState.Success ||
@@ -58,6 +60,8 @@ fun StatisticsPage(
             viewModel.fetchStatistics(userID)
         }
     }
+    // cancel stats request when leaving screen
+    // or switching to another user stats
     DisposableEffect(viewModel, userID) {
         onDispose {
             viewModel.cancelFetchStatistics()
@@ -107,6 +111,8 @@ fun StatisticsPage(
         }
 
         is StatisticsUIState.Success -> {
+            // prevent previous user stats from being displayed while
+            // requested user stats are loading
             if (state.profile.userID != userID) {
                 Box(
                     modifier = modifier.fillMaxSize(),
@@ -120,6 +126,7 @@ fun StatisticsPage(
         }
     }
 
+    // use current user latest profile info
     val profile = if (userID == currentUserID) {
         successState.profile.copy(
             userName = currentUserName,
@@ -136,6 +143,8 @@ fun StatisticsPage(
         currentUserID
     ) {
         if (userID == currentUserID) {
+            // combine api records with recorded study time locally
+            // only when viewing currently signed-in user stats
             mergeStudyTimeByDate(
                 apiStudyTime = successState.studyTimeByDate,
                 localStudyTime = localStudyTimeByDate

@@ -117,6 +117,8 @@ fun FlashcardsPage(
 
     if (selectedDeck != null) {
         if (showMemorisePage) {
+            // reconstruct memorisation session using saved card IDs
+            // to preserve selected cards and their order
             val cardsToMemorise = remember(sessionCardIds, deckFlashcards
             ) {
                 sessionCardIds.mapNotNull { cardId ->
@@ -132,6 +134,7 @@ fun FlashcardsPage(
                     sessionCardIds = arrayListOf()
                 },
                 onFinish = { results ->
+                    // commit memorisation results to view model when session completed
                     results.forEach { (flashcardId, isMemorised) ->
                         viewModel.setCardMemorised(
                             flashcardId = flashcardId,
@@ -139,6 +142,8 @@ fun FlashcardsPage(
                         )
                     }
                     showMemorisePage = false
+                    // save ordered card IDs so recomposition and rotation
+                    // do not generate a different session order
                     sessionCardIds = arrayListOf()
                 }
             )
@@ -455,7 +460,7 @@ fun FlashcardsPage(
                 val folderId = editingFolderId
 
                 if (folderId == null) {
-                    // Create a new folder
+                    // create a new folder
                     val newFolderId = viewModel.addFolder(
                         name = name,
                         author = author
@@ -467,7 +472,7 @@ fun FlashcardsPage(
                         )
                     }
                 } else {
-                    // Edit the existing folder
+                    // edit the existing folder
                     viewModel.updateFolder(
                         folderId = folderId,
                         name = name,
@@ -498,7 +503,7 @@ fun FlashcardsPage(
                 val deckId = editingDeckId
 
                 if (deckId == null) {
-                    // Create a new deck
+                    // create a new deck
                     val newDeckId = viewModel.addDeck(
                         title = title,
                         author = author
@@ -507,7 +512,7 @@ fun FlashcardsPage(
                         selectedDeckId = newDeckId
                     }
                 } else {
-                    // Edit an existing deck
+                    // edit an existing deck
                     viewModel.updateDeck(
                         deckId = deckId,
                         title = title,
@@ -629,7 +634,7 @@ fun FlashcardsPage(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Option to move the deck outside folders
+                    // option to move deck outside folders
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -647,7 +652,7 @@ fun FlashcardsPage(
                         )
                     }
 
-                    // Available folders
+                    // available folders
                     folders.forEach { folder ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -659,7 +664,6 @@ fun FlashcardsPage(
                                     selectedMoveFolderId = folder.id
                                 }
                             )
-
                             Text(
                                 text = folder.name,
                                 style = MaterialTheme.typography.bodyLarge
@@ -712,9 +716,7 @@ private fun DeckRow(
     onMove: () -> Unit,
     onDelete: () -> Unit
 ) {
-    var deckOptionsExpanded by rememberSaveable {
-        mutableStateOf(false)
-    }
+    var deckOptionsExpanded by rememberSaveable { mutableStateOf(false) }
 
     Card(
         modifier = Modifier
@@ -768,7 +770,6 @@ private fun DeckRow(
                             onEdit()
                         }
                     )
-
                     DropdownMenuItem(
                         text = { Text("Move") },
                         onClick = {
@@ -776,7 +777,6 @@ private fun DeckRow(
                             onMove()
                         }
                     )
-
                     DropdownMenuItem(
                         text = { Text("Delete") },
                         onClick = {
@@ -803,10 +803,10 @@ private fun AddFolderDialog(
     var author by rememberSaveable(editingFolder?.id) {
         mutableStateOf(editingFolder?.author ?: "")
     }
+
     var nameEdited by rememberSaveable(editingFolder?.id) {
         mutableStateOf(false)
     }
-
     var authorEdited by rememberSaveable(editingFolder?.id) {
         mutableStateOf(false)
     }
@@ -816,7 +816,6 @@ private fun AddFolderDialog(
     } else {
         null
     }
-
     val authorError = if (authorEdited && author.isBlank()) {
         "Enter an author name."
     } else {
@@ -985,10 +984,10 @@ private fun AddDeckDialog(
     var author by rememberSaveable(editingDeck?.id) {
         mutableStateOf(editingDeck?.author ?: "")
     }
+
     var titleEdited by rememberSaveable(editingDeck?.id) {
         mutableStateOf(false)
     }
-
     var authorEdited by rememberSaveable(editingDeck?.id) {
         mutableStateOf(false)
     }
@@ -998,7 +997,6 @@ private fun AddDeckDialog(
     } else {
         null
     }
-
     val authorError = if (authorEdited && author.isBlank()) {
         "Enter an author name."
     } else {
@@ -1749,7 +1747,7 @@ private fun MemorisePage(
     var knownCount by rememberSaveable { mutableIntStateOf(0) }
     var unknownCount by rememberSaveable { mutableIntStateOf(0) }
     val swipeThreshold = with(LocalDensity.current) { 100.dp.toPx() }
-    var swipeHistory by rememberSaveable { mutableStateOf(listOf<Boolean>()) }
+    var swipeHistory by rememberSaveable { mutableStateOf(arrayListOf<Boolean>()) }
     var showResults by rememberSaveable { mutableStateOf(false) }
 
     val cardCount = flashcards.size
@@ -1761,10 +1759,11 @@ private fun MemorisePage(
     var cardWidth by remember { mutableIntStateOf(0) }
     var isAnimating by remember { mutableStateOf(false) }
 
+    // record swipe result and advance to next flashcard
     fun handleSwipe(isKnown: Boolean) {
         if (showHelp || showResults || currentCard == null) return
 
-        swipeHistory = swipeHistory + isKnown
+        swipeHistory = ArrayList(swipeHistory + isKnown)
 
         if (isKnown) {
             knownCount++
@@ -1779,6 +1778,7 @@ private fun MemorisePage(
             showResults = true
         }
     }
+    // reverse most recent swipe and restore previous card
     fun undoSwipe() {
         if (swipeHistory.isEmpty()) return
 
@@ -1790,13 +1790,15 @@ private fun MemorisePage(
             unknownCount--
         }
 
-        swipeHistory = swipeHistory.dropLast(1)
+        swipeHistory = ArrayList(swipeHistory.dropLast(1))
 
         currentCardIndex--
         isAnswerRevealed = false
         showHelp = false
         showResults = false
     }
+    // check whether swipe exceeds required threshold & animate card
+    // away or back to original pos
     fun finishDrag(cancelled: Boolean = false) {
         if (isAnimating) return
 
@@ -1990,7 +1992,8 @@ private fun MemorisePage(
                 ) {
                     if (showHelp) {
                         Text(
-                            text = "Swipe known cards to the left and unknown cards to the right. Tap the card to reveal its meaning.",
+                            text = "Swipe known cards to the left and unknown cards to the right. " +
+                                    "Tap the card to reveal the answer.",
                             style = MaterialTheme.typography.bodyLarge
                         )
                     } else if (currentCard != null) {

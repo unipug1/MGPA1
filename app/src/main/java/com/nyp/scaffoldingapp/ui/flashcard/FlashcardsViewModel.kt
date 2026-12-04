@@ -22,6 +22,7 @@ class FlashcardsViewModel : ViewModel() {
     val memorisedCardIds = _memorisedCardIds.asStateFlow()
 
     fun addDeck(title: String, author: String): String? {
+        // returns newly created deck id or null if validation fails
         if (title.isBlank() || author.isBlank()) return null
 
         val newDeck = FlashcardDeck(
@@ -100,6 +101,8 @@ class FlashcardsViewModel : ViewModel() {
     }
 
     fun updateFolderDecks(folderId: String, selectedDeckIds: List<String>) {
+        // sync folder membership with selected decks
+        // deselected decks in folder moved back to main library
         if (_folders.value.none { it.id == folderId }) return
         _decks.value = _decks.value.map { deck ->
             when {
@@ -229,6 +232,7 @@ class FlashcardsViewModel : ViewModel() {
     }
 
     fun setCardMemorised(flashcardId: String, isMemorised: Boolean) {
+        // track memorised flashcards using set of IDs to prevent duplicates
         if (_flashcards.value.none { it.id == flashcardId }) return
         _memorisedCardIds.value = if (isMemorised) {
             _memorisedCardIds.value + flashcardId

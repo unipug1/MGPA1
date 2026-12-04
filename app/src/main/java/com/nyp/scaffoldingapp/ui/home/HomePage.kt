@@ -75,6 +75,8 @@ fun HomePage(
     val uiState by viewModel.uiState.collectAsState()
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    // observe lifecycle events to refresh Home when resumed
+    // & cancel pending network requests when stopped
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -828,7 +830,6 @@ private fun StudyScreen(
             groupViewModel.fetchGroups()
         }
     }
-
     DisposableEffect(groupViewModel) {
         onDispose {
             groupViewModel.cancelFetchGroups()
@@ -1587,16 +1588,20 @@ private fun contrastingColor(color: Color): Color {
     }
 }
 
-// Preview
-//@Preview(showBackground = true)
-//@Composable
-//private fun MockPage1Preview() {
-//    val viewModel = HomeViewModel()
-//    MaterialTheme {
-//        HomePage(
-//            Modifier,
-//            viewModel,
-//            GroupViewModel(),
-//        )
-//    }
-//}
+// preview
+@Preview(showBackground = true)
+@Composable
+private fun MockPage1Preview() {
+    val viewModel = HomeViewModel()
+    MaterialTheme {
+        HomePage(
+            Modifier,
+            viewModel,
+            GroupViewModel(),
+            currentUserID = "2",
+            currentUserName = "Kai",
+            userYearOfStudy = "Poly & ITE",
+            localStudyTimeByDate = emptyMap()
+        )
+    }
+}

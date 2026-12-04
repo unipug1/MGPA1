@@ -83,6 +83,8 @@ class GroupViewModel : ViewModel() {
     }
 
     fun requestJoinGroup(group: Group, password: String = "") {
+        // prevent duplicate join req & validate group availability,
+        // capacity & password before submitting request
         val currentState = _uiState.value as? GroupUIState.Success ?: return
 
         if (currentState.joiningGroupID != null) return
@@ -135,6 +137,8 @@ class GroupViewModel : ViewModel() {
                 "Could not prepare the join request. Please try again."
             }
             currentCoroutineContext().ensureActive()
+            // retrieve latest UI state after request
+            // to avoid overwriting changes made while waiting for response
             val latestState = _uiState.value as? GroupUIState.Success
 
             if (latestState != null) {
@@ -624,7 +628,7 @@ class GroupViewModel : ViewModel() {
             }
         }
 
-        // show owner name too
+        // update displayed owner name if current user owns group
         if (group.isOwnedByMe) {
             _uiState.value = state.copy(groups = state.groups.map {
                 if (it.groupID == groupID) {
@@ -657,6 +661,7 @@ class GroupViewModel : ViewModel() {
             }
         }
 
+        // flatmap: produce single flattened list
         val localRecords = groups.flatMap { group ->
             val existingRecord = apiStudyRecords.firstOrNull {
                 it.groupID == group.groupID && it.memberID == currentUserID
@@ -716,7 +721,8 @@ class GroupViewModel : ViewModel() {
         studyRecords: List<GroupStudyRecord>,
         groupID: String
     ): List<GroupStudyRecord> {
-
+        // retrieve 1 record per member using latest study record
+        // then sort members alphabetically by nickname
         return studyRecords
             .filter { it.groupID == groupID }
             .groupBy { it.memberID }

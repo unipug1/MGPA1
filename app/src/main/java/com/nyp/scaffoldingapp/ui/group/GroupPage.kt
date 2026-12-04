@@ -54,7 +54,6 @@ fun GroupPage(
             viewModel.fetchGroups()
         }
     }
-
     DisposableEffect(viewModel) {
         onDispose {
             viewModel.cancelFetchGroups()

@@ -32,6 +32,9 @@ class HomeViewModel : ViewModel() {
     private var breakJob: Job? = null
     private var fetchJob: Job? = null
     private var fetchWasCancelled = false
+
+    // monotonic timestamps used for elapsed durations
+    // epoch timestamps used for calendar-based study records
     private var focusStartedAtMillis = 0L
     private var breakStartedAtMillis: Long? = null
     private var focusStartedAtEpochMillis = 0L
@@ -200,6 +203,7 @@ class HomeViewModel : ViewModel() {
         } ?: return
 
         val now = SystemClock.elapsedRealtime()
+        // calculate duration of previous break before starting study
         val breakSeconds = breakStartedAtMillis?.let {
             (now - it) / 1_000L
         }
@@ -223,16 +227,16 @@ class HomeViewModel : ViewModel() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
             while (true) {
+                // refresh timer 4 times per second for responsive updates
                 delay(250L.milliseconds)
                 refreshStudyDay()
 
-                val currentState =
-                    _uiState.value as? HomeUIState.Success ?: break
-
+                val currentState = _uiState.value as? HomeUIState.Success ?: break
                 if (!currentState.isTimerRunning) break
 
-                val elapsed =
-                    (SystemClock.elapsedRealtime() - focusStartedAtMillis) / 1_000L
+                // calculate elapsed time from original timestamp
+                // instead of incrementing counter after each delay
+                val elapsed = (SystemClock.elapsedRealtime() - focusStartedAtMillis) / 1_000L
 
                 val sessionTodaySeconds = secondsInStudyDay(
                     startMillis = focusStartedAtEpochMillis,
@@ -240,8 +244,7 @@ class HomeViewModel : ViewModel() {
                     studyDay = currentState.studyDay
                 )
 
-                if (
-                    elapsed != currentState.currentFocusTime ||
+                if (elapsed != currentState.currentFocusTime ||
                     sessionTodaySeconds != currentState.currentSessionTodaySeconds
                 ) {
                     _uiState.value = currentState.copy(
@@ -253,17 +256,16 @@ class HomeViewModel : ViewModel() {
         }
     }
 
-
     fun stopForBreak() {
         val state = _uiState.value as? HomeUIState.Success ?: return
         val activeSubject = state.activeSubject ?: return
         val subjectId = activeSubject.id
 
         val now = SystemClock.elapsedRealtime()
+        // calculate final session duration independently of last displayed timer value
         val focusSeconds = (now - focusStartedAtMillis) / 1_000L
 
         val endedAtMillis = System.currentTimeMillis()
-
         if (focusSeconds > 0L) {
             val session = StudySession(
                 sessionID = UUID.randomUUID().toString(),
@@ -279,6 +281,7 @@ class HomeViewModel : ViewModel() {
 
         val currentDay = studyDayAt(endedAtMillis)
 
+        // not carrying previous day study time into new calendar day
         val previousDailySeconds =
             if (state.studyDay == currentDay) {
                 state.todayStudySeconds
@@ -324,13 +327,10 @@ class HomeViewModel : ViewModel() {
                 delay(250L.milliseconds)
                 refreshStudyDay()
 
-                val currentState =
-                    _uiState.value as? HomeUIState.Success ?: break
-
+                val currentState = _uiState.value as? HomeUIState.Success ?: break
                 if (currentState.activeSubject != null) break
 
-                val elapsed =
-                    (SystemClock.elapsedRealtime() - now) / 1_000L
+                val elapsed = (SystemClock.elapsedRealtime() - now) / 1_000L
 
                 if (elapsed != currentState.currentBreakSeconds) {
                     _uiState.value = currentState.copy(
