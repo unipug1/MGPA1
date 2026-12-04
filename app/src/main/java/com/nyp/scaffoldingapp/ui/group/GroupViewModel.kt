@@ -525,7 +525,7 @@ class GroupViewModel : ViewModel() {
         _groupChatEnabled.value -= groupID
     }
 
-    fun leaveGroup(groupID: String) {
+    fun leaveGroup(groupID: String, currentUserID: String) {
         val currentState = _uiState.value as? GroupUIState.Success ?: return
 
         val group = currentState.groups.firstOrNull {
@@ -547,6 +547,16 @@ class GroupViewModel : ViewModel() {
                 it.groupID == groupID
             } + leftGroup
         )
+
+        // remove leaving member's study records
+        _studyRecords.value = _studyRecords.value.filterNot {
+            it.groupID == groupID && it.memberID == currentUserID
+        }
+
+        // remove leaving member's studying status
+        _memberStatuses.value = _memberStatuses.value.filterNot {
+            it.groupID == groupID && it.memberID == currentUserID
+        }
     }
 
     fun updateGroupChatEnabled(groupID: String, enabled: Boolean) {

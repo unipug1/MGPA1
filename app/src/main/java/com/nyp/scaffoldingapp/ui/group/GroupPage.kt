@@ -211,7 +211,10 @@ fun GroupPage(
                     selectedHomeGroupID = null
                 },
                 onLeaveGroup = { groupID ->
-                    viewModel.leaveGroup(groupID)
+                    viewModel.leaveGroup(
+                        groupID = groupID,
+                        currentUserID = currentUserID,
+                    )
                     selectedHomeGroupID = null
                 },
                 onOpenStatistics = onOpenStatistics,
