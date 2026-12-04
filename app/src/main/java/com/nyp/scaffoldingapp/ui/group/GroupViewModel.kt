@@ -44,7 +44,7 @@ class GroupViewModel : ViewModel() {
 
             try {
                 val data = GroupAPI.fetchGroups()
-
+                currentCoroutineContext().ensureActive()
                 _notifications.value = data.notifications
                 _messages.value = data.messages
                 _studyRecords.value = data.studyRecords
@@ -57,14 +57,17 @@ class GroupViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SocketTimeoutException) {
+                currentCoroutineContext().ensureActive()
                 _uiState.value = GroupUIState.Error(
                     "Loading groups took too long. Please try again."
                 )
             } catch (e: IOException) {
+                currentCoroutineContext().ensureActive()
                 _uiState.value = GroupUIState.Error(
                     "Could not load groups. Check your Internet connection and try again."
                 )
             } catch (e: JSONException) {
+                currentCoroutineContext().ensureActive()
                 _uiState.value = GroupUIState.Error(
                     "The group information couldn't be read. Please try again."
                 )
@@ -74,6 +77,7 @@ class GroupViewModel : ViewModel() {
 
     fun cancelFetchGroups() {
         fetchGroupsJob?.cancel()
+        fetchGroupsJob = null
     }
 
     fun requestJoinGroup(group: Group, password: String = "") {
@@ -128,7 +132,7 @@ class GroupViewModel : ViewModel() {
             } catch (e: JSONException) {
                 "Could not prepare the join request. Please try again."
             }
-
+            currentCoroutineContext().ensureActive()
             val latestState = _uiState.value as? GroupUIState.Success
 
             if (latestState != null) {
@@ -387,7 +391,7 @@ class GroupViewModel : ViewModel() {
             } catch (e: JSONException) {
                 "Could not prepare the group information. Please try again."
             }
-
+            currentCoroutineContext().ensureActive()
             val latestState = _uiState.value as? GroupUIState.Success
 
             if (latestState != null) {
