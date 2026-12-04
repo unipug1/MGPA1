@@ -60,6 +60,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
+import androidx.compose.runtime.remember
 import com.nyp.scaffoldingapp.utils.formatStudyTime
 import com.nyp.scaffoldingapp.utils.formatStudyDuration
 import com.nyp.scaffoldingapp.ui.components.RankingRow
@@ -75,8 +76,7 @@ fun GroupPage(
     currentUserID: String,
     currentUserName: String,
     userYearOfStudy: String,
-    myStudyDay: String,
-    myNewStudySeconds: Long
+    localStudyTimeByDate: Map<String, Long>
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -134,41 +134,25 @@ fun GroupPage(
     val memberStatuses by viewModel.memberStatuses.collectAsState()
     val groupNicknames by viewModel.groupNicknames.collectAsState()
 
-    val newStudyRecords = if (
-        myStudyDay.isNotBlank() && myNewStudySeconds > 0L
+    val studyRecords = remember(
+        groups,
+        apiStudyRecords,
+        groupNicknames,
+        localStudyTimeByDate,
+        currentUserID,
+        currentUserName,
+        userYearOfStudy
     ) {
-        groups.map { group ->
-            val myRecord = apiStudyRecords.firstOrNull {
-                it.groupID == group.groupID && it.memberID == currentUserID
-            }
-            GroupStudyRecord(
-                groupID = group.groupID,
-                memberID = currentUserID,
-                nickname = groupNicknames[group.groupID]
-                    ?: myRecord?.nickname
-                    ?: currentUserName,
-                yearOfStudy = userYearOfStudy,
-                date = myStudyDay,
-                studyTimeSeconds = myNewStudySeconds,
-                dailyGoalSeconds = group.dailyGoalTime
-            )
-        }
+        viewModel.combineStudyRecords(
+            groups = groups,
+            apiStudyRecords = apiStudyRecords,
+            groupNicknames = groupNicknames,
+            localStudyTimeByDate = localStudyTimeByDate,
+            currentUserID = currentUserID,
+            currentUserName = currentUserName,
+            userYearOfStudy = userYearOfStudy
+        )
     }
-    else {
-        emptyList()
-    }
-
-    val updatedApiStudyRecords = apiStudyRecords.map { record ->
-        if (record.memberID == currentUserID) {
-            record.copy(
-                yearOfStudy = userYearOfStudy
-            )
-        } else {
-            record
-        }
-    }
-
-    val studyRecords = updatedApiStudyRecords + newStudyRecords
 
     var notificationPreferencesByGroup by rememberSaveable {
         mutableStateOf(emptyMap<String, GroupNotificationPreferences>()) }
@@ -3693,8 +3677,7 @@ private fun MockGroupsPagePreview() {
             currentUserID = "2",
             currentUserName = "Preview User",
             userYearOfStudy = "Poly & ITE",
-            myStudyDay = LocalDate.now().toString(),
-            myNewStudySeconds = 0L
+            localStudyTimeByDate = emptyMap()
         )
     }
 }

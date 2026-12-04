@@ -311,9 +311,7 @@ fun AppScaffold(
                                 currentUserID = currentUserID,
                                 currentUserName = currentUserName,
                                 userYearOfStudy = currentUserYearOfStudy,
-                                myStudyDay = homeSuccess?.studyDay ?: "",
-                                myNewStudySeconds = (homeSuccess?.todayStudySeconds ?: 0L) +
-                                        (homeSuccess?.currentSessionTodaySeconds ?: 0L)
+                                localStudyTimeByDate = localStudyTimeByDate
                             )
                         } else {
                             StatisticsPage(
