@@ -136,7 +136,7 @@ fun MusicPage(viewModel: MusicViewModel, onDismiss: ()->Unit) {
 
 
                     Text(
-                        "Events",
+                        "Songs",
                         color = Color.Black,
                         modifier = Modifier.align(Alignment.Center)
                     )
