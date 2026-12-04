@@ -27,14 +27,17 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.runtime.remember
 import com.nyp.scaffoldingapp.ui.components.RankingRow
 
 @Composable
 fun RankingsPage(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
-    userYearOfStudy: String = "Poly & ITE",
-    currentUserID: String = "2",
+    userYearOfStudy: String,
+    currentUserID: String,
+    currentUserName: String,
+    localStudyTimeByDate: Map<String, Long>,
     viewModel: RankingsViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -54,9 +57,15 @@ fun RankingsPage(
     }
 
     val categoryOptions = listOf("All", userYearOfStudy)
-    // default value: All
-    var selectedCategory by rememberSaveable { mutableStateOf(categoryOptions[0]) }
+    var selectedCategory by rememberSaveable(userYearOfStudy) {
+        mutableStateOf("All")
+    }
     var categoryExpanded by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(userYearOfStudy) {
+        if (selectedCategory !in categoryOptions) {
+            selectedCategory = "All"
+        }
+    }
 
     val periodOptions = listOf("Day", "Week", "Month")
     var selectedPeriod by rememberSaveable { mutableStateOf(periodOptions[0]) }
@@ -99,8 +108,23 @@ fun RankingsPage(
         is RankingsUIState.Success -> state.studyRecords
     }
 
+    val combinedRecords = remember(
+        studyRecords,
+        localStudyTimeByDate,
+        currentUserID,
+        currentUserName,
+        userYearOfStudy
+    ) {
+        viewModel.combineStudyRecords(
+            apiRecords = studyRecords,
+            localStudyTimeByDate = localStudyTimeByDate,
+            currentUserID = currentUserID,
+            currentUserName = currentUserName,
+            userYearOfStudy = userYearOfStudy
+        )
+    }
     val rankings = viewModel.calculateRankings(
-        records = studyRecords,
+        records = combinedRecords,
         selectedDate = selectedDate,
         selectedPeriod = selectedPeriod,
         selectedCategory = selectedCategory
@@ -349,7 +373,15 @@ fun RankingsPage(
 @Preview
 @Composable
 private fun MockRankingsPagePreview() {
-    MaterialTheme { RankingsPage(Modifier, { }, "Poly & ITE",
-        viewModel = RankingsViewModel()
-    )}
+    MaterialTheme {
+        RankingsPage(
+            modifier = Modifier,
+            onBack = {},
+            userYearOfStudy = "Poly & ITE",
+            currentUserID = "1234",
+            currentUserName = "Preview User",
+            viewModel = RankingsViewModel(),
+            localStudyTimeByDate = emptyMap()
+        )
+    }
 }

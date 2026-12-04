@@ -37,6 +37,8 @@ import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
 import com.nyp.scaffoldingapp.ui.todo.ToDoPage
 import androidx.activity.compose.BackHandler
 import com.nyp.scaffoldingapp.ui.login.LoginUIState
+import com.nyp.scaffoldingapp.utils.calculateStudyTimeByDate
+import com.nyp.scaffoldingapp.utils.mergeStudyTimeByDate
 
 /**
  * The four bottom tabs. An enum keeps the list in one place — add a tab here
@@ -116,6 +118,29 @@ fun AppScaffold(
 
     val homeState by homeViewModel.uiState.collectAsState()
     val homeSuccess = homeState as? HomeUIState.Success
+    val studySessions by homeViewModel.studySessions.collectAsState()
+
+    val completedStudyTimeByDate = remember(studySessions) {
+        calculateStudyTimeByDate(studySessions)
+    }
+
+    val activeStudyDay = homeSuccess?.studyDay ?: ""
+    val activeStudySeconds = homeSuccess?.currentSessionTodaySeconds ?: 0L
+
+    val activeStudyTime = if (activeStudyDay.isNotBlank() && activeStudySeconds > 0L
+        ) {
+        mapOf(activeStudyDay to activeStudySeconds)
+    } else {
+        emptyMap()
+    }
+
+    val localStudyTimeByDate = remember(completedStudyTimeByDate, activeStudyTime
+    ) {
+        mergeStudyTimeByDate(
+            apiStudyTime = completedStudyTimeByDate,
+            localStudyTime = activeStudyTime
+        )
+    }
 
     subjViewModel.connectHomeViewModel(homeViewModel)
 
@@ -209,7 +234,11 @@ fun AppScaffold(
                                     modifier = Modifier,
                                     viewModel = statisticsViewModel,
                                     onBack = { showHomeStatistics = false },
-                                    userID = currentUserID
+                                    userID = currentUserID,
+                                    currentUserID = currentUserID,
+                                    currentUserName = currentUserName,
+                                    currentUserYearOfStudy = currentUserYearOfStudy,
+                                    localStudyTimeByDate = localStudyTimeByDate
                                 )
                             }
                             showHomeRankings -> {
@@ -217,6 +246,9 @@ fun AppScaffold(
                                     modifier = Modifier,
                                     viewModel = rankingsViewModel,
                                     currentUserID = currentUserID,
+                                    currentUserName = currentUserName,
+                                    userYearOfStudy = currentUserYearOfStudy,
+                                    localStudyTimeByDate = localStudyTimeByDate,
                                     onBack = {
                                         showHomeRankings = false
                                     }
@@ -250,7 +282,11 @@ fun AppScaffold(
                                     onOpenStatistics = { showHomeStatistics = true },
                                     onOpenRankings = { showHomeRankings = true },
                                     onOpenMusic = { showMusic = true },
-                                    onOpenSettings = { showSettings = true }
+                                    onOpenSettings = { showSettings = true },
+                                    currentUserID = currentUserID,
+                                    currentUserName = currentUserName,
+                                    userYearOfStudy = currentUserYearOfStudy,
+                                    localStudyTimeByDate = localStudyTimeByDate
                                 )
                             }
                         }
@@ -279,15 +315,17 @@ fun AppScaffold(
                                 currentUserID = currentUserID,
                                 currentUserName = currentUserName,
                                 userYearOfStudy = currentUserYearOfStudy,
-                                myStudyDay = homeSuccess?.studyDay ?: "",
-                                myNewStudySeconds = (homeSuccess?.todayStudySeconds ?: 0L) +
-                                        (homeSuccess?.currentSessionTodaySeconds ?: 0L)
+                                localStudyTimeByDate = localStudyTimeByDate
                             )
                         } else {
                             StatisticsPage(
                                 modifier = Modifier,
                                 viewModel = statisticsViewModel,
                                 userID = selectedUserID,
+                                currentUserID = currentUserID,
+                                currentUserName = currentUserName,
+                                currentUserYearOfStudy = currentUserYearOfStudy,
+                                localStudyTimeByDate = localStudyTimeByDate,
                                 onBack = {
                                     groupStatisticUserID = null
                                 }

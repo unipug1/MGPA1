@@ -624,4 +624,50 @@ class GroupViewModel : ViewModel() {
             })
         }
     }
+
+    fun combineStudyRecords(
+        groups: List<Group>,
+        apiStudyRecords: List<GroupStudyRecord>,
+        groupNicknames: Map<String, String>,
+        localStudyTimeByDate: Map<String, Long>,
+        currentUserID: String,
+        currentUserName: String,
+        userYearOfStudy: String
+    ): List<GroupStudyRecord> {
+
+        val updatedApiRecords = apiStudyRecords.map { record ->
+            if (record.memberID == currentUserID) {
+                record.copy(
+                    nickname = groupNicknames[record.groupID] ?: record.nickname,
+                    yearOfStudy = userYearOfStudy
+                )
+            } else {
+                record
+            }
+        }
+
+        val localRecords = groups.flatMap { group ->
+            val existingRecord = apiStudyRecords.firstOrNull {
+                it.groupID == group.groupID && it.memberID == currentUserID
+            }
+
+            localStudyTimeByDate.map { (date, seconds) ->
+                GroupStudyRecord(
+                    groupID = group.groupID,
+                    memberID = currentUserID,
+
+                    nickname = groupNicknames[group.groupID]
+                        ?: existingRecord?.nickname
+                        ?: currentUserName,
+
+                    yearOfStudy = userYearOfStudy,
+                    date = date,
+                    studyTimeSeconds = seconds,
+                    dailyGoalSeconds = group.dailyGoalTime
+                )
+            }
+        }
+
+        return updatedApiRecords + localRecords
+    }
 }

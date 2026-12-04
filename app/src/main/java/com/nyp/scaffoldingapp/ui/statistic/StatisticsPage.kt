@@ -34,13 +34,19 @@ import com.nyp.scaffoldingapp.utils.formatStudyTime
 import com.nyp.scaffoldingapp.utils.formatHoursMinutes
 import com.nyp.scaffoldingapp.utils.getPeriodStart
 import com.nyp.scaffoldingapp.utils.getPeriodEnd
+import androidx.compose.runtime.remember
+import com.nyp.scaffoldingapp.utils.mergeStudyTimeByDate
 
 @Composable
 fun StatisticsPage(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
     userID: String,
-    viewModel: StatisticsViewModel
+    viewModel: StatisticsViewModel,
+    currentUserID: String,
+    currentUserName: String,
+    currentUserYearOfStudy: String,
+    localStudyTimeByDate: Map<String, Long>
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -114,8 +120,31 @@ fun StatisticsPage(
             state
         }
     }
-    val profile = successState.profile
-    val studyTimeByDate = successState.studyTimeByDate
+
+    val profile = if (userID == currentUserID) {
+        successState.profile.copy(
+            userName = currentUserName,
+            yearOfStudy = currentUserYearOfStudy
+        )
+    } else {
+        successState.profile
+    }
+
+    val studyTimeByDate = remember(
+        successState.studyTimeByDate,
+        localStudyTimeByDate,
+        userID,
+        currentUserID
+    ) {
+        if (userID == currentUserID) {
+            mergeStudyTimeByDate(
+                apiStudyTime = successState.studyTimeByDate,
+                localStudyTime = localStudyTimeByDate
+            )
+        } else {
+            successState.studyTimeByDate
+        }
+    }
 
     val currentDate = LocalDate.parse(selectedDate)
     val periodStart = getPeriodStart(currentDate, selectedPeriod)
@@ -436,6 +465,15 @@ fun StatisticsPage(
 @Composable
 private fun MockStatisticsPagePreview() {
     MaterialTheme {
-        StatisticsPage(Modifier, {}, userID = "1", viewModel = StatisticsViewModel())
+        StatisticsPage(
+            modifier = Modifier,
+            onBack = {},
+            userID = "1234",
+            viewModel = StatisticsViewModel(),
+            currentUserID = "1234",
+            currentUserName = "Preview User",
+            currentUserYearOfStudy = "Poly & ITE",
+            localStudyTimeByDate = emptyMap()
+        )
     }
 }

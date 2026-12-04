@@ -103,4 +103,38 @@ class RankingsViewModel : ViewModel() {
                 it.totalDurationSeconds }.thenBy { it.userID }
             )
     }
+
+    fun combineStudyRecords(
+        apiRecords: List<RankingStudyRecord>,
+        localStudyTimeByDate: Map<String, Long>,
+        currentUserID: String,
+        currentUserName: String,
+        userYearOfStudy: String
+    ): List<RankingStudyRecord> {
+
+        // 1: updates current user's name & category in existing ranking records
+        val updatedApiRecords = apiRecords.map { record ->
+            if (record.userID == currentUserID) {
+                record.copy(
+                    userName = currentUserName,
+                    yearOfStudy = userYearOfStudy
+                )
+            } else {
+                record
+            }
+        }
+
+        // 2: add newly record study durations from Home
+        val localRecords = localStudyTimeByDate.map { (date, seconds) ->
+            RankingStudyRecord(
+                userID = currentUserID,
+                userName = currentUserName,
+                yearOfStudy = userYearOfStudy,
+                date = date,
+                durationSeconds = seconds
+            )
+        }
+
+        return updatedApiRecords + localRecords
+    }
 }
